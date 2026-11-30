@@ -408,3 +408,7 @@ body.tabdrag .dropz{display:flex;pointer-events:auto}
 .tab .spk{font-size:13px;line-height:1;flex:none;padding:2px 3px;border-radius:6px}
 .tab .spk:hover{background:rgba(120,110,200,.25)}
 .tab .spk.off{opacity:.75}
+
+.bm.fold .car{font-size:10px;opacity:.7}
+.bm.fold .bi{background:none;font-size:14px;width:auto}
+#ctx button[disabled]{cursor:default;max-width:240px;white-space:normal}

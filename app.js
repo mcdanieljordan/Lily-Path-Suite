@@ -694,6 +694,7 @@ function activate(id) {
 }
 function closeTab(id) {
   const o = ent(id); if (!o) return;
+  rememberClosed(id);
   const i = open.indexOf(o); unpair(o);
   o.el.remove(); open.splice(i, 1);
   const it = item(id);
@@ -821,7 +822,7 @@ const hideCtx = () => { ctx.hidden = true; };
 function tabMenu(id, x, y) {
   const o = ent(id), it = item(id); if (!o || !it) return;
   const others = open.filter(q => q.id !== id && !q.mate && !o.mate);
-  let h = (ent(id) ? mi('mute', ent(id).muted ? 'Unmute tab' : 'Mute tab', id) : '') + (isWeb(it) || it.local ? mi('copy', 'Open another copy', id) : '') + (isWeb(it) || it.local ? mi('bmadd', bmFor(id) ? 'Remove from bookmarks bar' : 'Add to bookmarks bar', id) : '') + mi('rename', 'Rename', id) + (isWeb(it) && !it.path ? mi('edit', 'Edit link…', id) : '') + (o.el._wv ? mi('reload', 'Reload', id) : '') + mi('icon', 'Change icon…', id) + (it.icon ? mi('noicon', 'Remove icon', id) : '') + '<hr>';
+  let h = (ent(id) ? mi('reload', 'Reload', id) : '') + (ent(id) ? mi('mute', ent(id).muted ? 'Unmute tab' : 'Mute tab', id) : '') + (isWeb(it) || it.local ? mi('copy', 'Open another copy', id) : '') + (isWeb(it) || it.local ? mi('bmadd', bmFor(id) ? 'Remove from bookmarks bar' : 'Add to bookmarks bar', id) : '') + mi('rename', 'Rename', id) + (isWeb(it) && !it.path ? mi('edit', 'Edit link…', id) : '') + (o.el._wv ? mi('reload', 'Reload', id) : '') + mi('icon', 'Change icon…', id) + (it.icon ? mi('noicon', 'Remove icon', id) : '') + '<hr>';
   if (o.mate) h += mi('unpair', 'Separate from “' + esc(item(o.mate)?.name) + '”', id) + mi('swap', 'Swap sides', id);
   else if (others.length) h += '<div class="mh">Split view with</div>' + others.map(q => mi('pair', esc(item(q.id)?.name), id, q.id)).join('');
   else h += '<div class="mh">Open a second tab to split</div>';
@@ -831,7 +832,7 @@ function tabMenu(id, x, y) {
 function tileMenu(id, x, y) {
   const it = item(id); if (!it) return;
   const cand = open.filter(q => !q.mate && q.id !== id);
-  let h = mi('open', 'Open', id) + (ent(id) ? mi('mute', ent(id).muted ? 'Unmute tab' : 'Mute tab', id) : '') + (isWeb(it) || it.local ? mi('copy', 'Open another copy', id) : '') + (isWeb(it) || it.local ? mi('bmadd', bmFor(id) ? 'Remove from bookmarks bar' : 'Add to bookmarks bar', id) : '') + mi('rename', 'Rename', id) + mi('edit', 'Edit…', id) + mi('icon', 'Change icon…', id) + (it.icon ? mi('noicon', 'Remove icon', id) : '');
+  let h = mi('open', 'Open', id) + (ent(id) ? mi('reload', 'Reload', id) : '') + (ent(id) ? mi('mute', ent(id).muted ? 'Unmute tab' : 'Mute tab', id) : '') + (isWeb(it) || it.local ? mi('copy', 'Open another copy', id) : '') + (isWeb(it) || it.local ? mi('bmadd', bmFor(id) ? 'Remove from bookmarks bar' : 'Add to bookmarks bar', id) : '') + mi('rename', 'Rename', id) + mi('edit', 'Edit…', id) + mi('icon', 'Change icon…', id) + (it.icon ? mi('noicon', 'Remove icon', id) : '');
   if (cand.length) h += '<hr><div class="mh">Open in split with</div>' + cand.map(q => mi('besideof', esc(item(q.id)?.name), id, q.id)).join('');
   showCtx(h, x, y);
 }
@@ -876,6 +877,14 @@ document.addEventListener('click', e => {
   else if (a === 'bmren') renameBookmark(id);
   else if (a === 'bmedit') editBookmark(id);
   else if (a === 'bmrm') removeBookmark(id);
+  else if (a === 'bmmove') moveToFolder(id, o || '');
+  else if (a === 'bmfdel') deleteFolder(id);
+  else if (a === 'bmnewfolder') newFolder();
+  else if (a === 'bmaddpage') toggleBookmarkFor(active);
+  else if (a === 'bmaddlink') addLinkBookmark();
+  else if (a === 'reload') reloadTab(id);
+  else if (a === 'reloadall') open.forEach(x => reloadTab(x.id));
+  else if (a === 'reopen') reopenClosed(+id);
   else if (a === 'bmleft') moveBookmark(id, -1);
   else if (a === 'bmright') moveBookmark(id, 1);
   else if (a === 'besideof') openItem(id, o);
@@ -951,6 +960,37 @@ if (IS_APP) {
 }
 
 
+/* ---------------- reload tabs and reopen recently closed ones ---------------- */
+const CLOSEDK = 'lily-closed-v1';
+let closedTabs = []; try { closedTabs = JSON.parse(localStorage.getItem(CLOSEDK) || '[]'); } catch (e) {}
+function rememberClosed(id) {
+  const it = item(id); if (!it || it.blob) return;
+  let url = it.url || '';
+  try { const o = ent(id), w = o && o.el._wv; if (w && w.getURL) url = w.getURL() || url; } catch (e) {}
+  closedTabs = closedTabs.filter(c => !(c.id === id)).concat([{ id, name: it.name, url, temp: !!it.temp, it: it.temp ? { ...it, url } : null, at: Date.now() }]).slice(-25);
+  try { localStorage.setItem(CLOSEDK, JSON.stringify(closedTabs)); } catch (e) {}
+}
+function reopenClosed(i) {
+  const list = closedTabs.slice().reverse(); const c = list[i == null || isNaN(i) ? 0 : i]; if (!c) return toast('No recently closed tabs');
+  closedTabs = closedTabs.filter(x => x !== closedTabs[closedTabs.length - 1 - (i || 0)]);
+  try { localStorage.setItem(CLOSEDK, JSON.stringify(closedTabs)); } catch (e) {}
+  if (c.it) { const it = { ...c.it }; if (item(it.id)) it.id = uid(); S.lib.push(it); openItem(it.id); }
+  else if (item(c.id)) openItem(c.id);
+  else toast('That tab can’t be reopened');
+}
+function reloadTab(id) {
+  const o = ent(id); if (!o || !o.el._wv) return; const w = o.el._wv;
+  try { IS_APP && w.reload ? w.reload() : (w.src = w.src); } catch (e) {}
+  toast('Reloading…');
+}
+function tabsMenu(x, y) {
+  const list = closedTabs.slice().reverse();
+  showCtx(mi('reopen', '⟲ Reopen last closed tab', '0') + (list.length ? '<hr>' + list.slice(0, 12).map((c, i) => mi('reopen', esc(c.name) + ' <small style="opacity:.6">' + esc(hostOf(c.url || '')) + '</small>', String(i))).join('') : '') + '<hr>' + (active !== TODAY_TAB ? mi('reload', '↻ Reload this tab', active) : '') + mi('reloadall', '↻ Reload all tabs', ''), x, y);
+}
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 't' || e.key === 'T')) { e.preventDefault(); reopenClosed(0); } });
+
+$('#closedbtn').addEventListener('click', e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); tabsMenu(r.left - 150, r.bottom + 4); });
+
 /* ---------------- videos stay paused until you press play; tab mute + speaker icon ---------------- */
 const HOLD_MEDIA = `(function(){try{if(window.__lilyHold)return;window.__lilyHold=1;
 const ua=()=>navigator.userActivation&&navigator.userActivation.hasBeenActive;
@@ -989,11 +1029,12 @@ function favHtml(b, it) {
 function renderBm() {
   if (!bmbar) return;
   bmSeed();
-  const list = S.bm || [];
+  const list = (S.bm || []).filter(b => !b.parent);
   bmbar.innerHTML = list.map(b => {
+    if (b.folder) return `<button class="bm fold" data-bmf="${b.id}" title=""><span class="bi">📁</span><span class="bt">${esc(b.name)}</span><span class="car">▾</span></button>`;
     const it = b.itemId ? item(b.itemId) : null, on = bmTarget(b) && bmTarget(b) === active;
     return `<button class="bm${on ? ' on' : ''}${bmTarget(b) ? ' live' : ''}" draggable="true" data-bm="${b.id}" title="">${favHtml(b, it)}<span class="bt">${esc((it && it.name) || b.name)}</span></button>`;
-  }).join('') + `<button class="bm add" data-bmadd="1" title="Bookmark this page, or add a link">＋</button>` + (list.length ? '' : '<span class="bmhint">Click ☆ on any page, or ＋ to add a bookmark</span>');
+  }).join('') + `<button class="bm add" data-bmadd="1" title="Add a bookmark or folder">＋</button>` + (list.length ? '' : '<span class="bmhint">Click ☆ on any page, or ＋ to add a bookmark</span>');
 }
 function openBookmark(id, forceNew) {
   const b = (S.bm || []).find(x => x.id === id); if (!b) return;
@@ -1031,7 +1072,14 @@ async function editBookmark(id) {
   save(); renderBm();
 }
 function removeBookmark(id) { S.bm = (S.bm || []).filter(b => b.id !== id); save(); renderBm(); refreshStar(); }
-function moveBookmark(id, d) { const l = S.bm || [], i = l.findIndex(b => b.id === id), j = i + d; if (i < 0 || j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; save(); renderBm(); }
+function moveBookmark(id, d) { const l = S.bm || [], i = l.findIndex(b => b.id === id); if (i < 0) return; const par = l[i].parent || ''; let j = i + d; while (j >= 0 && j < l.length && (l[j].parent || '') !== par) j += d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; save(); renderBm(); }
+async function addLinkBookmark() {
+  bmSeed();
+  const r = await ask({ title: 'New bookmark', namePh: 'Name', name: '', url: '', showIcon: true });
+  if (!r || r === 'delete' || !r.url) return;
+  const b = { id: uid(), name: r.name || hostOf(r.url), url: r.url }; if (r.icon) b.icon = r.icon;
+  S.bm.push(b); save(); renderBm();
+}
 async function addBookmarkDialog() {
   bmSeed();
   const cur = item(active);
@@ -1041,8 +1089,19 @@ async function addBookmarkDialog() {
   const b = { id: uid(), name: r.name || hostOf(r.url), url: r.url }; if (r.icon) b.icon = r.icon;
   S.bm.push(b); save(); renderBm();
 }
+function folderMenu(fid, x, y) {
+  const kids = (S.bm || []).filter(b => b.parent === fid);
+  showCtx((kids.length ? kids.map(k => mi('bmopen', esc(k.name), k.id)).join('') : '<button disabled style="opacity:.6">Empty folder — right-click a bookmark and choose “Move to…”</button>'), x, y);
+}
+async function newFolder() {
+  const r = await ask({ title: 'New folder', namePh: 'Folder name', name: '', showUrl: false, showIcon: false }); if (!r || r === 'delete' || !r.name) return;
+  bmSeed(); S.bm.push({ id: uid(), name: r.name, folder: true }); save(); renderBm();
+}
+function moveToFolder(id, fid) { const b = (S.bm || []).find(x => x.id === id); if (!b || b.folder) return; if (fid) b.parent = fid; else delete b.parent; save(); renderBm(); toast(fid ? 'Moved to folder' : 'Moved to bookmarks bar'); }
+function deleteFolder(fid) { (S.bm || []).forEach(b => { if (b.parent === fid) delete b.parent; }); S.bm = (S.bm || []).filter(b => b.id !== fid); save(); renderBm(); toast('Folder removed (its bookmarks moved to the bar)'); }
 bmbar.addEventListener('click', e => {
-  if (e.target.closest('[data-bmadd]')) return addBookmarkDialog();
+  const f = e.target.closest('[data-bmf]'); if (f) { hidePv(); const r = f.getBoundingClientRect(); e.stopPropagation(); return folderMenu(f.dataset.bmf, r.left, r.bottom + 4); }
+  if (e.target.closest('[data-bmadd]')) { e.stopPropagation(); const r = e.target.closest('[data-bmadd]').getBoundingClientRect(); return showCtx(((item(active) && active !== TODAY_TAB) ? mi('bmaddpage', 'Bookmark this page', '') : '') + mi('bmaddlink', 'Add a link…', '') + mi('bmnewfolder', '📁 New folder…', ''), r.left, r.bottom + 4); }
   const b = e.target.closest('[data-bm]'); if (!b) return;
   hidePv();
   if (e.metaKey || e.ctrlKey || e.shiftKey) { const bb = (S.bm || []).find(x => x.id === b.dataset.bm), t = bb && bmTarget(bb); return t ? openCopy(t) : openBookmark(b.dataset.bm, true); }
@@ -1050,9 +1109,10 @@ bmbar.addEventListener('click', e => {
 });
 bmbar.addEventListener('auxclick', e => { const b = e.target.closest('[data-bm]'); if (b && e.button === 1) { e.preventDefault(); const bb = (S.bm || []).find(x => x.id === b.dataset.bm); const t = bb && bmTarget(bb); t ? openCopy(t) : openBookmark(b.dataset.bm, true); } });
 bmbar.addEventListener('contextmenu', e => {
+  const f = e.target.closest('[data-bmf]'); if (f) { e.preventDefault(); hidePv(); return showCtx(mi('bmren', 'Rename folder', f.dataset.bmf) + mi('bmleft', 'Move left', f.dataset.bmf) + mi('bmright', 'Move right', f.dataset.bmf) + '<hr>' + mi('bmfdel', 'Delete folder', f.dataset.bmf), e.clientX, e.clientY); }
   const b = e.target.closest('[data-bm]'); if (!b) return; e.preventDefault(); hidePv();
   const id = b.dataset.bm, bb = (S.bm || []).find(x => x.id === id);
-  showCtx(mi('bmopen', 'Open', id) + mi('bmcopy', 'Open in a new tab', id) + '<hr>' + mi('bmren', 'Rename', id) + mi('bmedit', 'Edit…', id) + '<hr>' + mi('bmleft', 'Move left', id) + mi('bmright', 'Move right', id) + '<hr>' + mi('bmrm', 'Remove bookmark', id), e.clientX, e.clientY);
+  showCtx(mi('bmopen', 'Open', id) + mi('bmcopy', 'Open in a new tab', id) + '<hr>' + mi('bmren', 'Rename', id) + mi('bmedit', 'Edit…', id) + '<hr>' + mi('bmleft', 'Move left', id) + mi('bmright', 'Move right', id) + '<hr>' + (S.bm || []).filter(x => x.folder && x.id !== bb.parent).map(x => mi('bmmove', '📁 Move to “' + esc(x.name) + '”', id, x.id)).join('') + (bb.parent ? mi('bmmove', 'Move to bookmarks bar', id, '') : '') + mi('bmnewfolder', '📁 New folder…', '') + '<hr>' + mi('bmrm', 'Remove bookmark', id), e.clientX, e.clientY);
 });
 let bmDrag = null;
 bmbar.addEventListener('dragstart', e => { const b = e.target.closest('[data-bm]'); if (!b) return; bmDrag = b.dataset.bm; hidePv(); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', bmDrag); } catch (x) {} });
@@ -1102,7 +1162,7 @@ async function showPv(el) {
   pv.style.top = (r.bottom + 6) + 'px';
 }
 document.addEventListener('mouseover', e => {
-  const el = e.target.closest('.tab:not(.home):not(.pair),.bm:not(.add)');
+  const el = e.target.closest('.tab:not(.home):not(.pair),.bm:not(.add):not(.fold)');
   if (!el) { if (!e.target.closest('#tabpv')) hidePv(); return; }
   if (el._pv) return; el._pv = 1;
   clearTimeout(pvT); pvT = setTimeout(() => showPv(el), 350);

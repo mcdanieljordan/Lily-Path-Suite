@@ -26,20 +26,31 @@ button{font-family:var(--display);color:var(--fg);background:var(--panel2);borde
 .ctl{display:flex;gap:6px;align-items:center;font-size:clamp(12px,1.1vw,18px)}
 .ctl button{font-size:clamp(13px,1.15vw,18px);padding:4px 10px}
 .ctl .on{background:var(--sun);color:#1b1500}
-.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(110px,11vw,180px) minmax(0,1fr);gap:1vw}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1vw}
 .side{position:relative;min-width:0;min-height:0;background:var(--panel);border:5px solid var(--c);border-radius:22px;display:flex;flex-direction:column;gap:1vh;padding:1vh .8vw;overflow:hidden}
-.eqrow{display:flex;align-items:center;justify-content:center;gap:.5vw;font-size:clamp(26px,min(3.4vw,6.5vh),70px)}
+.eqrow{display:flex;align-items:center;justify-content:center;gap:.4vw;flex-wrap:wrap;font-size:clamp(22px,min(2.8vw,5.4vh),60px)}
+.slot{display:inline-flex;align-items:center;gap:.15em;background:var(--bg);border:4px solid #4a5390;border-radius:14px;padding:0 .3em;min-width:2.6em;height:1.6em;justify-content:center}
+.slot.act{border-color:var(--sun);box-shadow:0 0 0 4px rgba(255,210,63,.35)}
+.slot i{font-style:normal}
+.panel{flex:none;height:46%;display:flex;flex-direction:column;gap:.8vh}
+.ask{text-align:center;color:var(--sun);font-size:clamp(18px,min(2.1vw,4vh),40px)}
+.exg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:.5vw}
+.exg button{font-size:clamp(13px,min(1.3vw,2.4vh),24px);line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.exg button i{font-style:normal;font-size:2.1em}
+.exg button:active,.exg button.on{background:var(--c);color:#10142b}
+.nums{flex:1;min-height:0;display:flex;flex-direction:column;gap:.5vw}
+.nums .nl{flex:1}
 .box{width:1.9em;height:1.5em;font-size:1em;background:var(--bg);border:4px solid #4a5390;border-radius:14px}
 .box.act{border-color:var(--sun);box-shadow:0 0 0 4px rgba(255,210,63,.35)}
 .op{color:var(--muted)}.tot{color:var(--sun);white-space:nowrap}
 .nl{display:grid;gap:clamp(3px,.4vw,7px)}
-.nl.a{grid-template-columns:repeat(11,minmax(0,1fr))}.nl.b{grid-template-columns:repeat(10,minmax(0,1fr))}
-.nl button{height:clamp(44px,min(5vw,10vh),100px);font-size:clamp(18px,min(2.1vw,4.2vh),42px)}
+.nl.a{grid-template-columns:repeat(10,minmax(0,1fr))}.nl.b{grid-template-columns:repeat(10,minmax(0,1fr))}
+.nl button{height:100%;min-height:40px;font-size:clamp(18px,min(2.1vw,4.2vh),42px)}
 .nl button:active{background:var(--c);color:#10142b}
 .acts{display:grid;grid-template-columns:1fr 2fr;gap:.6vw}
 .acts button{height:clamp(44px,min(5vw,9vh),90px);font-size:clamp(20px,min(2.4vw,4.6vh),46px)}
 .acts .go{background:#2f9e44}
-.done{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;border-top:2px dashed #4a5390;padding-top:1vh}
+.done{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;border-bottom:2px dashed #4a5390;padding-bottom:1vh}
 .done .lbl{color:var(--c);font-size:clamp(14px,1.4vw,24px)}
 .plan{font-size:clamp(20px,min(2.4vw,4.4vh),46px);background:var(--panel2);border-left:8px solid var(--c);border-radius:12px;padding:2px 14px;font-variant-numeric:tabular-nums}
 .plan b{color:var(--sun);font-weight:600}
@@ -81,7 +92,6 @@ button{font-family:var(--display);color:var(--fg);background:var(--panel2);borde
   </div>
   <div class="main">
     <section class="side" id="sL" style="--c:var(--L)"></section>
-    <aside class="ex" id="ex"></aside>
     <section class="side" id="sR" style="--c:var(--R)"></section>
   </div>
 </div>
@@ -92,7 +102,6 @@ button{font-family:var(--display);color:var(--fg);background:var(--panel2);borde
   const TARGET=20;
   $('tbar').innerHTML='<b>I CAN…</b><span>🫧 move safely in my own space</span><span>🐸 find my group quickly</span><span>💪 do my part of the team workout</span><span class="math">➕ make 20 with my team<small>Math TEKS K.2I, K.3A</small></span>';
   const EX=[['🦵','squats'],['⭐','jumping jacks'],['💪','push-ups'],['🧘','sit-ups'],['🐸','frog jumps'],['🏃','high knees'],['⛰️','mountain climbers'],['🦶','calf raises']];
-  $('ex').innerHTML='<div class="h">Pick exercises</div>'+EX.map(e=>'<div class="e"><i>'+e[0]+'</i>'+e[1]+'</div>').join('');
 
   /* how many numbers (2, 3 or 4): Coach's choice, kept on this device */
   let N=2;try{N=+localStorage.getItem('tm2-n')||2;}catch(e){}
@@ -102,19 +111,28 @@ button{font-family:var(--display);color:var(--fg);background:var(--panel2);borde
   const save=()=>{try{localStorage.setItem(SK,JSON.stringify(st));}catch(e){}};
   const key=a=>a.slice().sort((x,y)=>x-y).join('+');
 
+  /* each side, top to bottom: Done list (just to look at) / the plan / big buttons low on the screen.
+     Kids tap an exercise, then how many, then the next exercise ... (as many as Coach set: 2, 3 or 4). */
   function side(id){
-    const S={id,v:[],a:0,t:null},el=$('s'+id);
-    el.innerHTML='<div class="eqrow"></div><div class="nl a"></div><div class="nl b"></div><div class="acts"></div><div class="done"></div><div class="res" hidden aria-live="assertive"></div>';
-    const eq=el.querySelector('.eqrow'),res=el.querySelector('.res'),done=el.querySelector('.done');
-    for(let n=0;n<=10;n++)el.querySelector('.nl.a').appendChild(mk(String(n),'',()=>pick(n)));
+    const S={id,e:[],v:[],a:0,t:null},el=$('s'+id);
+    el.innerHTML='<div class="done"></div><div class="eqrow"></div><div class="panel"><div class="ask"></div><div class="exg"></div><div class="nums"><div class="nl a"></div><div class="nl b"></div></div><div class="acts"></div></div><div class="res" hidden aria-live="assertive"></div>';
+    const eq=el.querySelector('.eqrow'),res=el.querySelector('.res'),done=el.querySelector('.done'),ask=el.querySelector('.ask'),exg=el.querySelector('.exg'),nums=el.querySelector('.nums');
+    EX.forEach((x,i)=>{const b=mk('','',()=>pickEx(i));b.innerHTML='<i>'+x[0]+'</i>'+x[1];exg.appendChild(b);});
+    for(let n=1;n<=10;n++)el.querySelector('.nl.a').appendChild(mk(String(n),'',()=>pick(n)));
     for(let n=11;n<=20;n++)el.querySelector('.nl.b').appendChild(mk(String(n),'',()=>pick(n)));
-    const acts=el.querySelector('.acts');acts.appendChild(mk('⌫','',back));acts.appendChild(mk('✔ Enter','go',enter));
+    const acts=el.querySelector('.acts'),go=mk('✔ Enter','go',enter);acts.appendChild(mk('⌫ Back','',back));acts.appendChild(go);
     res.addEventListener('click',e=>{if(e.target===res||e.target.closest('.ic,.msg,.eq'))hide();});
+    const full=()=>S.a>=N;
     function draw(){
       eq.innerHTML='';
       for(let j=0;j<N;j++){if(j)eq.insertAdjacentHTML('beforeend','<span class="op">+</span>');
-        const b=mk(S.v[j]===undefined?'':String(S.v[j]),'box'+(j===S.a?' act':''),()=>{S.a=j;draw();});eq.appendChild(b);}
+        const sl=document.createElement('span');sl.className='slot'+(j===S.a?' act':'');
+        sl.innerHTML=(S.e[j]!==undefined?'<i>'+EX[S.e[j]][0]+'</i>':'')+(S.v[j]!==undefined?S.v[j]:'');eq.appendChild(sl);}
       eq.insertAdjacentHTML('beforeend','<span class="tot">= '+TARGET+'</span>');
+      const needEx=!full()&&S.e[S.a]===undefined;
+      exg.hidden=!needEx;nums.hidden=needEx||full();
+      ask.textContent=full()?'Tap ✔ Enter':needEx?'Pick exercise '+(S.a+1):'How many '+EX[S.e[S.a]][1]+'?';
+      go.style.opacity=full()?1:.35;
     }
     function drawDone(newKey){
       const mine=st.used.filter(x=>(x.c==='R'?'R':'L')===id);
@@ -122,24 +140,25 @@ button{font-family:var(--display);color:var(--fg);background:var(--panel2);borde
       done.scrollTop=done.scrollHeight;
     }
     const busy=()=>!res.hidden;
-    function pick(n){if(busy())return;S.v[S.a]=n;   // jump to the next empty box
-      for(let j=1;j<=N;j++){const k=(S.a+j)%N;if(S.v[k]===undefined){S.a=k;break;}}draw();}
-    function back(){if(busy())return;if(S.v[S.a]===undefined&&S.a>0)S.a--;S.v[S.a]=undefined;draw();}
+    function pickEx(i){if(busy()||full())return;S.e[S.a]=i;draw();}
+    function pick(n){if(busy()||full()||S.e[S.a]===undefined)return;S.v[S.a]=n;S.a++;draw();}
+    function back(){if(busy())return;   // undo the last tap
+      if(S.a<N&&S.e[S.a]!==undefined){S.e[S.a]=undefined;}
+      else if(S.a>0){S.a--;S.v[S.a]=undefined;}
+      draw();}
     function show(kind,html,ms){clearTimeout(S.t);res.className='res '+kind;res.innerHTML=html;res.hidden=false;S.t=setTimeout(hide,ms);}
-    function hide(){clearTimeout(S.t);res.hidden=true;S.v=[];S.a=0;draw();}
+    function hide(){clearTimeout(S.t);res.hidden=true;S.v=[];S.e=[];S.a=0;draw();}
     function enter(){
-      if(busy())return;
-      const miss=[...Array(N).keys()].find(j=>S.v[j]===undefined);
-      if(miss!==undefined){S.a=miss;draw();return;}
-      const a=S.v.slice(0,N),sum=a.reduce((x,y)=>x+y,0),txt=a.join(' + ');
+      if(busy()||!full())return;
+      const a=S.v.slice(0,N),sum=a.reduce((x,y)=>x+y,0),txt=a.map((n,j)=>EX[S.e[j]][0]+' '+n).join(' + ');
       const again='<div class="btns"><button>👍 Try another</button></div><div class="bar"><i></i></div>';
       if(sum!==TARGET){show('no','<div class="ic">🤔</div><div class="msg">That makes '+sum+', not '+TARGET+'.<br>Try another?</div>'+again,10000);
         res.querySelector('.btns button').onclick=hide;return;}
       const k=key(a),hit=st.used.find(x=>x.k===k);
-      if(hit){show('dup','<div class="ic">⭐</div><div class="msg">Good job!<br>That one is already taken.<br>Try another?</div>'+again,10000);
+      if(hit){show('dup','<div class="ic">⭐</div><div class="msg">Good job!<br>Those numbers are already taken.<br>Try another?</div>'+again,10000);
         res.querySelector('.btns button').onclick=hide;flash(k);return;}
       st.used.push({k,eq:txt,c:id});save();sides.forEach(x=>x.drawDone(k));sync.add(k,txt,id);
-      show('ok','<div class="ic">🎉</div><div class="msg">Great job!</div><div class="eq">'+txt+' = '+TARGET+'</div><div class="msg">Go do it together!</div>',5000);
+      show('ok','<div class="ic">🎉</div><div class="msg">Great job!</div><div class="eq">'+a.map((n,j)=>n+' '+EX[S.e[j]][1]).join('<br>')+'</div><div class="msg">Go do it together!</div>',6000);
       confetti();
     }
     function confetti(){const c=['#ffd23f','#ff5fa8','#38e0ff','#8dfc6b','#fff'];

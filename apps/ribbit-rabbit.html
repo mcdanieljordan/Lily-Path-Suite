@@ -53,6 +53,7 @@
 })();
 </script>
 <script>window.RR_ROSTER_SEED=null;</script>
+<script src="lily-theme.js"></script>
 <script>
 window.RR_SUPABASE_CONFIG={url:'https://aiczpuoskwzqtzvoomll.supabase.co',anonKey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpY3pwdW9za3d6cXR6dm9vbWxsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg4MzczNjgsImV4cCI6MjEwNDQxMzM2OH0.ttZE_4PrGb7qCJjcOKdahv4lH02JrWR4BpePsXC4gpA',googleClientId:'893792288234-9jukpem4l4u0j5sjc06dbs81dcn849tt.apps.googleusercontent.com'};
 </script>
@@ -190,6 +191,8 @@ window.RR_SUPABASE_CONFIG={url:'https://aiczpuoskwzqtzvoomll.supabase.co',anonKe
   --theme-swatch: #7b4dff;
 }
 *{margin:0;padding:0;box-sizing:border-box}
+html[data-lily-mode="light"] body{color:var(--text)}
+html[data-lily-mode="light"] input,html[data-lily-mode="light"] select,html[data-lily-mode="light"] textarea{color:var(--text)}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,'Inter','Helvetica Neue',sans-serif;background:var(--bg);transition:background-color .5s;background-image:radial-gradient(900px 520px at 8% -6%,var(--glow1),transparent 60%),radial-gradient(800px 480px at 95% 0%,var(--glow2),transparent 62%),radial-gradient(900px 600px at 50% 110%,var(--glow3),transparent 60%),radial-gradient(600px 400px at 0% 70%,rgba(79,214,122,.12),transparent 60%);background-attachment:fixed;color:var(--text);min-height:100vh;overflow-x:hidden;font-feature-settings:'ss01','cv11'}
 h1,h2,h3{letter-spacing:-.3px}
 .app-scale{transform-origin:top left;transition:transform .15s}
@@ -4733,10 +4736,18 @@ const CLASS_THEMES={
   gold:{name:'Gold Rush',bg:'#1e1604',surface:'#2c200a',card:'#3a2c10',hover:'#4a3818',active:'#5c4620',border:'#6e5428',g1:'rgba(255,210,60,.26)',g2:'rgba(255,150,40,.16)',g3:'rgba(255,255,160,.12)',h:['#4a3508','#6a4a0a','#4a2a08'],swatch:'#ffc93c'},
   ice:{name:'Arctic Ice',bg:'#0a1a24',surface:'#102634',card:'#163446',hover:'#1e4258',active:'#26526c',border:'#2e6080',g1:'rgba(160,240,255,.24)',g2:'rgba(200,200,255,.18)',g3:'rgba(120,255,240,.12)',h:['#0e3a50','#16506a','#1a3a6a'],swatch:'#7fe3ff'}
 };
+let curThemeKey='champion';
+/* Light (white) mode from the shared Lily Path switch (lily-theme.js): the class theme keeps its header colors, the page turns white. */
+const LIGHT_VARS=[['--bg','#f4f2fa'],['--bg-surface','#ffffff'],['--bg-card','#ffffff'],['--bg-card-hover','#f1edfb'],['--bg-card-active','#e6dff8'],['--border','#d6cdee'],['--text','#1d1640'],['--text-dim','#463d6e'],['--text-muted','#6b6394'],['--glow1','rgba(255,95,180,.10)'],['--glow2','rgba(74,179,255,.10)'],['--glow3','rgba(255,201,60,.08)']];
+const DARK_TEXT=[['--text','#f3eeff'],['--text-dim','#c7bbef'],['--text-muted','#9184c2']];
 function applyClassTheme(key){
+  curThemeKey=key||curThemeKey;
   const t=CLASS_THEMES[key]||CLASS_THEMES.champion,st=document.documentElement.style;
   [['--bg',t.bg],['--bg-surface',t.surface],['--bg-card',t.card],['--bg-card-hover',t.hover],['--bg-card-active',t.active],['--border',t.border],['--glow1',t.g1],['--glow2',t.g2],['--glow3',t.g3],['--hdr1',t.h[0]],['--hdr2',t.h[1]],['--hdr3',t.h[2]],['--theme-swatch',t.swatch]].forEach(([k,v])=>st.setProperty(k,v));
+  const light=window.LilyTheme&&window.LilyTheme.get()==='light';
+  (light?LIGHT_VARS:DARK_TEXT).forEach(([k,v])=>st.setProperty(k,v));
 }
+if(window.LilyTheme)window.LilyTheme.onChange(()=>{try{applyClassTheme(curThemeKey)}catch(e){}});
 function renderThemeModal(){
   const rid=document.getElementById('rosterSelect').value,roster=rosters.find(r=>r.id===rid);
   const cur=roster&&roster.theme||'champion';

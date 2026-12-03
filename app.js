@@ -396,16 +396,34 @@ function followClock(force) {
   let onToday = true; try { onToday = active === TODAY_TAB; } catch (e) {}
   if (nowEl && onToday) nowEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
+let appTimer = () => {};
 const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 (function periodClock() {
   const el = document.createElement('div'); el.id = 'pclock';
-  el.innerHTML = '<div class="pc-top"><span class="pc-lbl"></span><button class="pc-x" title="Hide">–</button></div><div class="pc-time"></div><div class="pc-next"></div>';
+  el.innerHTML = '<div class="pc-top"><span class="pc-lbl"></span><span class="pc-sz"><button class="pc-btn" data-z="-1" title="Smaller clock">A−</button><button class="pc-btn" data-z="1" title="Bigger clock">A+</button></span><button class="pc-x" title="Hide">–</button></div><div class="pc-time"></div><div class="pc-next"></div><div class="pc-app" hidden><span class="pc-app-l"></span><span class="pc-app-t"></span></div>';
   document.body.appendChild(el);
   let pos = null; try { pos = JSON.parse(localStorage.getItem('lily-pclock-pos') || 'null'); } catch (e) {}
   const place = () => { if (pos) { el.style.left = Math.min(Math.max(0, pos.x), innerWidth - 60) + 'px'; el.style.top = Math.min(Math.max(0, pos.y), innerHeight - 40) + 'px'; el.style.right = 'auto'; } };
   place(); addEventListener('resize', place);
   let mini = false; try { mini = localStorage.getItem('lily-pclock-mini') === '1'; } catch (e) {}
   const applyMini = () => el.classList.toggle('mini', mini);
+  // Clock size: A− / A+ buttons, remembered on this computer.
+  let zoom = 1; try { zoom = parseFloat(localStorage.getItem('lily-pclock-zoom')) || 1; } catch (e) {}
+  const applyZoom = () => { el.style.zoom = String(zoom); };
+  applyZoom();
+  el.querySelectorAll('.pc-btn').forEach(b => b.onclick = e => { e.stopPropagation(); zoom = Math.round(Math.max(0.7, Math.min(3, zoom + (+b.dataset.z) * 0.15)) * 100) / 100; applyZoom(); place(); try { localStorage.setItem('lily-pclock-zoom', String(zoom)); } catch (e2) {} });
+  // An app's own timer (Leader Locator) shows underneath while it is running or paused mid-way.
+  let appT = null;
+  appTimer = d => { if (d && typeof d.remaining === 'number') { appT = Object.assign({ at: Date.now() }, d); drawApp(); } };
+  window.addEventListener('message', e => { if (e.data && e.data.lily === 'timer') appTimer(e.data); });
+  const drawApp = () => {
+    const row = el.querySelector('.pc-app'), live = appT && Date.now() - appT.at < 4000 && (appT.running || (appT.remaining > 0 && appT.remaining < appT.total));
+    row.hidden = !live; if (!live) return;
+    el.querySelector('.pc-app-l').textContent = (appT.app || 'Timer') + (appT.running ? '' : ' (paused)');
+    el.querySelector('.pc-app-t').textContent = fmtLeft(appT.remaining);
+    row.classList.toggle('low', appT.remaining <= 10);
+  };
+  setInterval(drawApp, 1000);
   applyMini();
   el.querySelector('.pc-x').onclick = e => { e.stopPropagation(); mini = !mini; applyMini(); try { localStorage.setItem('lily-pclock-mini', mini ? '1' : '0'); } catch (e2) {} };
   let dr = null;
@@ -735,6 +753,7 @@ function mkView(it) {
       wv.setAttribute('partition', 'persist:lily'); wv.setAttribute('allowpopups', '');
       if (window.lily.credPreload) wv.setAttribute('preload', window.lily.credPreload);
       wv.setAttribute('src', u);
+      wv.addEventListener('ipc-message', e => { if (e.channel === 'lily-timer') appTimer(e.args[0]); });
     } else { wv = document.createElement('iframe'); wv.src = u; wv.allow = 'fullscreen; camera; microphone; autoplay'; }
     el.appendChild(wv);
     const bar = $('.wbar', el), addr = $('.addr', el);
@@ -956,6 +975,7 @@ if (IS_APP) {
   window.lily.on('open-url', url => { const it = { id: uid(), type: 'link', name: hostOf(url), url, temp: true }; S.lib.push(it); openItem(it.id); });
   window.lily.on('groups-csv', d => importGroups(d.text, d.name));
   window.lily.on('close-tab', () => { if (active !== TODAY_TAB) closeTab(active); });
+  window.lily.on('zoom', dir => { const o = open.find(x => x.id === active), w = o && o.el && o.el._wv; if (!w || !w.setZoomLevel) return; try { w.setZoomLevel(dir === 0 ? 0 : Math.max(-3, Math.min(5, w.getZoomLevel() + dir * 0.5))); } catch (e) {} });
   window.lily.on('reload-tab', () => { const o = open.find(x => x.id === active); try { o?.el._wv?.reload(); } catch (e) {} });
 }
 

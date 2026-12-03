@@ -8,7 +8,8 @@ Everything for the school day in one place: the Lily Path day runner (Mac app an
 |---|---|
 | `index.html`, `app.js`, `style.css` | Lily Path: Today, tabs, split screen, tools. Works as a web page and inside the Mac app. |
 | `main.js`, `preload.js`, `package.json` | The Mac app wrapper. |
-| `apps/` | Every app Lily Path opens: Leader Locator, Ribbit Rabbit, Battleship Jeopardy, BASIS Olympics, Turn 2 Learn, Wave Lab, Tons of Teaching Tools, Great Prompts. |
+| `apps/` | Every app Lily Path opens: Leader Locator, Ribbit Rabbit, Battleship Jeopardy, BASIS Olympics, Turn 2 Learn, Wave Lab, Tons of Teaching Tools, Great Prompts, Workout Wednesday (Kinder and 3rd). |
+| `apps/lily-data.js` | Shared data the apps can read: group colors, leader icon, team workout plans (exercise lists, starting problem). No student names. Each app keeps a built-in copy, so it still works without this file. |
 | `archive/lily-path-v1/` | The older lesson-deck Lily Path (TEKS, lesson files, push-up week). Kept for its lesson builder. |
 | `tools/pack-app.sh` | Rebuilds the Mac app from this folder. |
 

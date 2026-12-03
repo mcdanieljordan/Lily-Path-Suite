@@ -43,6 +43,8 @@ function seedLib() {
     app('a6', 'Great Prompts', G + 'Lily-Path-Suite/apps/great-prompts.html', 'apps/great-prompts.html'),
     app('a7', 'Tons of Teaching Tools', G + 'Lily-Path-Suite/apps/tons-of-teaching-tools.html', 'apps/tons-of-teaching-tools.html'),
     app('a8', 'Battleship Jeopardy', G + 'Lily-Path-Suite/apps/battleship-in-jeopardy.html', 'apps/battleship-in-jeopardy.html'),
+    app('a12', 'Workout Wednesday K', G + 'Lily-Path-Suite/apps/workout-wednesday-kinder.html', 'apps/workout-wednesday-kinder.html'),
+    app('a13', 'Workout Wednesday 3rd', G + 'Lily-Path-Suite/apps/workout-wednesday-3rd.html', 'apps/workout-wednesday-3rd.html'),
     ai('a9', 'Gemini', 'https://gemini.google.com/app'),
     ai('a10', 'Claude', 'https://claude.ai/new'),
     ai('a11', 'ChatGPT', 'https://chatgpt.com/'),
@@ -70,7 +72,7 @@ function seed() {
   return {
     day: defaultDay(),
     periods, plan,
-    seedV: 12,
+    seedV: 13,
     lib: seedLib(),
   };
 }
@@ -102,6 +104,19 @@ if (S.seedV < 11) {
 }
 /* v12: every built-in app opens from its hosted GitHub page (the saved copy is only the offline fallback) */
 if (S.seedV < 12) { const fresh = seedLib(); for (const id of ['a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8']) { const o = S.lib.find(i => i.id === id), n = fresh.find(i => i.id === id); if (o && o.seeded && n) { o.url = n.url; o.local = n.local; } } S.seedV = 12; }
+/* v13: Workout Wednesday decks (Kinder + 3rd) join the app list, right after Battleship Jeopardy */
+function addWorkoutDecks(st) {
+  if ((st.seedV || 0) >= 13) return;
+  const fresh = seedLib();
+  st.lib = st.lib || [];
+  let k = st.lib.findIndex(i => i.id === 'a8');
+  for (const id of ['a12', 'a13']) {
+    const n = fresh.find(i => i.id === id);
+    if (n && !st.lib.some(i => i.id === id || (i.local || '') === n.local)) { st.lib.splice(k < 0 ? st.lib.length : k + 1, 0, n); if (k >= 0) k++; }
+  }
+  st.seedV = 13;
+}
+addWorkoutDecks(S);
 if (!S.at) S.at = FRESH ? 0 : Date.now();
 let syncSoon = () => {};
 const save = () => { S.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ ...S, wk: undefined, lib: S.lib.filter(i => !i.blob && !i.temp) })); } catch (e) {} syncSoon(); };
@@ -1243,7 +1258,7 @@ function applyRemote(r) {
   const keep = S.lib.filter(i => i.path || i.blob || i.temp);
   const ids = new Set((r.lib || []).map(i => i.id));
   r.lib = (r.lib || []).concat(keep.filter(i => !ids.has(i.id)));
-  r.day = S.day; migrateWeeks(r); r.wk = S.wk;
+  r.day = S.day; migrateWeeks(r); r.wk = S.wk; addWorkoutDecks(r);
   S = r;
   try { localStorage.setItem(KEY, JSON.stringify({ ...S, lib: S.lib.filter(i => !i.blob && !i.temp) })); } catch (e) {}
   for (const o of [...open]) if (!item(o.id)) closeTab(o.id);

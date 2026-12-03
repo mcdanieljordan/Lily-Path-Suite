@@ -45,6 +45,7 @@ function seedLib() {
     app('a8', 'Battleship Jeopardy', G + 'Lily-Path-Suite/apps/battleship-in-jeopardy.html', 'apps/battleship-in-jeopardy.html'),
     app('a12', 'Workout Wednesday K', G + 'Lily-Path-Suite/apps/workout-wednesday-kinder.html', 'apps/workout-wednesday-kinder.html'),
     app('a13', 'Workout Wednesday 3rd', G + 'Lily-Path-Suite/apps/workout-wednesday-3rd.html', 'apps/workout-wednesday-3rd.html'),
+    app('a14', 'Team Math', G + 'Lily-Path-Suite/apps/team-math.html', 'apps/team-math.html'),
     ai('a9', 'Gemini', 'https://gemini.google.com/app'),
     ai('a10', 'Claude', 'https://claude.ai/new'),
     ai('a11', 'ChatGPT', 'https://chatgpt.com/'),
@@ -72,7 +73,7 @@ function seed() {
   return {
     day: defaultDay(),
     periods, plan,
-    seedV: 13,
+    seedV: 14,
     lib: seedLib(),
   };
 }
@@ -104,17 +105,19 @@ if (S.seedV < 11) {
 }
 /* v12: every built-in app opens from its hosted GitHub page (the saved copy is only the offline fallback) */
 if (S.seedV < 12) { const fresh = seedLib(); for (const id of ['a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8']) { const o = S.lib.find(i => i.id === id), n = fresh.find(i => i.id === id); if (o && o.seeded && n) { o.url = n.url; o.local = n.local; } } S.seedV = 12; }
-/* v13: Workout Wednesday decks (Kinder + 3rd) join the app list, right after Battleship Jeopardy */
+/* v13: Workout Wednesday decks (Kinder + 3rd) join the app list, right after Battleship Jeopardy.
+   v14: Team Math (the decks' make-20 / order-of-operations part as its own app) joins right before them. */
 function addWorkoutDecks(st) {
-  if ((st.seedV || 0) >= 13) return;
+  if ((st.seedV || 0) >= 14) return;
   const fresh = seedLib();
   st.lib = st.lib || [];
+  const want = (st.seedV || 0) < 13 ? ['a14', 'a12', 'a13'] : ['a14'];
   let k = st.lib.findIndex(i => i.id === 'a8');
-  for (const id of ['a12', 'a13']) {
+  for (const id of want) {
     const n = fresh.find(i => i.id === id);
     if (n && !st.lib.some(i => i.id === id || (i.local || '') === n.local)) { st.lib.splice(k < 0 ? st.lib.length : k + 1, 0, n); if (k >= 0) k++; }
   }
-  st.seedV = 13;
+  st.seedV = 14;
 }
 addWorkoutDecks(S);
 if (!S.at) S.at = FRESH ? 0 : Date.now();

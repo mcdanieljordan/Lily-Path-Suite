@@ -423,3 +423,9 @@ body.tabdrag .dropz{display:flex;pointer-events:auto}
 .bm.fold .car{font-size:10px;opacity:.7}
 .bm.fold .bi{background:none;font-size:14px;width:auto}
 #ctx button[disabled]{cursor:default;max-width:240px;white-space:normal}
+
+/* iPad / touch screens: show the buttons that only appear on hover with a mouse, and stop the long-press callout */
+@media (hover:none){
+  .edit,.res .edit,.chip .rm,.period .del{opacity:.75}
+  .tab,.tool,.res,.chip,.bm{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+}

@@ -79,6 +79,8 @@ app.whenReady().then(() => {
   // Links that try to open a new window become a new tab instead.
   app.on('web-contents-created', (_e, wc) => {
     if (wc.getType() === 'webview') {
+      // Two-finger pinch on the touchpad zooms the page, like Chrome.
+      try { const z = wc.setVisualZoomLevelLimits(1, 4); if (z && z.catch) z.catch(() => {}); } catch (e) {}
       wc.on('did-finish-load', () => {
         const p = pending.get(wc.id);
         if (p && Date.now() - p.at < 120000 && Date.now() - p.at > 400) wc.send('cred:offer', { host: p.host, user: p.user });
@@ -110,6 +112,12 @@ app.whenReady().then(() => {
     { role: 'editMenu' },
     { label: 'View', submenu: [
       { label: 'Reload Tab', accelerator: 'CmdOrCtrl+R', click: () => win && win.webContents.send('reload-tab') },
+      { type: 'separator' },
+      { label: 'Zoom In', accelerator: 'CmdOrCtrl+Plus', click: () => win && win.webContents.send('zoom', 1) },
+      { label: 'Zoom In ', accelerator: 'CmdOrCtrl+=', visible: false, click: () => win && win.webContents.send('zoom', 1) },
+      { label: 'Zoom Out', accelerator: 'CmdOrCtrl+-', click: () => win && win.webContents.send('zoom', -1) },
+      { label: 'Actual Size', accelerator: 'CmdOrCtrl+0', click: () => win && win.webContents.send('zoom', 0) },
+      { type: 'separator' },
       { role: 'togglefullscreen' },
       { role: 'toggleDevTools' },
     ] },

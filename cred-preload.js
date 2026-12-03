@@ -2,6 +2,8 @@
    Suggests saved usernames while you type, fills in the password when you pick one,
    and offers to save a login after you sign in. Everything stays on this Mac. */
 const { ipcRenderer } = require('electron');
+// Leader Locator (and any app) can post {lily:'timer', ...} to itself; pass it up so Lily Path's corner clock can show it.
+window.addEventListener('message', e => { try { if (e.source === window && e.data && e.data.lily === 'timer') ipcRenderer.sendToHost('lily-timer', e.data); } catch (x) {} });
 let box = null, bar = null, curUser = null;
 const setVal = (el, v) => {
   const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');

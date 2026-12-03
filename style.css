@@ -370,6 +370,17 @@ body.tabdrag .dropz{display:flex;pointer-events:auto}
 #pclock.mini{min-width:0;padding:4px 10px}
 #pclock.mini .pc-lbl,#pclock.mini .pc-next{display:none}
 #pclock.mini .pc-time{font-size:18px}
+#pclock .pc-sz{display:flex;gap:2px;margin-left:auto}
+#pclock .pc-btn{all:unset;cursor:pointer;padding:0 5px;font-size:11px;font-weight:700;border-radius:6px;background:rgba(255,255,255,.12)}
+#pclock .pc-btn:hover{background:rgba(255,255,255,.25)}
+#pclock.mini .pc-sz{display:none}
+#pclock .pc-app{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,.18)}
+#pclock .pc-app[hidden]{display:none}
+#pclock .pc-app-l{font-size:11px;opacity:.8}
+#pclock .pc-app-t{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:#ffe300}
+#pclock .pc-app.low .pc-app-t{color:#ff6b6b}
+#pclock.mini .pc-app-l{display:none}
+#pclock.mini .pc-app-t{font-size:16px}
 .period.next{outline:2px dashed var(--c,#888);outline-offset:2px}
 
 /* collapsible library sections + link pictures */

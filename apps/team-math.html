@@ -56,10 +56,24 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .lbox.act{border-color:var(--sun);box-shadow:0 0 0 4px rgba(255,210,63,.35)}
 .lbox.miss{border-color:#ff5a5a;animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.kp{flex:1;min-height:0;width:calc(100% * var(--ks,1));max-width:100%;display:flex;flex-direction:column;gap:4px;--kf:var(--ks,1)}
+.kp.float{position:fixed;z-index:30;left:var(--kx,40px);top:var(--ky,120px);width:calc(320px * var(--ks,1));height:calc(420px * var(--ks,1));max-width:none;background:var(--panel);border:4px solid var(--lc);border-radius:20px;padding:6px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.kph{display:flex;gap:4px;justify-content:center;align-items:center;touch-action:none}
+.kph button{font-size:clamp(14px,1.2vw,20px);padding:2px 10px;background:transparent;border:2px solid #4a5390;opacity:.8}
+.kph .mv{flex:1;cursor:grab;touch-action:none}
 .pad{flex:1;min-height:0;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(4px,.7vh,9px)}
-.pad button{min-height:0;padding:0;font-size:clamp(22px,min(2.8vw,5vh),58px);border-radius:16px}
+.pad button{min-height:0;padding:0;font-size:calc(clamp(22px,min(2.8vw,5vh),58px) * var(--kf));border-radius:16px}
+.kp.float .pad button{font-size:calc(34px * var(--ks,1))}
 .pad button:active{background:var(--lc);color:#10142b}
-.pad .chk{grid-column:1/-1;background:#2f9e44;color:#fff;font-size:clamp(30px,min(3.6vw,6.4vh),76px);font-weight:700}
+.pad .chk{grid-column:1/-1;background:#2f9e44;color:#fff;font-size:calc(clamp(30px,min(3.6vw,6.4vh),76px) * var(--kf));font-weight:700}
+.kp.float .pad .chk{font-size:calc(40px * var(--ks,1))}
+/* one-pad mode (iPad / Coach): one station, keypad pops up when a box is tapped */
+body.one .lanes{grid-template-columns:minmax(0,1fr)}
+body.one .lane:not(:first-child){display:none}
+body.one .lane{justify-content:center;gap:3vh}
+body.one .lbox{width:clamp(60px,min(9vw,14vh),150px);height:clamp(60px,min(9vw,14vh),150px);font-size:clamp(34px,min(5vw,8vh),90px)}
+body.one .size button{font-size:clamp(28px,min(3.4vw,6vh),60px)}
+body,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 /* result overlays */
 .res{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.4vh,18px);padding:2vh 1vw;text-align:center;color:#fff;cursor:pointer}
@@ -99,6 +113,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
     <div class="coach">
       <button id="newP" title="New problem">🎲 New problem</button>
       <button id="reveal">👀 Answer</button>
+      <button id="oneBtn" title="One pop-up keypad (iPad)">📱 One pad</button>
       <button id="newR" title="Clear the Taken list">🔄 New round</button>
       <button id="tBtn" title="Learning targets big (T)">🎯</button>
       <button id="fsBtn" title="Full screen (F)">⛶ Full screen</button>
@@ -156,21 +171,40 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
   function lane(i){
     const L={n:2,v:[],a:0,t:null},el=document.createElement('div');
     el.className='lane';el.style.setProperty('--lc',COL[i]);
-    el.innerHTML='<div class="size" aria-label="How many friends">👥</div><div class="boxes"></div><div class="pad"></div><div class="res" hidden aria-live="assertive"></div>';
+    el.innerHTML='<div class="size" aria-label="How many friends">👥</div><div class="boxes"></div><div class="kp"><div class="kph"><button class="mv" aria-label="Move keypad">✥ move</button><button class="sm" aria-label="Smaller keypad">−</button><button class="bg" aria-label="Bigger keypad">+</button><button class="dk" aria-label="Put keypad back">↺</button><button class="cl" aria-label="Close keypad">✕</button></div><div class="pad"></div></div><div class="res" hidden aria-live="assertive"></div>';
     const sz=el.querySelector('.size'),bx=el.querySelector('.boxes'),pad=el.querySelector('.pad'),res=el.querySelector('.res');
     [2,3,4].forEach(n=>{const b=mk(String(n),'',()=>{L.n=n;L.v=L.v.slice(0,n);L.a=Math.min(L.a,n-1);draw();});b.dataset.n=n;sz.appendChild(b);});
     ['1','2','3','4','5','6','7','8','9','⌫','0','➜'].forEach(k=>{
       const b=mk(k,'',()=>{if(k==='⌫')back();else if(k==='➜')next();else digit(k);});
       b.setAttribute('aria-label',k==='⌫'?'Erase':k==='➜'?'Next box':k);pad.appendChild(b);});
-    pad.appendChild(mk('✔','chk',check));
+    pad.appendChild(mk('✔ Enter','chk',check));
     pad.lastChild.setAttribute('aria-label','Check');
-    res.addEventListener('click',()=>hide(res.classList.contains('ok')));
+    res.addEventListener('click',()=>hide(true));
     el.addEventListener('pointerdown',()=>{focus=i;});
+    /* keypad: bigger/smaller, drag to move anywhere, ↺ puts it back. Saved on this device. */
+    const kp=el.querySelector('.kp'),PK='team-math-pad-'+i;let ks={s:1,f:false,x:0,y:0};
+    try{Object.assign(ks,JSON.parse(localStorage.getItem(PK))||{});}catch(e){}
+    function kpApply(){kp.style.setProperty('--ks',ks.s);kp.classList.toggle('float',!!ks.f||one());
+      const x=Math.max(0,Math.min(innerWidth-80,ks.x||innerWidth/2-160*ks.s)),y=Math.max(0,Math.min(innerHeight-80,ks.y||innerHeight-440*ks.s));
+      kp.style.setProperty('--kx',x+'px');kp.style.setProperty('--ky',y+'px');
+      kp.querySelector('.dk').hidden=!ks.f||one();kp.querySelector('.cl').hidden=!one();
+      try{localStorage.setItem(PK,JSON.stringify(ks));}catch(e){}}
+    kp.querySelector('.sm').onclick=()=>{ks.s=Math.max(.5,+(ks.s-.1).toFixed(2));kpApply();};
+    kp.querySelector('.bg').onclick=()=>{ks.s=Math.min(ks.f||one()?2.2:1,+(ks.s+.1).toFixed(2));kpApply();};
+    kp.querySelector('.dk').onclick=()=>{ks.f=false;ks.s=Math.min(ks.s,1);kpApply();};
+    kp.querySelector('.cl').onclick=()=>{kp.hidden=true;};
+    const mv=kp.querySelector('.mv');let drag=null;
+    mv.addEventListener('pointerdown',e=>{e.preventDefault();const r=kp.getBoundingClientRect();
+      if(!ks.f&&!one()){ks.f=true;ks.s=Math.max(ks.s,1);}ks.x=r.left;ks.y=r.top;kpApply();
+      drag={dx:e.clientX-r.left,dy:e.clientY-r.top};try{mv.setPointerCapture(e.pointerId);}catch(_){}});
+    mv.addEventListener('pointermove',e=>{if(!drag)return;ks.x=e.clientX-drag.dx;ks.y=e.clientY-drag.dy;kpApply();});
+    const end=()=>{drag=null;};mv.addEventListener('pointerup',end);mv.addEventListener('pointercancel',end);
+    L.kpApply=kpApply;L.kp=kp;kpApply();
     function draw(){
       bx.innerHTML='';el.classList.toggle('w',String(target()).length>2);
       for(let j=0;j<L.n;j++){
         if(j)bx.insertAdjacentHTML('beforeend','<span class="op">+</span>');
-        const b=mk(L.v[j]||'','lbox'+(j===L.a?' act':''),()=>{L.a=j;focus=i;draw();});
+        const b=mk(L.v[j]||'','lbox'+(j===L.a?' act':''),()=>{L.a=j;focus=i;if(one())kp.hidden=false;draw();});
         b.setAttribute('aria-label','Friend '+(j+1));bx.appendChild(b);
       }
       [...sz.querySelectorAll('button')].forEach(b=>b.classList.toggle('on',+b.dataset.n===L.n));
@@ -187,7 +221,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
     }
     function back(){if(busy())return;if(!L.v[L.a]&&L.a>0)L.a--;L.v[L.a]=(L.v[L.a]||'').slice(0,-1);draw();}
     function next(){if(busy())return;if(L.a<L.n-1){L.a++;draw();}}
-    function show(kind,html,ms){clearTimeout(L.t);res.className='res '+kind;res.innerHTML=html;res.hidden=false;L.t=setTimeout(()=>hide(kind==='ok'),ms);}
+    function show(kind,html,ms){clearTimeout(L.t);res.className='res '+kind;res.innerHTML=html;res.hidden=false;L.t=setTimeout(()=>hide(true),ms);}
     function hide(clear){clearTimeout(L.t);res.hidden=true;if(clear){L.v=[];L.a=0;}draw();}
     function confetti(){
       const c=['#ffd23f','#ff5fa8','#38e0ff','#8dfc6b','#fff'];
@@ -204,7 +238,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
       if(sum!==T){show('no','<div class="ic">🤔</div><div class="msg">Try again!</div>',2500);return;}
       const k=key(a),u=G().used,hit=u.find(x=>x.k===k);
       if(hit){show('dup','<div class="ic">🔁</div><div class="msg">Taken!<br>Try new numbers.</div>',3500);flash(k);return;}
-      u.push({k,eq,c:COL[i]});save();drawTaken(k);
+      u.push({k,eq,c:COL[i]});save();drawTaken(k);sync.add(k,eq,COL[i]);
       show('ok','<div class="ic">🎉</div><div class="msg">Yes!</div><div class="eq">'+eq+' = '+T+'</div>'+(st.g==='k'?'<div class="tape">Get your tape!</div>':''),5000);
       confetti();
     }
@@ -213,6 +247,15 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
     draw();lanesEl.appendChild(el);return L;
   }
   let focus=0;const lanes=[0,1,2].map(lane);
+  /* one-pad mode: remembered on this device; ?one=1 in the link turns it on */
+  function one(){return document.body.classList.contains('one');}
+  function setOne(on){document.body.classList.toggle('one',on);try{localStorage.setItem('team-math-one',on?'1':'');}catch(e){}
+    $('oneBtn').textContent=on?'🖥 3 stations':'📱 One pad';focus=0;
+    lanes.forEach(L=>{L.kp.hidden=on;L.kpApply();});}
+  let oneStart='';try{oneStart=localStorage.getItem('team-math-one')||'';}catch(e){}
+  if(/[?&]one=1/.test(location.search))oneStart='1';
+  $('oneBtn').onclick=()=>setOne(!one());
+  setOne(!!oneStart);
 
   /* Taken list: every plan reads "... = 20" so kids see it again and again */
   function drawTaken(newKey){
@@ -235,12 +278,12 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
     $('newP').hidden=k;$('reveal').hidden=k;
     lanes.forEach(L=>L.draw());drawTaken();
   }
-  function setGrade(g){st.g=g;save();lanes.forEach(L=>L.reset());draw();}
+  function setGrade(g){st.g=g;save();lanes.forEach(L=>L.reset());draw();sync.pull();}
   $('gK').onclick=()=>setGrade('k');$('g3').onclick=()=>setGrade('t');
   $('newP').onclick=()=>{let p;for(let i=0;i<500;i++){p=T[R(0,T.length-1)]();if(p.a>=100&&p.a<=199)break;}
-    st.t.P=p;st.t.shown=false;st.t.used=[];save();lanes.forEach(L=>L.reset());draw();};
+    st.t.P=p;st.t.shown=false;st.t.used=[];save();lanes.forEach(L=>L.reset());draw();sync.newRound();};
   $('reveal').onclick=()=>{st.t.shown=!st.t.shown;save();draw();};
-  $('newR').onclick=()=>{G().used=[];save();lanes.forEach(L=>L.reset());draw();};
+  $('newR').onclick=()=>{G().used=[];save();lanes.forEach(L=>L.reset());draw();sync.newRound();};
 
   const pop=$('pop'),togglePop=()=>{pop.hidden=!pop.hidden;};
   $('tBtn').onclick=togglePop;$('popClose').onclick=togglePop;
@@ -264,7 +307,36 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
     else if(k==='Escape')pop.hidden=true;
   });
 
-  draw();
+  /* ===== live sync: every screen that opens this page shares one Taken list per grade =====
+     Tiny plain fetch calls (no library), checked every 3 seconds while the page is showing.
+     Works offline too: kids keep playing and plans upload when the network comes back. */
+  const sync=(function(){
+    const U='https://aiczpuoskwzqtzvoomll.supabase.co/rest/v1/rpc/',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpY3pwdW9za3d6cXR6dm9vbWxsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg4MzczNjgsImV4cCI6MjEwNDQxMzM2OH0.ttZE_4PrGb7qCJjcOKdahv4lH02JrWR4BpePsXC4gpA';
+    let busy=false,last='';
+    function rpc(fn,body){return fetch(U+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();});}
+    async function pull(){
+      if(busy||document.hidden)return;busy=true;const g=st.g,G0=st[g];
+      try{
+        const r=await rpc('tm_state',{p_g:g});if(!r||!r.rid)return;
+        if(G0.rid&&G0.rid!==r.rid){            // someone started a new round: take theirs
+          G0.used=r.plans||[];if(g==='t'&&r.p&&r.p.t){G0.P=r.p;G0.shown=false;}
+          G0.rid=r.rid;save();lanes.forEach(L=>L.reset());draw();return;
+        }
+        if(!G0.rid&&g==='t'&&r.p&&r.p.t){G0.P=r.p;}
+        G0.rid=r.rid;
+        const have=new Set((r.plans||[]).map(x=>x.k)),mine=G0.used.filter(x=>!have.has(x.k));
+        mine.forEach(x=>rpc('tm_add',{p_g:g,p_rid:r.rid,p_k:x.k,p_eq:x.eq,p_c:x.c}).catch(()=>{}));
+        const merged=(r.plans||[]).concat(mine),sig=merged.map(x=>x.k).join('|');
+        if(sig!==last||merged.length!==G0.used.length){last=sig;G0.used=merged;save();if(st.g===g){drawTaken();draw();}}
+      }catch(e){}finally{busy=false;}
+    }
+    function add(k,eq,c){const g=st.g;if(!st[g].rid)return;rpc('tm_add',{p_g:g,p_rid:st[g].rid,p_k:k,p_eq:eq,p_c:c}).catch(()=>{});}
+    function newRound(){const g=st.g;rpc('tm_new_round',{p_g:g,p_p:g==='t'?st.t.P:null}).then(rid=>{if(rid){st[g].rid=rid;last='';save();}}).catch(()=>{});}
+    setInterval(pull,3000);document.addEventListener('visibilitychange',pull);
+    return {pull,add,newRound};
+  })();
+
+  draw();sync.pull();
 })();
 </script>
 </body>

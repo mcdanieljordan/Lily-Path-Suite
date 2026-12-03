@@ -1149,7 +1149,7 @@ body.groups-fullscreen .exit-fullscreen{display:block}
 #focusOverlay .focus-main{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(10px,2vw,28px);align-items:center;min-height:0;min-width:0}
 #focusOverlay .focus-cur{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;max-width:none;height:100%;min-height:0;min-width:0}
 #focusOverlay #focusAvatar,#focusOverlay #focusSub{display:none}
-#focusOverlay #focusName{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;gap:.2em;overflow:visible;font-size:80px;line-height:1.1;text-align:center}
+#focusOverlay #focusName{flex:3 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;gap:.2em;overflow:visible;font-size:80px;line-height:1.1;text-align:center}
 #focusOverlay #focusStatus{font-size:clamp(.9rem,2.2vh,1.3rem);min-height:0}
 #focusOverlay .focus-auto{width:100%;max-width:360px;flex:none}
 #focusOverlay .focus-nextzone{display:flex;flex-direction:column;align-items:stretch;gap:clamp(4px,1vh,10px);min-height:0;min-width:0}
@@ -1436,11 +1436,6 @@ if(document.readyState!=='loading')init();else document.addEventListener('DOMCon
 <!-- ATTENDANCE -->
 <div class="panel active" id="panel-attendance">
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;padding:8px 10px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px">
-    <div style="position:relative;flex:1;min-width:200px;max-width:380px">
-      <input type="text" id="qsSearch" placeholder="🔊 Quick sound — type to search, Enter to play" autocomplete="off" style="width:100%;font-size:.85rem;padding:7px 10px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:8px">
-      <div id="qsResults" style="display:none;position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:50;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;max-height:260px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.35)"></div>
-    </div>
-    <label style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--text-dim);cursor:pointer"><input type="checkbox" id="miniBarToggle"> Mini soundbar</label>
     <button class="ctrl-btn primary" id="openReportsBtn" style="margin-left:auto">📈 Reports</button>
   </div>
   <div style="display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-bottom:10px">
@@ -2066,7 +2061,7 @@ if(document.readyState!=='loading')init();else document.addEventListener('DOMCon
   </div>
   <div class="focus-nav">
     <button class="ctrl-btn" id="focusPrev">← Back</button>
-    <button class="ctrl-btn" id="focusKudos">👍 Kudos</button>
+    <button class="ctrl-btn" id="focusKudos" title="Up arrow">👍 Kudos (↑)</button>
     <button class="ctrl-btn" id="focusPlaySound">🔊 Their sound</button>
     <button class="ctrl-btn" id="focusNext">Next →</button>
   </div>
@@ -3389,7 +3384,8 @@ function setupEvents(){
     else if(k===hopperPrefs.keys.present||k===' '){focusMark('present')}
     else if(k===hopperPrefs.keys.absent){focusMark('absent')}
     else if(k===hopperPrefs.keys.nojump){focusMark('nojump')}
-    else if(k==='arrowup'||k==='backspace'){focusStep(-1)}
+    else if(k==='arrowup'){giveKudos()}
+    else if(k==='backspace'){focusStep(-1)}
     else if(k==='enter'){focusStep(1)}
     else return;
     e.preventDefault();e.stopPropagation();
@@ -3656,15 +3652,18 @@ function applyMiniBar(){const el=document.getElementById('miniBar');if(!el)retur
   el.style.display=show?'flex':'none';document.getElementById('panel-attendance').style.marginRight=show?'150px':'';if(show)renderMiniBar()}
 function setupDashExtras(){
   {const ns=document.getElementById('nameModeSel');if(ns){ns.value=nameMode;ns.addEventListener('change',()=>{nameMode=ns.value;try{localStorage.setItem('rr_nameMode',nameMode)}catch(e){}try{renderAttendance()}catch(e){}try{renderGroups()}catch(e){}toast('Names updated')})}}
-  const t=document.getElementById('miniBarToggle');t.checked=miniBarOn;
-  t.addEventListener('change',()=>{miniBarOn=t.checked;localStorage.setItem('rr_miniBar',miniBarOn?'1':'0');applyMiniBar()});
+  /* Quick sound search and Mini soundbar were removed from the Dashboard (sounds live in the Sounds tab). */
+  const t=document.getElementById('miniBarToggle');if(t){t.checked=miniBarOn;
+  t.addEventListener('change',()=>{miniBarOn=t.checked;localStorage.setItem('rr_miniBar',miniBarOn?'1':'0');applyMiniBar()});}else miniBarOn=false;
   const q=document.getElementById('qsSearch'),res=document.getElementById('qsResults');let hits=[];
+  if(q&&res){
   const draw=()=>{const v=q.value.trim().toLowerCase();if(!v){res.style.display='none';return}
     hits=soundsAZ().filter(s=>s.name.toLowerCase().includes(v)).slice(0,12);
     res.innerHTML=hits.length?hits.map((s,i)=>`<div data-qs="${s.id}" style="padding:6px 10px;font-size:.82rem;cursor:pointer;${i===0?'background:var(--bg-card-active)':''}">▶ ${fmtEsc(s.name)}</div>`).join(''):'<div style="padding:6px 10px;font-size:.8rem;color:var(--text-dim)">No matches</div>';
     res.style.display='block';res.querySelectorAll('[data-qs]').forEach(d=>d.onmousedown=e=>{e.preventDefault();playSound(d.dataset.qs)})};
   q.addEventListener('input',draw);q.addEventListener('focus',draw);q.addEventListener('blur',()=>res.style.display='none');
   q.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&hits[0])playSound(hits[0].id);if(e.key==='Escape'){q.value='';draw();q.blur()}});
+  }
   document.getElementById('openReportsBtn').onclick=()=>{const s=document.getElementById('repClass');s.innerHTML=rosters.map(r=>`<option value="${r.id}">${fmtEsc(r.name)}</option>`).join('');const cur=document.getElementById('rosterSelect');if(cur&&cur.value)s.value=cur.value;renderReports();openModal('reportsModal')};
   document.getElementById('repClass').onchange=renderReports;document.getElementById('repSort').onchange=renderReports;
   document.getElementById('repClose').onclick=()=>closeModal('reportsModal');
@@ -4350,7 +4349,7 @@ function weeklyDotsHtml(rid,studentId){
     let html='';let count=0;
     for(let i=0;i<5;i++){
       const d=new Date(monday);d.setDate(d.getDate()+i);
-      const dateStr=d.toISOString().split('T')[0];
+      const dateStr=dISO(d);
       const att=attendance[rid+'_'+dateStr];
       const rec=att&&att.records.find(r=>r.studentId===studentId);
       let cls='streak-dot';
@@ -4412,7 +4411,7 @@ async function applyHistoryEntry(entry){
   renderAttendance();
 }
 function updateAttendanceDate(){document.getElementById('attendanceDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});if(typeof renderAttInfo==='function')renderAttInfo()}
-function getAttendanceKey(rid){return`${rid}_${new Date().toISOString().split('T')[0]}`}
+function getAttendanceKey(rid){return`${rid}_${dISO(new Date())}`}
 
 
 let randomOrders={};
@@ -4564,8 +4563,8 @@ function renderFocus(){
 }
 function hopFit(){
   if(!focusMode)return;
-  const fit=(box,mx)=>{if(!box||!box.clientWidth)return;box.style.fontSize='100px';let w=0;[...box.children].forEach(c=>w+=c.offsetWidth);if(!w)return;box.style.fontSize=Math.max(14,Math.min(100*box.clientWidth/w*.97,box.clientHeight/1.45,mx))+'px'};
-  fit(document.getElementById('focusName'),420);
+  const fit=(box,mx)=>{if(!box||!box.clientWidth)return;box.style.fontSize='100px';let w=0;[...box.children].forEach(c=>w+=c.offsetWidth);if(!w)return;box.style.fontSize=Math.max(14,Math.min(100*box.clientWidth/w*.97,box.clientHeight/1.15,mx))+'px'};
+  fit(document.getElementById('focusName'),720);
   document.querySelectorAll('#focusUpcoming .up-nm').forEach(b=>fit(b,240));
 }
 window.addEventListener('resize',hopFit);
@@ -4677,7 +4676,7 @@ async function finishSpeedRun(rid){
   const best=bestSpeedTimes[rid];
   let isNewBest=false;
   if(!best||speedRun.finalMs<best){bestSpeedTimes[rid]=speedRun.finalMs;isNewBest=true;await dbPut('settings',{key:'bestSpeedTimes',value:bestSpeedTimes});
-    if(hopperPrefs.pb>0){(pbBonuses[rid]=pbBonuses[rid]||[]).push({date:new Date().toISOString().split('T')[0],pts:hopperPrefs.pb});await dbPut('settings',{key:'pbBonuses',value:pbBonuses})}}
+    if(hopperPrefs.pb>0){(pbBonuses[rid]=pbBonuses[rid]||[]).push({date:dISO(new Date()),pts:hopperPrefs.pb});await dbPut('settings',{key:'pbBonuses',value:pbBonuses})}}
   speedRunHistory[rid]=speedRunHistory[rid]||{};
   speedRunHistory[rid][speedRun.dateKey]=speedRun.finalMs;
   await dbPut('settings',{key:'speedRunHistory',value:speedRunHistory});
@@ -4697,7 +4696,7 @@ function renderChampBoard(){
     const att=attendance[getAttendanceKey(r.id)];
     const today=att?att.records.reduce((a,x)=>a+(x.pointsApplied||0),0):0;
     const L=classLevel(total,r.students.length);
-    const wk=classWeeks(r.id)[dMonday(new Date().toISOString().split('T')[0])],week=wk?wk.total:0;
+    const wk=classWeeks(r.id)[dMonday(dISO(new Date()))],week=wk?wk.total:0;
     const absent=att?r.students.filter(s=>{const x=att.records.find(y=>y.studentId===s.id);return x&&x.status==='absent'}):[];
     return{r,total,today,week,absent,best:bestSpeedTimes[r.id],todayTime:(speedRunHistory[r.id]||{})[getAttendanceKey(r.id)],L,t:CLASS_THEMES[r.theme]||CLASS_THEMES.champion};
   });
@@ -4813,7 +4812,7 @@ function renderAttendance(){
   applyClassTheme(roster.theme);
   document.getElementById('pointsToggle').checked=roster.pointsEnabled!==false;
   const key=getAttendanceKey(rid);
-  if(!attendance[key])attendance[key]={id:key,rosterId:rid,date:new Date().toISOString().split('T')[0],records:roster.students.map(s=>({studentId:s.id,status:'unmarked'}))};
+  if(!attendance[key])attendance[key]={id:key,rosterId:rid,date:dISO(new Date()),records:roster.students.map(s=>({studentId:s.id,status:'unmarked'}))};
   const att=attendance[key];
   roster.students.forEach(s=>{if(!att.records.find(r=>r.studentId===s.id))att.records.push({studentId:s.id,status:'unmarked'})});
   renderAbsentStrip(roster,att);
@@ -4826,7 +4825,7 @@ function renderAttendance(){
   const sorted=njOnly?sortedAll.filter(s=>{const r=att.records.find(x=>x.studentId===s.id);return r&&r.status==='nojump'}):sortedAll;
   if(njOnly&&!sorted.length)list.innerHTML='<div style="padding:28px 16px;text-align:center;color:var(--text-dim)">🎉 Everyone jumped today!</div>';
   renderChampBoard();
-  let baselineChanged=false;const todayStr=new Date().toISOString().split('T')[0];
+  let baselineChanged=false;const todayStr=dISO(new Date());
 
 
   sorted.forEach(student=>{
@@ -5652,7 +5651,7 @@ function renderWeeksModal(){
   const sel=document.getElementById('weeksClass'),cur=sel.value||'all';
   sel.innerHTML='<option value="all">All classes</option>'+rosters.map(r=>`<option value="${r.id}">${fmtEsc(r.name)}</option>`).join('');
   sel.value=rosters.some(r=>r.id===cur)?cur:'all';
-  const thisWk=dMonday(new Date().toISOString().split('T')[0]);
+  const thisWk=dMonday(dISO(new Date()));
   const per=rosters.map(r=>({r,w:classWeeks(r.id)}));
   const weeks=[...new Set([thisWk,...per.flatMap(p=>Object.keys(p.w))])].sort().reverse();
   const th=weeks.map(w=>`<th style="white-space:nowrap">${w===thisWk?'This week':'Wk of '+dParse(w).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</th>`).join('');
@@ -6016,7 +6015,7 @@ async function exportBackup(){
     const blob=await zip.generateAsync();
     const a=document.createElement('a');
     a.href=URL.createObjectURL(blob);
-    a.download=`ribbit_rabbit_${new Date().toISOString().split('T')[0]}.rrbak`;
+    a.download=`ribbit_rabbit_${dISO(new Date())}.rrbak`;
     a.click();
     const kb=(blob.size/1024).toFixed(0),mb=(blob.size/1024/1024).toFixed(1);
     status.textContent=`✓ Backup saved (${blob.size>1024*1024?mb+' MB':kb+' KB'}) — ${manifest.counts.sounds} sounds, ${manifest.counts.students} students in ${manifest.counts.rosters} rosters, ${manifest.counts.badges} badges.`;
@@ -6267,7 +6266,7 @@ const HELP_ME_LINK='https://buymeacoffee.com/tools4teachers';
 
 // ==================== TOUR ====================
 const TOUR_STEPS=[
-  {tab:'attendance',selector:'#qsSearch',title:'Welcome to Ribbit Rabbit! 🐸',text:"This is your classroom sidekick. Let's take a 60-second look at what it can do — you can skip anytime."},
+  {tab:'attendance',selector:'#rosterSelect',title:'Welcome to Ribbit Rabbit! 🐸',text:"This is your classroom sidekick. Let's take a 60-second look at what it can do — you can skip anytime."},
   {tab:'attendance',selector:'#rosterSelect',title:'Pick a class',text:'Choose which roster you\'re taking attendance for. Import or add classes in Settings if you don\'t see one yet.'},
   {tab:'attendance',selector:'#focusModeBtn',title:'Focus Mode',text:'Go one student at a time, full screen — a speedrun timer tracks how fast you take attendance, with Back/Next to move freely.'},
   {tab:'attendance',selector:'.kudos-btn',title:'Kudos! 👍',text:'Tap the thumbs-up next to any student for an instant on-screen celebration — fireworks and a sound of your choice.'},
@@ -6666,7 +6665,7 @@ const RRAuth=(function(){
   }
   // Copy totals onto local students (xpTotal / xpRR / xpOther) → studentXP(), tooltips, class levels
   async function applyTotals(){
-    const today=new Date().toISOString().split('T')[0];let any=false;
+    const today=dISO(new Date());let any=false;
     for(const r of rosters){
       let ch=false;
       for(const s of r.students){
@@ -6709,7 +6708,7 @@ const RRAuth=(function(){
       for(const r of rosters){
         const cid=remoteClassId(r);if(!cid)continue;
         const att=attendance[getAttendanceKey(r.id)];if(!att||!att.records)continue;
-        const date=att.date||new Date().toISOString().split('T')[0],rows=[];
+        const date=att.date||dISO(new Date()),rows=[];
         for(const rec of att.records){
           if(rec.status==='unmarked')continue;
           const s=r.students.find(x=>x.id===rec.studentId),sid=remoteStudentId(s);if(!sid)continue;
@@ -8151,7 +8150,7 @@ function sizeCloud(el,G){el.style.width=G.cw+'px';el.style.height=G.ch+'px';el.s
 function fitCloud(el,G){
   const t=el.querySelector('.cl-txt'),n=el.querySelector('.rb-name');if(!t||!n||!G)return;
   t.style.fontSize='100px';const w=n.offsetWidth||1;
-  t.style.fontSize=Math.max(12,Math.min(100*G.cw*.76/w,G.ch*.38/1.2,240))+'px';
+  t.style.fontSize=Math.max(12,Math.min(100*G.cw*.92/w,G.ch*.54/1.2,320))+'px';
 }
 function mkCloud(s,i,N,G){
   const el=document.createElement('div'),h=hopName(s),a=Math.round(i/N*360),b=Math.round((i+1)/N*360);

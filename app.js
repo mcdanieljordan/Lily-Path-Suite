@@ -885,6 +885,21 @@ function menuFor(el, x, y) {
 }
 const MENU_SEL = '.tab:not(.home),#today .tool,#today .res,#today .chip';
 document.addEventListener('contextmenu', e => { const el = e.target.closest(MENU_SEL); if (!el) return; e.preventDefault(); menuFor(el, e.clientX, e.clientY); });
+/* iPad / touch: press and hold opens the same menu a right-click does (Safari on iPad sends no right-click for a long press). */
+(() => {
+  let lp = null, ate = false;
+  const stop = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return; stop();
+    const el = e.target.closest(MENU_SEL + ',#bmbar [data-bm],#bmbar [data-bmf]'); if (!el) return;
+    const x = e.clientX, y = e.clientY;
+    lp = { x, y, t: setTimeout(() => { lp = null; ate = true; el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y })); }, 550) };
+  }, true);
+  document.addEventListener('pointermove', e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) stop(); }, true);
+  ['pointerup', 'pointercancel', 'dragstart', 'scroll'].forEach(n => document.addEventListener(n, stop, true));
+  document.addEventListener('click', e => { if (ate) { ate = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('touchstart', () => { ate = false; }, { passive: true, capture: true });
+})();
 document.addEventListener('click', e => {
   if (!e.altKey) return;
   const el = e.target.closest(MENU_SEL); if (!el) return;
@@ -1274,7 +1289,7 @@ async function syCall(fn, arg) {
 const syPayload = () => { const o = { ...S, lib: S.lib.filter(i => !i.path && !i.blob && !i.temp) }; delete o.day; delete o.wk; return o; };
 async function syPush() {
   if (!sy.in) return;
-  try { await syCall('push', syPayload()); syState('ok', 'Synced'); } catch (e) { syState('err', 'Sync failed: ' + e.message); }
+  try { await syCall('push', syPayload()); syState('ok', 'Synced'); try { sy.stamp = await syCall('stamp'); } catch (e2) {} } catch (e) { syState('err', 'Sync failed: ' + e.message); }
 }
 syncSoon = () => { if (!sy.in) return; clearTimeout(sy.timer); sy.timer = setTimeout(syPush, 3000); };
 function applyRemote(r) {
@@ -1315,7 +1330,16 @@ syb.addEventListener('click', async () => {
     }
   } else { await syPull(); toast('Synced'); }
 });
-window.addEventListener('focus', () => { sy.in ? syPull() : syInit(); });
-setInterval(() => { sy.in ? syPull() : syInit(); }, 60000);
+/* Near-live sync: every 10 s (while this page is showing) ask only for the save time, and pull the full layout only when another device saved. */
+sy.stamp = null;
+async function syTick(force) {
+  if (!sy.in) return syInit();
+  if (!force) { try { const st = await syCall('stamp'); if (st && st === sy.stamp) return; sy.stamp = st || null; } catch (e) {} }
+  await syPull();
+}
+window.addEventListener('focus', () => syTick(true));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syTick(true); });
+window.addEventListener('pageshow', () => syTick(true));
+setInterval(() => { if (!document.hidden) syTick(false); }, 10000);
 setTimeout(syInit, 1200);
 })();

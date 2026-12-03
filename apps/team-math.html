@@ -70,8 +70,9 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 /* one-pad mode (iPad / Coach): one station, keypad pops up when a box is tapped */
 body.one .lanes{grid-template-columns:minmax(0,1fr)}
 body.one .lane:not(:first-child){display:none}
-body.one .lane{justify-content:center;gap:3vh}
+body.one .lane{justify-content:flex-start;gap:2vh;padding-top:2vh}
 body.one .lbox{width:clamp(60px,min(9vw,14vh),150px);height:clamp(60px,min(9vw,14vh),150px);font-size:clamp(34px,min(5vw,8vh),90px)}
+body.one .boxes .tot,body.one .boxes .op{font-size:clamp(34px,min(4.4vw,7vh),80px)}
 body.one .size button{font-size:clamp(28px,min(3.4vw,6vh),60px)}
 body,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
@@ -185,7 +186,7 @@ body,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
     const kp=el.querySelector('.kp'),PK='team-math-pad-'+i;let ks={s:1,f:false,x:0,y:0};
     try{Object.assign(ks,JSON.parse(localStorage.getItem(PK))||{});}catch(e){}
     function kpApply(){kp.style.setProperty('--ks',ks.s);kp.classList.toggle('float',!!ks.f||one());
-      const x=Math.max(0,Math.min(innerWidth-80,ks.x||innerWidth/2-160*ks.s)),y=Math.max(0,Math.min(innerHeight-80,ks.y||innerHeight-440*ks.s));
+      const x=Math.max(0,Math.min(innerWidth-80,ks.x||innerWidth/2-160*ks.s)),y=Math.max(0,Math.min(innerHeight-80,ks.y||innerHeight-440*ks.s-30));
       kp.style.setProperty('--kx',x+'px');kp.style.setProperty('--ky',y+'px');
       kp.querySelector('.dk').hidden=!ks.f||one();kp.querySelector('.cl').hidden=!one();
       try{localStorage.setItem(PK,JSON.stringify(ks));}catch(e){}}
@@ -207,6 +208,7 @@ body,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
         const b=mk(L.v[j]||'','lbox'+(j===L.a?' act':''),()=>{L.a=j;focus=i;if(one())kp.hidden=false;draw();});
         b.setAttribute('aria-label','Friend '+(j+1));bx.appendChild(b);
       }
+      bx.insertAdjacentHTML('beforeend','<span class="tot">= '+(st.g==='k'?target():'?')+'</span>');
       [...sz.querySelectorAll('button')].forEach(b=>b.classList.toggle('on',+b.dataset.n===L.n));
     }
     const busy=()=>!res.hidden;
@@ -249,11 +251,11 @@ body,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
   let focus=0;const lanes=[0,1,2].map(lane);
   /* one-pad mode: remembered on this device; ?one=1 in the link turns it on */
   function one(){return document.body.classList.contains('one');}
-  function setOne(on){document.body.classList.toggle('one',on);try{localStorage.setItem('team-math-one',on?'1':'');}catch(e){}
+  function setOne(on){document.body.classList.toggle('one',on);
     $('oneBtn').textContent=on?'🖥 3 stations':'📱 One pad';focus=0;
     lanes.forEach(L=>{L.kp.hidden=on;L.kpApply();});}
-  let oneStart='';try{oneStart=localStorage.getItem('team-math-one')||'';}catch(e){}
-  if(/[?&]one=1/.test(location.search))oneStart='1';
+  try{localStorage.removeItem('team-math-one');}catch(e){}
+  const oneStart=/[?&]one=1/.test(location.search);   // only the iPad link (?one=1) gives one pad; plain link = 3 pads
   $('oneBtn').onclick=()=>setOne(!one());
   setOne(!!oneStart);
 
@@ -273,7 +275,7 @@ body,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
     $('gK').classList.toggle('on',k);$('g3').classList.toggle('on',!k);
     $('tbar').innerHTML='<b>I can…</b>'+TARGETS[st.g].map(t=>'<span'+(t[2]?' class="math"':'')+'>'+t[0]+' '+t[1].replace(/^I can /,'')+(t[2]?'<small>'+t[2]+'</small>':'')+'</span>').join('');
     $('popT').innerHTML=TARGETS[st.g].map(t=>'<div class="tgt"><span>'+t[0]+'</span><div>'+t[1]+(t[2]?'<small>'+t[2]+'</small>':'')+'</div></div>').join('');
-    $('prob').innerHTML=k?'Make <span class="sun">'+g.target+'</span>'
+    $('prob').innerHTML=k?''
       :g.P.t+' = '+(g.shown?'<span class="lime">'+g.P.a+'</span>':'<span class="sun">?</span>');
     $('newP').hidden=k;$('reveal').hidden=k;
     lanes.forEach(L=>L.draw());drawTaken();

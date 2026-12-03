@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Team Math</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Team Math: kid entry screen for the team workout.
    Opens straight to 3 stations, each with its own number pad. Kids pick 2, 3 or 4 friends, type the numbers,
@@ -191,7 +191,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
     function hide(clear){clearTimeout(L.t);res.hidden=true;if(clear){L.v=[];L.a=0;}draw();}
     function confetti(){
       const c=['#ffd23f','#ff5fa8','#38e0ff','#8dfc6b','#fff'];
-      for(let k=0;k<36;k++){const s=document.createElement('i');s.className='conf';
+      for(let k=0;k<20;k++){const s=document.createElement('i');s.className='conf';
         const ang=Math.random()*Math.PI*2,r=120+Math.random()*260;
         s.style.cssText='background:'+c[k%c.length]+';--dx:'+Math.cos(ang)*r+'px;--dy:'+(Math.sin(ang)*r-60)+'px;animation-delay:'+(Math.random()*.2)+'s';
         res.appendChild(s);}

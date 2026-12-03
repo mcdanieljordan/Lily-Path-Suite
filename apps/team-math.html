@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team Math</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;800&display=swap">
+<style>
+/* Team Math: the team-workout math part of Workout Wednesday as its own small app. Kinder = make 20, 3rd = order of operations.
+   Same dark classroom look as the decks. Students type their group's plan on the smart board; the app checks it. */
+:root{
+  --bg:#141a33; --panel:#1f2750; --panel2:#28326a; --fg:#f6f7ff; --muted:#b9c0ea;
+  --pink:#ff5fa8; --cyan:#38e0ff; --lime:#8dfc6b; --sun:#ffd23f; --orange:#ff9a3c;
+  --display:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --body:"Nunito","Segoe UI",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);overflow:hidden;
+  background-image:radial-gradient(circle at 15% 110%,rgba(255,95,168,.18),transparent 45%),radial-gradient(circle at 90% -10%,rgba(56,224,255,.15),transparent 45%)}
+button{font-family:var(--display);font-size:clamp(14px,1.3vw,20px);background:var(--panel2);color:var(--fg);border:2px solid transparent;border-radius:12px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--cyan)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+select{font-family:var(--display);font-size:clamp(16px,1.6vw,24px);background:var(--panel2);color:var(--fg);border:0;border-radius:10px;padding:6px 10px}
+.pink{color:var(--pink)}.cyan{color:var(--cyan)}.lime{color:var(--lime)}.sun{color:var(--sun)}.muted{color:var(--muted)}
+.app{height:100%;display:flex;flex-direction:column;gap:clamp(8px,1.4vh,16px);padding:clamp(8px,1.2vh,14px) max(16px,1.4vw)}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top h1{font-family:var(--display);font-size:clamp(22px,2.4vw,40px);margin:0 8px 0 0;line-height:1}
+.seg{display:inline-flex;background:var(--panel);border-radius:14px;padding:4px;gap:4px}
+.seg button{background:transparent}
+.seg button.on{background:var(--pink);color:#1b0d1a}
+.top .sp{flex:1}
+.tbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);border-radius:14px;padding:8px 12px;font-family:var(--display);font-size:clamp(14px,1.45vw,24px)}
+.tbar b{color:var(--sun);letter-spacing:.06em;text-transform:uppercase;font-size:.8em}
+.tbar span{background:var(--panel2);border-radius:999px;padding:4px 12px}
+.main{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2vh,24px);text-align:center}
+.eyebrow{font-family:var(--display);color:var(--cyan);letter-spacing:.12em;text-transform:uppercase;font-size:clamp(14px,1.6vw,26px)}
+.rule{font-family:var(--display);font-size:clamp(18px,2vw,34px);margin:0}
+.prob{font-family:var(--display);font-size:clamp(34px,min(5vw,9vh),96px);line-height:1.1;font-variant-numeric:tabular-nums}
+.prob .blank{color:var(--sun)}
+.steps{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-family:var(--display);font-size:clamp(14px,min(1.6vw,2.8vh),26px)}
+.steps span{background:var(--panel);border-radius:12px;padding:4px 12px}
+.steps b{color:var(--sun)}
+.controls{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;font-family:var(--display);font-size:clamp(16px,1.6vw,24px)}
+.ctl{display:flex;gap:6px;align-items:center;background:var(--panel);border-radius:14px;padding:6px 10px}
+.timer{font-family:var(--display);font-size:clamp(28px,3.2vw,52px);font-variant-numeric:tabular-nums;min-width:3.2ch}
+.kopen{font-size:clamp(24px,min(3vw,5vh),52px);background:var(--lime);color:#13230d;border-radius:20px;padding:12px 36px}
+.pop{position:fixed;inset:0;background:rgba(10,12,30,.94);display:flex;flex-direction:column;gap:20px;align-items:center;justify-content:center;z-index:5;padding:24px}
+.tgt{font-family:var(--display);font-size:clamp(24px,3.4vw,56px);background:var(--panel);border-radius:20px;padding:clamp(12px,1.6vw,24px) clamp(16px,2.4vw,36px);text-align:left;display:flex;gap:18px;align-items:center;width:min(1200px,100%)}
+.tgt i{font-style:normal;font-size:1.2em}
+[hidden]{display:none!important}
+/* kid entry screen: three stations side by side, each with its own big number pad (touch-first, smart board) */
+.kx{position:fixed;inset:0;z-index:8;background:var(--bg);display:flex;flex-direction:column;gap:clamp(6px,1.2vh,16px);padding:clamp(8px,1.4vh,18px) clamp(8px,1.2vw,20px)}
+.kx-top{display:flex;align-items:center;gap:12px}
+.kx-prob{flex:1;font-family:var(--display);font-size:clamp(22px,min(3.2vw,5.6vh),60px);text-align:center;line-height:1.1;font-variant-numeric:tabular-nums}
+.kx-prob .round{display:inline-block;font-size:.5em;vertical-align:middle;background:var(--panel2);border-radius:999px;padding:2px 14px;margin-left:10px;color:var(--muted)}
+.kx-close{font-size:clamp(14px,1.4vw,20px);opacity:.8;flex:none}
+.kx-lanes{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--lanes,3),minmax(0,1fr));gap:clamp(8px,1.2vw,20px)}
+.lane{position:relative;min-width:0;min-height:0;background:var(--panel);border:5px solid var(--lc);border-radius:22px;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.1vh,14px);padding:clamp(6px,1.1vh,14px) clamp(6px,.8vw,14px)}
+.lane-h{font-family:var(--display);font-size:clamp(18px,min(2vw,3.4vh),36px);color:var(--lc);line-height:1}
+.lane-size{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-family:var(--display);font-size:clamp(15px,min(1.5vw,2.8vh),28px);color:var(--muted)}
+.lane-size button{font-size:clamp(20px,min(2.2vw,4vh),40px);min-width:2.2em;padding:2px 10px;border-radius:14px}
+.lane-size button.on{background:var(--lc);color:#10142b}
+.lane-boxes{display:flex;align-items:center;justify-content:center;gap:clamp(3px,.4vw,8px)}
+.lane-boxes .op{font-family:var(--display);font-size:clamp(20px,min(2.2vw,4vh),40px);color:var(--muted)}
+.lbox{width:clamp(44px,min(5.2vw,10vh),112px);height:clamp(44px,min(5.2vw,10vh),112px);padding:0;font-family:var(--display);font-size:clamp(26px,min(3.2vw,6vh),64px);font-variant-numeric:tabular-nums;background:var(--bg);color:var(--fg);border:4px solid #4a5390;border-radius:14px}
+.lbox.act{border-color:var(--sun);box-shadow:0 0 0 4px rgba(255,210,63,.35)}
+.lbox.miss{border-color:#ff5a5a;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.lane-pad{flex:1;min-height:0;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(4px,.8vh,10px)}
+.lane-pad button{min-height:0;padding:0;font-size:clamp(24px,min(3vw,5.2vh),60px);border-radius:16px;touch-action:manipulation}
+.lane-pad button:active{background:var(--lc);color:#10142b}
+.lane-pad .nx{font-size:clamp(16px,min(1.8vw,3.2vh),34px)}
+.lane-pad .chk{grid-column:1/-1;background:#2f9e44;color:#fff;font-size:clamp(22px,min(2.6vw,4.6vh),52px)}
+.lane-res{position:absolute;inset:0;z-index:10;border-radius:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.6vh,22px);padding:2vh 1.2vw;text-align:center;color:#fff}
+.lane-res.ok{background:#1f7a2e}.lane-res.no{background:#8a5a00}.lane-res.dup{background:#7a2d4a}
+.lane-res .ic{font-size:clamp(60px,min(8vw,14vh),170px);line-height:1}
+.lane-res .msg{font-family:var(--display);font-size:clamp(22px,min(2.6vw,4.6vh),50px);line-height:1.15}
+.lane-res .sub{font-family:var(--display);font-size:clamp(18px,min(2.1vw,3.8vh),42px);line-height:1.2}
+.lane-res .eq{font-size:clamp(16px,min(1.6vw,2.8vh),30px);opacity:.85;font-variant-numeric:tabular-nums}
+.lane-res button{font-size:clamp(20px,min(2.2vw,4vh),40px);background:rgba(0,0,0,.3);color:#fff;border-radius:16px;padding:6px 28px}
+.used{font-family:var(--display);font-size:clamp(16px,min(1.8vw,3vh),30px);color:var(--muted)}
+.used b{color:var(--lime)}
+.addex{display:flex;gap:6px;align-items:center}
+.addex input{font-family:var(--display);font-size:clamp(14px,1.3vw,20px);width:11em;background:var(--bg);color:var(--fg);border:2px solid var(--muted);border-radius:10px;padding:4px 8px}
+@media (max-width:900px){.kx-lanes{grid-template-columns:minmax(0,1fr);overflow:auto}.lane{min-height:520px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <h1>🐸 Team Math</h1>
+    <div class="seg" role="group" aria-label="Grade">
+      <button id="gK" data-g="k">Kinder</button><button id="g3" data-g="t">3rd grade</button>
+    </div>
+    <span class="sp"></span>
+    <button id="tBtn" title="Show learning targets big (T)">🎯 Targets</button>
+    <button id="fsBtn" title="Full screen (F)">⛶ Full screen</button>
+  </div>
+  <header class="tbar" id="tbar" aria-label="Learning targets"></header>
+
+  <main class="main">
+    <div class="eyebrow" id="eyebrow"></div>
+    <p class="rule">🛑 <span class="sun">Plan it together, then send one friend to type it in!</span> No two groups can use the same plan.</p>
+    <div class="prob" id="prob" aria-live="polite"></div>
+    <div class="steps" id="steps" hidden></div>
+    <div class="controls">
+      <button id="newP">🎲 New problem</button>
+      <label class="ctl" id="sizeK">Make
+        <select id="sizeKSel"><option value="10">10</option><option value="20" selected>20</option></select>
+      </label>
+      <label class="ctl" id="sizeT">Size
+        <select id="sizeTSel"><option value="40,99">40–99</option><option value="100,199" selected>100–199</option><option value="200,300">200–300</option></select>
+      </label>
+      <label class="ctl" for="ex">Exercise <select id="ex"></select></label>
+      <span class="addex" id="addEx" hidden><input id="addExIn" placeholder="Type an exercise" maxlength="40"><button id="addExOk">Add</button><button id="addExNo">✕</button></span>
+      <button id="reveal">👀 Show answer</button>
+      <button id="newR">🔄 New round</button>
+      <div class="ctl"><span class="timer" id="tm">1:00</span><button id="tmGo">▶ Start 1 min</button><button id="tmReset">Reset</button></div>
+    </div>
+    <div class="used" id="used"></div>
+    <button id="kOpen" class="kopen" title="Kid entry screen (K)">✏️ Kids: enter our plan</button>
+  </main>
+</div>
+
+<div class="pop" id="pop" hidden>
+  <div class="eyebrow">Learning targets</div>
+  <div id="popT" style="display:flex;flex-direction:column;gap:16px;align-items:center;width:100%"></div>
+  <button id="popClose">Close (T)</button>
+</div>
+
+<div class="kx" id="kx" hidden aria-label="Kid entry screen">
+  <div class="kx-top"><div class="kx-prob" id="kxProb"></div><button class="kx-close" id="kxClose">✕ Back</button></div>
+  <div class="kx-lanes" id="kxLanes"></div>
+</div>
+
+<script src="lily-data.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  function mk(t,c,f){const b=document.createElement('button');b.type='button';b.textContent=t;if(c)b.className=c;b.addEventListener('click',f);return b;}
+  const LD=(window.LILY_DATA||{}).workouts||{};
+
+  const TARGETS={
+    k:[['🫧','move <span class="cyan">safely</span> in my <span class="cyan">own space</span>.'],
+       ['🐸','find my <span class="lime">group</span> quickly.'],
+       ['💪','do <span class="pink">my part</span> of the <span class="pink">team workout</span>.'],
+       ['➕','make <span class="sun">20</span> with my team.']],
+    t:[['🏃','use <span class="cyan">locomotor</span> and <span class="cyan">non-locomotor</span> movements safely in my own space.'],
+       ['🧱','brace my <span class="sun">core</span> and keep a straight body line, bending my elbows to about <span class="sun">90°</span>.'],
+       ['➗','use <span class="lime">order of operations</span> to solve my team\'s total, then split it with my group.'],
+       ['💧','explain how <span class="pink">hydration</span> helps my body during exercise.']]
+  };
+  const SHORT={k:['🫧 move safely in my own space','🐸 find my group quickly','💪 do my part of the team workout','➕ make 20 with my team'],
+               t:['🏃 move safely in my space','🧱 brace my core','➗ solve with order of operations','💧 hydration helps my body']};
+
+  /* 3rd grade problems: 1-digit × 2-digit at most. Each returns {t: expression, s: steps, a: answer}. */
+  const T=[
+    ()=>{const a=R(3,9),b=R(3,9),c=R(2,9),d=R(11,39);const p=a*b,q=c*d,s=p+q,e=R(10,Math.max(10,s-20));
+      return {t:`((${a} × ${b}) + (${c} × ${d})) − ${e}`,s:[`Parentheses first: ${a} × ${b} = ${p} and ${c} × ${d} = ${q}`,`Add: ${p} + ${q} = ${s}`,`Subtract: ${s} − ${e} = ${s-e}`],a:s-e};},
+    ()=>{const a=R(2,9),b=R(11,29),c=R(2,9),d=R(2,9),e=R(5,40);const p=a*b,q=c*d;
+      return {t:`(${a} × ${b}) − (${c} × ${d}) + ${e}`,s:[`Parentheses first: ${a} × ${b} = ${p} and ${c} × ${d} = ${q}`,`Left to right: ${p} − ${q} = ${p-q}`,`Add: ${p-q} + ${e} = ${p-q+e}`],a:p-q+e};},
+    ()=>{const a=R(3,9),b=R(5,20),c=R(3,15),d=R(5,30);const s=b+c,p=a*s;
+      return {t:`${a} × (${b} + ${c}) − ${d}`,s:[`Parentheses first: ${b} + ${c} = ${s}`,`Multiply: ${a} × ${s} = ${p}`,`Subtract: ${p} − ${d} = ${p-d}`],a:p-d};},
+    ()=>{const a=R(10,60),b=R(3,9),c=R(11,25),d=R(5,30);const p=b*c;
+      return {t:`${a} + ${b} × ${c} − ${d}`,s:[`No parentheses, so multiply first: ${b} × ${c} = ${p}`,`Left to right: ${a} + ${p} = ${a+p}`,`Subtract: ${a+p} − ${d} = ${a+p-d}`],a:a+p-d};},
+    ()=>{const a=R(3,9),b=R(3,9),c=R(4,9),d=R(2,6),e=R(3,9);const s=a+b,p=s*c,q=d*e;
+      return {t:`(${a} + ${b}) × ${c} − ${d} × ${e}`,s:[`Parentheses first: ${a} + ${b} = ${s}`,`Multiply: ${s} × ${c} = ${p} and ${d} × ${e} = ${q}`,`Subtract: ${p} − ${q} = ${p-q}`],a:p-q};},
+    ()=>{const a=R(2,9),b=R(11,30),c=R(2,9),d=R(11,30);const p=a*b,q=c*d;
+      return {t:`(${a} × ${b}) + (${c} × ${d})`,s:[`Parentheses first: ${a} × ${b} = ${p} and ${c} × ${d} = ${q}`,`Add: ${p} + ${q} = ${p+q}`],a:p+q};}
+  ];
+  const third=LD.third||{};
+  const COACH=(third.coachProblem&&third.coachProblem.t)?Object.assign({},third.coachProblem):{t:'((7 × 7) + (9 × 33)) − 148',s:['Parentheses first: 7 × 7 = 49 and 9 × 33 = 297','Add: 49 + 297 = 346','Subtract: 346 − 148 = 198'],a:198};
+
+  /* saved state, so a reload mid-class keeps the round */
+  const SK='team-math-state';
+  let st;try{st=JSON.parse(localStorage.getItem(SK));}catch(e){}
+  if(!st||!st.k||!st.t)st={g:'k',k:{target:20,used:{},round:1,ex:''},t:{P:COACH,used:{},round:1,ex:'',shown:false}};
+  const save=()=>{try{localStorage.setItem(SK,JSON.stringify(st));}catch(e){}};
+  const G=()=>st[st.g];
+  /* ===== Kid entry screen (shared by the Kinder and 3rd grade decks) =====
+     cfg.target() = the number every plan must add up to
+     cfg.header() = HTML for the top line
+     cfg.used()   = object of plans already taken this round, key "12+8" -> group number */
+  function wwEntry(cfg){
+    const kx=$('kx'),lanesEl=$('kxLanes'),COL=['#38e0ff','#ff5fa8','#8dfc6b','#ffd23f'],N=3;
+    const key=a=>a.slice().sort((x,y)=>y-x).join('+');
+    let lanes=[],focus=0;
+    lanesEl.style.setProperty('--lanes',N);
+    function lane(i){
+      const L={n:2,v:[],a:0,t:null},el=document.createElement('div');
+      el.className='lane';el.style.setProperty('--lc',COL[i%COL.length]);
+      el.innerHTML='<div class="lane-h">Station '+(i+1)+'</div><div class="lane-size"><span>How many friends?</span></div><div class="lane-boxes"></div><div class="lane-pad"></div><div class="lane-res" hidden aria-live="assertive"></div>';
+      const sz=el.querySelector('.lane-size'),bx=el.querySelector('.lane-boxes'),pad=el.querySelector('.lane-pad'),res=el.querySelector('.lane-res');
+      [2,3,4].forEach(n=>{const b=mk(String(n),'',()=>{L.n=n;L.v=L.v.slice(0,n);L.a=Math.min(L.a,n-1);draw();});b.dataset.n=n;sz.appendChild(b);});
+      ['1','2','3','4','5','6','7','8','9','⌫','0','Next ➜'].forEach(k=>{
+        const b=mk(k,k==='Next ➜'?'nx':'',()=>{if(k==='⌫')back();else if(k==='Next ➜')nextBox();else digit(k);});pad.appendChild(b);});
+      pad.appendChild(mk('Check ✓','chk',check));
+      el.addEventListener('pointerdown',()=>{focus=i;});
+      function draw(){
+        bx.innerHTML='';
+        for(let j=0;j<L.n;j++){if(j)bx.insertAdjacentHTML('beforeend','<span class="op">+</span>');
+          const b=mk(L.v[j]||'','lbox'+(j===L.a?' act':''),()=>{L.a=j;draw();});b.setAttribute('aria-label','Friend '+(j+1));bx.appendChild(b);}
+        [...sz.querySelectorAll('button')].forEach(b=>b.classList.toggle('on',+b.dataset.n===L.n));
+      }
+      function busy(){return !res.hidden;}
+      function digit(d){if(busy())return;const T=cfg.target(),v=L.v[L.a]||'';
+        if(v===''&&d==='0')return;if(v.length>=String(T).length)return;
+        L.v[L.a]=v+d;if((+L.v[L.a]*10>T||L.v[L.a].length>=String(T).length)&&L.a<L.n-1)L.a++;draw();}
+      function back(){if(busy())return;if(!L.v[L.a]&&L.a>0)L.a--;L.v[L.a]=(L.v[L.a]||'').slice(0,-1);draw();}
+      function nextBox(){if(busy())return;if(L.a<L.n-1){L.a++;draw();}}
+      function show(kind,html,ms){clearTimeout(L.t);res.className='lane-res '+kind;res.innerHTML=html;res.hidden=false;
+        const ok=mk(kind==='ok'?'Done ✓':'OK','',()=>hide(kind==='ok'));res.appendChild(ok);
+        L.t=setTimeout(()=>hide(kind==='ok'),ms);}
+      function hide(clear){clearTimeout(L.t);res.hidden=true;if(clear){L.v=[];L.a=0;}draw();}
+      function check(){if(busy())return;
+        const miss=[...Array(L.n).keys()].find(j=>!L.v[j]);
+        if(miss!==undefined){L.a=miss;draw();const b=bx.querySelectorAll('.lbox')[miss];if(b)b.classList.add('miss');return;}
+        const T=cfg.target(),a=L.v.slice(0,L.n).map(Number),sum=a.reduce((x,y)=>x+y,0),eq=a.join(' + ');
+        if(sum!==T){show('no','<div class="ic">🤔</div><div class="msg">Not yet!</div><div class="sub">'+eq+' = '+sum+'<br>We need '+T+'. Try again!</div>',5000);return;}
+        const u=cfg.used(),k=key(a);
+        if(u[k]){show('dup','<div class="ic">🔁</div><div class="msg">Another group already used that plan.</div><div class="sub">Try different numbers!</div><div class="eq">'+eq+' = '+T+'</div>',5000);return;}
+        let g=1;const taken=Object.values(u);while(taken.includes(g))g++;u[k]=g;cfg.save();cfg.changed();
+        show('ok','<div class="ic">🎉</div><div class="msg">Congratulations, you got it right.</div><div class="sub">Go get tape from Coach McDaniel.</div><div class="eq">'+eq+' = '+T+'</div>',12000);
+      }
+      L.digit=digit;L.back=back;L.next=nextBox;L.check=check;L.reset=()=>hide(true);L.prev=()=>{if(busy())return;if(L.a>0){L.a--;draw();}};
+      draw();lanesEl.appendChild(el);return L;
+    }
+    for(let i=0;i<N;i++)lanes.push(lane(i));
+    function head(){$('kxProb').innerHTML=cfg.header();}
+    const open=()=>{head();lanes.forEach(L=>L.reset());kx.hidden=false;},close=()=>{kx.hidden=true;};
+    $('kOpen').onclick=open;$('kxClose').onclick=close;
+    window.addEventListener('keydown',e=>{
+      if(kx.hidden){if((e.key==='k'||e.key==='K')&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();e.stopPropagation();open();}return;}
+      e.stopPropagation();const k=e.key,L=lanes[focus];
+      if(/^[0-9]$/.test(k)){e.preventDefault();L.digit(k);}
+      else if(k==='Backspace'){e.preventDefault();L.back();}
+      else if(k==='Enter'){e.preventDefault();L.check();}
+      else if(k==='Escape'){e.preventDefault();close();}
+      else if(k==='Tab'||k==='ArrowRight'){e.preventDefault();L.next();}
+      else if(k==='ArrowLeft'){e.preventDefault();L.prev();}
+      else if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();focus=(focus+(k==='ArrowDown'?1:N-1))%N;}
+    },true);
+    return {refresh:()=>{if(!kx.hidden)head();},clearAll:()=>lanes.forEach(L=>L.reset())};
+  }
+
+  /* exercise list: lily-data.js list for this grade + a long built-in list + Coach's own (saved on this computer) */
+  function setupExercises(getBase){
+    const CK='ww-custom-exercises',sel=$('ex');
+    let mine=[];try{mine=JSON.parse(localStorage.getItem(CK))||[];}catch(e){mine=[];}
+    const ALL=['jumping jacks','squats','push-ups','frog jumps','mountain climbers','sit-ups','high knees','calf raises','lunges','burpees','star jumps','plank shoulder taps','toe touches','skater hops','tuck jumps','bear crawl steps','crab kicks','arm circles','butt kicks','wall sit seconds','v-ups','bunny hops'];
+    function fill(pick){
+      const seen=new Set(),list=[];getBase().concat(ALL,mine).forEach(x=>{const s=String(x).trim();if(s&&!seen.has(s.toLowerCase())){seen.add(s.toLowerCase());list.push(s);}});
+      sel.innerHTML='';
+      list.forEach(x=>{const o=document.createElement('option');o.textContent=x;sel.appendChild(o);});
+      const add=document.createElement('option');add.value='__add';add.textContent='+ Add my own…';sel.appendChild(add);
+      if(pick&&list.includes(pick))sel.value=pick;else sel.selectedIndex=0;sel.dataset.last=sel.value;
+    }
+    sel.addEventListener('change',()=>{if(sel.value==='__add'){sel.value=sel.dataset.last||sel.options[0].value;$('addEx').hidden=false;$('addExIn').focus();}else sel.dataset.last=sel.value;});
+    function add(){const v=$('addExIn').value.trim();if(v){if(!mine.some(x=>x.toLowerCase()===v.toLowerCase()))mine.push(v);try{localStorage.setItem(CK,JSON.stringify(mine));}catch(e){}fill(v);sel.dispatchEvent(new Event('change'));}
+      $('addExIn').value='';$('addEx').hidden=true;}
+    $('addExOk').onclick=add;$('addExNo').onclick=()=>{$('addExIn').value='';$('addEx').hidden=true;};
+    $('addExIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();add();}else if(e.key==='Escape'){e.preventDefault();$('addExNo').click();}});
+    return fill;
+  }
+
+  const ex=$('ex');
+  function draw(){
+    const k=st.g==='k',g=G();
+    $('gK').classList.toggle('on',k);$('g3').classList.toggle('on',!k);
+    $('tbar').innerHTML='<b>I can…</b>'+SHORT[st.g].map(s=>'<span>'+s+'</span>').join('');
+    $('popT').innerHTML=TARGETS[st.g].map(t=>'<div class="tgt"><i>'+t[0]+'</i><div>I can '+t[1]+'</div></div>').join('');
+    $('eyebrow').textContent=k?'Team workout · Make '+g.target:'Team workout · Order of operations';
+    $('sizeK').hidden=!k;$('sizeT').hidden=k;$('newP').hidden=k;$('reveal').hidden=k;
+    $('sizeKSel').value=String(st.k.target);
+    if(k){$('prob').innerHTML='Make <span class="sun">'+g.target+'</span> <span class="muted">'+ex.value+'</span>';$('steps').hidden=true;}
+    else{$('prob').innerHTML='<span class="muted">Team total =</span> '+g.P.t+' = '+(g.shown?'<span class="lime">'+g.P.a+'</span>':'<span class="blank">____</span>')+' <span class="muted">'+ex.value+'</span>';
+      $('steps').hidden=!g.shown;$('steps').innerHTML=g.P.s.map((s,i)=>'<span><b>'+(i+1)+'</b> '+s+'</span>').join('');
+      $('reveal').textContent=g.shown?'🙈 Hide answer':'👀 Show answer';}
+    $('used').innerHTML='Round <b>'+g.round+'</b> · Groups done: <b>'+Object.keys(g.used).length+'</b>';
+    entry.refresh();
+  }
+  function header(){
+    const g=G();
+    return (st.g==='k'?'Make <span class="sun">'+g.target+'</span> <span class="muted">'+ex.value+'</span>'
+      :'<span class="muted">Team total =</span> '+g.P.t+' = <span class="sun">?</span> <span class="muted">'+ex.value+'</span>')+'<span class="round">Round '+g.round+'</span>';
+  }
+  const entry=wwEntry({target:()=>st.g==='k'?G().target:G().P.a,header,used:()=>G().used,save,changed:()=>draw()});
+
+  function setGrade(g){
+    st[st.g].ex=ex.value;st.g=g;save();
+    exBase=g==='k'?((LD.kinder||{}).exercises||[]):((LD.third||{}).exercises||[]);
+    setupExercisesFill(st[g].ex);draw();
+  }
+  let exBase=st.g==='k'?((LD.kinder||{}).exercises||[]):((LD.third||{}).exercises||[]);
+  const setupExercisesFill=setupExercises(()=>exBase);
+  setupExercisesFill(G().ex);
+  ex.addEventListener('change',()=>{if(ex.value!=='__add'){G().ex=ex.value;save();draw();}});
+  $('gK').onclick=()=>setGrade('k');$('g3').onclick=()=>setGrade('t');
+  $('sizeKSel').onchange=e=>{st.k.target=+e.target.value;st.k.used={};st.k.round=1;save();entry.clearAll();draw();};
+  $('newP').onclick=()=>{const [lo,hi]=$('sizeTSel').value.split(',').map(Number);let p;
+    for(let i=0;i<500;i++){p=T[R(0,T.length-1)]();if(p.a>=lo&&p.a<=hi&&p.s.every(s=>!/−\d|= -/.test(s)))break;}
+    st.t.P=p;st.t.shown=false;st.t.used={};st.t.round++;save();entry.clearAll();draw();};
+  $('reveal').onclick=()=>{st.t.shown=!st.t.shown;save();draw();};
+  $('newR').onclick=()=>{const g=G();g.used={};g.round++;save();entry.clearAll();draw();};
+
+  const pop=$('pop'),togglePop=()=>{pop.hidden=!pop.hidden;};
+  $('tBtn').onclick=togglePop;$('popClose').onclick=togglePop;
+  const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}};
+  $('fsBtn').onclick=fs;
+  document.addEventListener('keydown',e=>{
+    if(/INPUT|SELECT/.test(e.target.tagName))return;
+    if(e.key==='t'||e.key==='T')togglePop();else if(e.key==='Escape')pop.hidden=true;else if(e.key==='f'||e.key==='F')fs();
+  });
+
+  // one-minute timer
+  let left=60,tid=null;
+  const show=()=>{$('tm').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');};
+  $('tmGo').onclick=()=>{if(tid){clearInterval(tid);tid=null;$('tmGo').textContent='▶ Resume';return;}
+    if(left<=0)left=60;show();$('tmGo').textContent='⏸ Pause';
+    tid=setInterval(()=>{left--;show();if(left<=0){clearInterval(tid);tid=null;$('tmGo').textContent='▶ Start 1 min';$('tm').textContent='TIME!';}},1000);};
+  $('tmReset').onclick=()=>{clearInterval(tid);tid=null;left=60;show();$('tmGo').textContent='▶ Start 1 min';};
+
+  draw();
+})();
+</script>
+</body>
+</html>

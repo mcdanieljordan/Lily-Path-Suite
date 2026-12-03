@@ -1,0 +1,528 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Workout Wednesday</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;800&display=swap">
+<style>
+/* Layout: one full-screen slide at a time, targets bar pinned on top, lesson-flow track on the bottom. Single dark "zynth" look on purpose (reads well on a classroom screen). */
+:root{
+  --bg:#141a33; --panel:#1f2750; --panel2:#28326a; --fg:#f6f7ff; --muted:#b9c0ea;
+  --pink:#ff5fa8; --cyan:#38e0ff; --lime:#8dfc6b; --sun:#ffd23f; --orange:#ff9a3c;
+  --display:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --body:"Nunito","Segoe UI",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);overflow:hidden;
+  background-image:radial-gradient(circle at 15% 110%,rgba(255,95,168,.18),transparent 45%),radial-gradient(circle at 90% -10%,rgba(56,224,255,.15),transparent 45%);}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px}
+/* targets bar */
+.tbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);border-radius:14px;padding:8px 12px;font-family:var(--display);font-size:clamp(13px,1.35vw,20px)}
+.tbar b{color:var(--sun);letter-spacing:.06em;text-transform:uppercase;font-size:.8em}
+.tbar span{background:var(--panel2);border-radius:999px;padding:4px 12px}
+.tbar button{margin-left:auto}
+button{font-family:var(--display);font-size:clamp(14px,1.3vw,20px);background:var(--panel2);color:var(--fg);border:2px solid transparent;border-radius:12px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--cyan)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+/* slides */
+.stage{position:relative;min-height:0}
+.slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;align-items:center;gap:clamp(10px,2vh,24px);text-align:center;padding:12px 0;overflow:auto}
+.slide.on{display:flex;animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.97);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.05}
+h1{font-size:clamp(40px,8vw,130px)}
+h2{font-size:clamp(32px,5.2vw,84px)}
+.eyebrow{font-family:var(--display);color:var(--cyan);letter-spacing:.12em;text-transform:uppercase;font-size:clamp(14px,1.6vw,26px)}
+.big{font-size:clamp(20px,2.6vw,42px);font-weight:800;max-width:30ch}
+.muted{color:var(--muted)}
+.grid{display:grid;gap:clamp(10px,1.6vw,22px);width:100%;max-width:1400px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.card{background:var(--panel);border-radius:20px;padding:clamp(12px,1.8vw,28px);display:flex;flex-direction:column;gap:8px;align-items:center;min-width:0}
+.card .ico{font-size:clamp(36px,5vw,84px);line-height:1}
+.card h3{font-family:var(--display);font-size:clamp(20px,2.4vw,40px);margin:0}
+.card p{margin:0;font-size:clamp(15px,1.6vw,26px);color:var(--muted)}
+.pink{color:var(--pink)}.cyan{color:var(--cyan)}.lime{color:var(--lime)}.sun{color:var(--sun)}.orange{color:var(--orange)}
+.tgt{font-family:var(--display);font-size:clamp(24px,3.6vw,58px);background:var(--panel);border-radius:20px;padding:clamp(12px,1.6vw,24px) clamp(16px,2.4vw,36px);text-align:left;display:flex;gap:18px;align-items:center;width:min(1200px,100%)}
+.tgt i{font-style:normal;font-size:1.2em}
+.step{position:relative}
+.step .n{position:absolute;top:8px;left:12px;font-family:var(--display);color:var(--muted);font-size:clamp(14px,1.3vw,20px)}
+.vocab{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.vocab span{font-family:var(--display);font-size:clamp(26px,3.6vw,60px);padding:6px 22px;border-radius:16px;border:3px solid currentColor}
+/* workout */
+.controls{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;font-family:var(--display);font-size:clamp(16px,1.6vw,24px)}
+.ctl{display:flex;gap:6px;align-items:center;background:var(--panel);border-radius:14px;padding:6px 10px}
+.ctl button{min-width:44px;font-size:clamp(20px,2vw,30px);padding:2px 10px}
+.ctl output{min-width:1.6em;text-align:center;font-size:1.4em;color:var(--sun)}
+select{font-family:var(--display);font-size:clamp(16px,1.6vw,24px);background:var(--panel2);color:var(--fg);border:0;border-radius:10px;padding:6px 10px}
+.math{font-family:var(--display);font-size:clamp(54px,9vw,160px);line-height:1;font-variant-numeric:tabular-nums}
+.math .op{color:var(--muted)}
+.kids{display:flex;gap:clamp(8px,1.4vw,20px);flex-wrap:wrap;justify-content:center}
+.kid{background:var(--panel);border-radius:16px;padding:8px 12px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.kid .face{font-size:clamp(26px,3vw,48px)}
+.dots{display:flex;gap:5px}
+.dots i{width:clamp(12px,1.4vw,22px);height:clamp(12px,1.4vw,22px);border-radius:50%;background:var(--lime);display:block}
+.fair{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-family:var(--display);font-size:clamp(15px,1.5vw,24px)}
+.fair span{background:var(--panel);border-radius:999px;padding:4px 14px;font-variant-numeric:tabular-nums}
+.fair span.me{background:var(--pink);color:#1b0d1a}
+.timer{font-family:var(--display);font-size:clamp(28px,3.2vw,52px);font-variant-numeric:tabular-nums}
+/* make 20 */
+.slide.team{justify-content:safe center;gap:clamp(6px,1.4vh,18px)}
+.team .pview{gap:clamp(6px,1.6vh,20px)}
+#pList{gap:clamp(4px,1.2vh,16px)}
+#pList h2{font-size:clamp(26px,min(4.4vw,6.4vh),76px)}
+.plan .bar{height:clamp(8px,min(1vw,1.4vh),16px)!important}
+.team h2{font-size:clamp(28px,min(5vw,8vh),84px)}
+.team .kids{flex-wrap:nowrap;gap:clamp(6px,1vw,16px)}
+.team .math{font-size:clamp(44px,min(8vw,13vh),150px)}
+.team .timer{font-size:clamp(20px,min(2.2vw,4vh),40px)}
+.team .kid{flex-direction:row;flex-wrap:wrap;justify-content:center;padding:8px 14px;gap:4px 10px}
+.team .kid .face{font-size:clamp(24px,min(3vw,5vh),44px)}
+.team .kid .lbl{display:flex;flex-direction:column;align-items:flex-start}
+.rule{font-family:var(--display);font-size:clamp(18px,min(2.4vw,4.4vh),40px);margin:0;background:var(--panel);border-radius:999px;padding:6px 22px}
+.pview{display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2vh,22px);width:100%}
+.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,min(1vw,1.4vh),16px);width:min(1400px,100%)}
+.ptool{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font-family:var(--display);font-size:clamp(16px,min(1.8vw,3.2vh),30px)}
+.ptool b{color:var(--lime)}
+.pw{position:relative;display:flex;min-width:0}
+.pw .plan{flex:1;width:100%}
+.pw.taken .plan{opacity:.4;filter:grayscale(1)}.pw.taken .plan small{visibility:hidden}
+.pw .tag{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);background:var(--lime);color:#13230d;font-family:var(--display);font-size:clamp(14px,min(1.6vw,2.8vh),26px);border-radius:999px;padding:2px 12px;pointer-events:none;white-space:nowrap}
+.pw .undo{position:absolute;top:4px;right:4px;min-width:40px;padding:2px 8px;font-size:clamp(14px,1.4vw,22px);background:var(--bg)}
+.grp{font-family:var(--display);font-size:clamp(18px,min(2vw,3.6vh),34px);background:var(--lime);color:#13230d;border-radius:999px;padding:4px 16px}
+.plan{background:var(--panel);border:3px solid transparent;border-radius:22px;padding:clamp(6px,min(1vw,1.4vh),16px);display:flex;flex-direction:column;align-items:center;gap:clamp(3px,.8vh,8px);font-size:clamp(22px,min(3.4vw,4.2vh),60px);line-height:1}
+.plan:hover{border-color:var(--sun)}
+.plan small{font-size:.38em;color:var(--muted)}
+.plan .bar{display:flex;width:100%;height:clamp(10px,1.2vw,18px);border-radius:999px;overflow:hidden;gap:3px}
+.plan .bar i{display:block;height:100%}
+.plan.own{border:3px dashed var(--muted)}
+.c0{color:var(--pink)}.c1{color:var(--cyan)}.c2{color:var(--sun)}
+.nk.sel{background:var(--lime);color:#13230d}
+.kid .who{font-family:var(--display);font-size:clamp(16px,1.6vw,26px)}
+.step20{display:flex;align-items:center;gap:6px}
+.step20 button{min-width:44px;font-size:clamp(22px,2.2vw,34px);padding:0 10px}
+.step20 input{width:1.7em;font-family:var(--display);font-size:clamp(30px,min(4vw,7vh),64px);text-align:center;background:var(--bg);color:inherit;border:3px solid currentColor;border-radius:14px;padding:0;-moz-appearance:textfield}
+.step20 input::-webkit-inner-spin-button,.step20 input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.step20 input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.f20{display:flex;gap:clamp(10px,1.6vw,24px);align-items:center;flex-wrap:wrap;justify-content:center}
+.tf{display:grid;grid-template-columns:repeat(5,clamp(18px,min(3.2vw,5vh),52px));gap:4px;background:var(--panel);padding:6px;border-radius:12px}
+.tf i{display:block;aspect-ratio:1;border-radius:50%;border:2px dashed rgba(185,192,234,.45)}
+.tf i.b0{background:var(--pink);border:0}.tf i.b1{background:var(--cyan);border:0}.tf i.b2{background:var(--sun);border:0}
+.over{font-family:var(--display);font-size:clamp(22px,2.6vw,42px);color:#ff6b6b}
+.pstat{font-family:var(--display);font-size:clamp(20px,min(3.2vw,5.5vh),54px);margin:0}
+.pstat.ok{color:var(--lime)}.pstat.lo{color:var(--sun)}.pstat.hi{color:var(--orange)}
+.math .tot.ok{color:var(--lime)}.math .tot.lo{color:var(--sun)}.math .tot.hi{color:var(--orange)}
+/* split board */
+.prob{font-family:var(--display);font-size:clamp(24px,min(3.5vw,6.5vh),64px);line-height:1.1;font-variant-numeric:tabular-nums}
+.prob .blank{color:var(--sun)}
+.steps{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-family:var(--display);font-size:clamp(14px,min(1.6vw,2.8vh),26px)}
+.steps span{background:var(--panel);border-radius:12px;padding:4px 12px}
+.steps b{color:var(--sun)}
+.board{display:flex;flex-direction:column;gap:clamp(4px,1vh,10px);width:min(1400px,100%);align-items:center}
+.bhead{font-family:var(--display);font-size:clamp(14px,min(1.5vw,2.6vh),24px);color:var(--muted)}
+.bhead button{padding:2px 10px;margin-left:8px}
+.bsec{display:flex;gap:10px;align-items:center;width:100%}
+.blbl{font-family:var(--display);font-size:clamp(13px,1.3vw,20px);color:var(--muted);min-width:8em;text-align:right}
+.splits{display:flex;gap:clamp(5px,.7vw,10px);flex-wrap:wrap;flex:1}
+.split{display:flex;flex-direction:column;align-items:center;gap:2px;padding:clamp(4px,.8vh,10px) clamp(8px,1vw,14px);font-size:clamp(16px,min(1.9vw,3.4vh),32px);font-variant-numeric:tabular-nums;background:var(--panel);border:3px solid transparent}
+.split small{font-size:.5em;color:var(--lime)}
+.split.taken .c0,.split.taken .c1,.split.taken .c2{color:inherit}
+.split.taken{background:#2a2f45;color:#7d84a8;text-decoration:line-through;border-color:#4a5180}
+.split.taken small{color:var(--orange);text-decoration:none}
+.own{font-family:var(--display);font-size:clamp(15px,min(1.6vw,2.8vh),26px);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.own input{width:3.2em;font-family:var(--display);font-size:1em;text-align:center;background:var(--bg);color:var(--fg);border:2px solid var(--muted);border-radius:10px;padding:2px}
+.omsg.ok{color:var(--lime)}.omsg.lo{color:var(--sun)}.omsg.hi{color:var(--orange)}
+@media (max-width:760px){.bsec{flex-direction:column}.blbl{text-align:center}}
+.board .tf{grid-template-columns:repeat(5,clamp(12px,min(2vw,3.2vh),32px))}
+.team .ctl button{font-size:clamp(14px,1.3vw,20px);min-width:0;padding:6px 12px}
+.team .board{gap:clamp(3px,.7vh,8px)}
+.app{box-sizing:border-box}
+.guess{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;font-family:var(--display);font-size:clamp(15px,min(1.6vw,2.8vh),26px);background:var(--panel);border-radius:16px;padding:6px 12px;width:min(1400px,100%)}
+.guess .gl{color:var(--sun)}
+.guess .ctl{background:var(--panel2)}
+.guess .ctl button{min-width:36px;padding:2px 8px;font-size:1em}
+.guess output{min-width:1.2em;text-align:center;color:var(--sun);font-size:1.2em}
+.gins{display:flex;gap:4px;align-items:center}.gins .op{color:var(--muted)}
+.gins input{width:2.6em;font-family:var(--display);font-size:1.2em;text-align:center;background:var(--bg);border:3px solid currentColor;border-radius:10px;padding:2px}
+.gins input.act,.gins input:focus{outline:3px solid var(--sun);outline-offset:1px}
+.pad{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.pad button{min-width:clamp(34px,3.2vw,52px);padding:4px 6px;font-size:1em}
+.pad button.wide{background:var(--lime);color:#13230d}
+.c3{color:var(--lime)}.c4{color:var(--orange)}.c5{color:var(--fg)}
+.tf i.b3{background:var(--lime);border:0}.tf i.b4{background:var(--orange);border:0}.tf i.b5{background:var(--fg);border:0}
+/* water */
+.water{background:linear-gradient(180deg,rgba(56,224,255,.08),rgba(56,224,255,.22))}
+.whistle{font-family:var(--display);font-size:clamp(22px,2.8vw,46px);color:var(--sun);letter-spacing:.04em}
+.drop{font-size:clamp(80px,12vw,200px);line-height:1;animation:bob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){.drop{animation:none}}
+svg text{font-family:var(--display)}
+/* bottom flow */
+.flow{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;padding-top:8px}
+.flow button{font-size:clamp(12px,1.1vw,18px);padding:5px 10px;opacity:.6}
+.flow button.on{opacity:1;background:var(--pink);color:#1b0d1a}
+.flow .nav{opacity:1;font-size:clamp(16px,1.6vw,24px)}
+/* targets popup */
+.pop{position:fixed;inset:0;background:rgba(10,12,30,.92);display:flex;flex-direction:column;gap:20px;align-items:center;justify-content:center;z-index:5;padding:24px}
+
+/* kid check screen: big, touch-first, readable across the gym */
+.kopen{font-size:clamp(20px,min(2.4vw,4.2vh),40px);background:var(--lime);color:#13230d;border-radius:18px;padding:8px 26px}
+.kx{position:fixed;inset:0;z-index:8;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,20px);padding:clamp(10px,2vh,24px) max(16px,env(safe-area-inset-left,0px));font-family:var(--display);overflow:auto}
+.kx-top{display:flex;width:100%;align-items:center;justify-content:center;gap:12px;position:relative}
+.kx-prob{font-size:clamp(24px,min(3.6vw,6vh),62px);text-align:center;font-variant-numeric:tabular-nums}
+.kx-close{position:absolute;right:0;top:0;font-size:clamp(14px,1.4vw,20px);opacity:.75}
+.kx-size{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:clamp(20px,min(2.6vw,4.4vh),44px)}
+.kx-size button{font-size:1em;min-width:2.2em;border-radius:16px;padding:4px 14px}
+.kx-size button.on{background:var(--sun);color:#2a1f00}
+.kx-boxes{display:flex;gap:clamp(6px,1vw,16px);align-items:center;flex-wrap:wrap;justify-content:center}
+.kx-boxes .op{font-size:clamp(34px,min(5vw,8vh),90px);color:var(--muted)}
+.kx-box{width:clamp(80px,min(11vw,17vh),190px);height:clamp(80px,min(11vw,17vh),190px);font-size:clamp(44px,min(7vw,11vh),120px);font-variant-numeric:tabular-nums;background:var(--panel);border:5px solid currentColor;border-radius:24px;padding:0;display:flex;align-items:center;justify-content:center}
+.kx-box.act{background:var(--panel2);box-shadow:0 0 0 6px var(--sun)}
+.kx-pad{display:grid;grid-template-columns:repeat(4,clamp(70px,min(9vw,11vh),150px));gap:clamp(6px,1vh,14px)}
+.kx-pad button{font-size:clamp(30px,min(4.4vw,6.6vh),72px);height:clamp(60px,min(9vw,10vh),130px);border-radius:20px;padding:0}
+.kx-pad .go{grid-column:span 4;background:var(--lime);color:#13230d;font-size:clamp(24px,min(3.4vw,5vh),56px)}
+.kx-pad .clr{background:#4a2333;font-size:clamp(20px,min(2.6vw,4vh),40px)}
+.kx-foot{font-size:clamp(16px,1.6vw,26px);color:var(--muted)}
+.kx-foot b{color:var(--lime)}
+.kx-res{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2vh,24px);text-align:center;font-family:var(--display);padding:24px}
+.kx-res.ok{background:#1f7a2e}.kx-res.no{background:#8a5a00}.kx-res.dup{background:#7a2d4a}
+.kx-res .ic{font-size:clamp(120px,min(22vw,32vh),340px);line-height:1}
+.kx-res .msg{font-size:clamp(40px,min(7vw,11vh),130px);line-height:1.05;color:#fff}
+.kx-res .sub{font-size:clamp(22px,min(3.4vw,5vh),58px);color:#fff;opacity:.9}
+.kx-res .bar{width:min(600px,80%);height:12px;border-radius:999px;background:rgba(255,255,255,.25);overflow:hidden}
+.kx-res .bar i{display:block;height:100%;background:#fff;width:100%;transform-origin:left;animation:kxbar linear forwards}
+@keyframes kxbar{to{transform:scaleX(0)}}
+.kx-res button{font-size:clamp(20px,min(2.6vw,4vh),40px);background:rgba(0,0,0,.3);color:#fff;border-radius:18px;padding:8px 28px}
+[hidden]{display:none!important}
+@media (max-width:760px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.g6{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}.tbar span{display:none}body{overflow:auto}}
+</style>
+
+<div class="app">
+  <header class="tbar" aria-label="Learning targets">
+    <b>I can…</b>
+    <span>🫧 move safely in my own space</span>
+    <span>🐸 find my group quickly</span>
+    <span>💪 do my part of the team workout</span>
+    <button id="tBtn" title="Show learning targets (T)">🎯 Targets</button>
+  </header>
+
+  <main class="stage" id="stage">
+
+    <!-- 0 title -->
+    <section class="slide" data-name="Start">
+      <div class="eyebrow">Kinder Movement Foundations</div>
+      <h1><span class="pink">Workout</span> <span class="cyan">Wednesday</span></h1>
+      <p class="big">Today is <span class="sun" id="today">Thursday</span>, but we are doing <span class="lime">Workout Wednesday</span>! Monday was our review day after the break.</p>
+      <div class="vocab"><span class="cyan">team</span><span class="lime">make 20</span><span class="sun">core</span><span class="pink">hydration</span></div>
+    </section>
+
+    <!-- 1 targets -->
+    <section class="slide" data-name="Targets">
+      <div class="eyebrow">Learning targets</div>
+      <h2>Today <span class="sun">I can…</span></h2>
+      <div class="tgt"><i>🫧</i><div>move <span class="cyan">safely</span> in my <span class="cyan">own space</span>.</div></div>
+      <div class="tgt"><i>🐸</i><div>find my <span class="lime">group</span> quickly.</div></div>
+      <div class="tgt"><i>💪</i><div>do <span class="pink">my part</span> of the <span class="pink">team workout</span>.</div></div>
+    </section>
+
+    <!-- 2 flow -->
+    <section class="slide" data-name="Today">
+      <div class="eyebrow">How today goes</div>
+      <h2>Our plan</h2>
+      <div class="grid g6">
+        <div class="card step"><span class="n">1</span><div class="ico">👀</div><h3>Expectations</h3></div>
+        <div class="card step"><span class="n">2</span><div class="ico">🎟️</div><h3>VIP</h3></div>
+        <div class="card step"><span class="n">3</span><div class="ico">🐸</div><h3>Group up</h3></div>
+        <div class="card step"><span class="n">4</span><div class="ico">💪</div><h3>Team workout</h3></div>
+        <div class="card step"><span class="n">5</span><div class="ico">💧</div><h3>Water break</h3></div>
+        <div class="card step"><span class="n">6</span><div class="ico">🌙</div><h3>Cool down</h3></div>
+      </div>
+    </section>
+
+    <!-- 3 expectations -->
+    <section class="slide" data-name="Expectations">
+      <div class="eyebrow">Expectations</div>
+      <h2>How we move in PE</h2>
+      <div class="grid g2" style="max-width:1200px">
+        <div class="card"><div class="ico">🫧</div><h3>My own space</h3><p>Arms out, spin slow. No touching.</p></div>
+        <div class="card"><div class="ico">👂</div><h3>Whistle = freeze</h3><p>Eyes on Coach. Hands still.</p></div>
+        <div class="card"><div class="ico">🤝</div><h3>Kind teammate</h3><p>Help, cheer, take turns.</p></div>
+        <div class="card"><div class="ico">🟦</div><h3>Tape colors</h3><p>Our colored tape shows where we go and how we're doing.</p></div>
+      </div>
+    </section>
+
+    <!-- 4 VIP -->
+    <section class="slide" data-name="VIP">
+      <div class="eyebrow">VIP pass</div>
+      <h2><span class="sun">V</span>ery <span class="sun">I</span>mportant <span class="sun">P</span>erson</h2>
+      <div class="grid g3" style="max-width:1300px">
+        <div class="card"><div class="ico">🙅</div><h3>Not following rules?</h3><p>You are acting like you are more important than everyone.</p></div>
+        <div class="card"><div class="ico">🎟️</div><h3>You get a VIP pass</h3><p>Come up front and sit with Coach.</p></div>
+        <div class="card"><div class="ico">🤝</div><h3>Show you're equal</h3><p>Show safe, kind choices. Then you go back to your team.</p></div>
+      </div>
+      <p class="big">Everyone is <span class="lime">equal</span> on our team.</p>
+    </section>
+
+    <!-- 5 group up -->
+    <section class="slide" data-name="Group up">
+      <div class="eyebrow">Group up</div>
+      <h2>Find your <span class="lime">🐸 froggy leader</span></h2>
+      <div class="grid g3" style="max-width:1300px">
+        <div class="card"><div class="ico">🐸</div><h3>Leaders</h3><p>If you have a froggy head, come to Coach first.</p></div>
+        <div class="card"><div class="ico">🗣️</div><h3>Leaders say</h3><p>"Our team makes <b class="sun">20</b>. How many will each friend do?" No two groups use the same numbers!</p></div>
+        <div class="card"><div class="ico">🏃</div><h3>Team</h3><p>2 or 3 friends. Sit with your leader in your space. Quick and quiet.</p></div>
+      </div>
+    </section>
+
+    <!-- 6 team workout: make 20 -->
+    <section class="slide team" data-name="Team workout">
+      <div class="eyebrow">Team workout · Make 20</div>
+      <p class="rule">🛑 <span class="sun">Solve together, then split it!</span> No two groups use the same numbers.</p>
+      <div class="prob" id="prob" aria-live="polite"></div>
+      <div class="controls">
+        <button id="newP">🎲 New problem</button>
+        <label class="ctl" for="size">Make
+          <select id="size"><option value="10">10</option><option value="20" selected>20</option></select>
+        </label>
+        <label class="ctl" for="ex">Exercise
+          <select id="ex">
+            <option>jumping jacks</option><option>squats</option><option>push-ups</option><option>frog jumps</option>
+            <option>mountain climbers</option><option>sit-ups</option><option>high knees</option><option>calf raises</option>
+          </select>
+        </label>
+        <button id="reveal">👀 Reveal answer</button>
+        <div class="ctl"><span class="timer" id="tm">1:00</span><button id="tmGo">▶ Start 1 min</button><button id="tmReset">Reset</button></div>
+      </div>
+      <button id="kOpen" class="kopen" title="Kid check screen (K)">✏️ Kids: check our numbers</button>
+      <div id="steps" class="steps" hidden></div>
+      <div id="board" class="board" hidden>
+        <div class="bhead">Pick a split. Tap it to mark it <span class="sun">taken</span> by your group. Taken: <b class="lime" id="tCount">0</b> <button id="clrT">Clear taken</button></div>
+        <div class="bsec"><div class="blbl">👥 2 friends</div><div class="splits" id="sp2"></div></div>
+        <div class="bsec"><div class="blbl">👥👤 3 friends</div><div class="splits" id="sp3"></div></div>
+        <div class="bsec" id="sxs" hidden><div class="blbl">👥👥 Other sizes</div><div class="splits" id="spx"></div></div>
+        <div class="f20" id="f20" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- 7 technique -->
+    <section class="slide" data-name="Technique">
+      <div class="eyebrow">Real-world talk</div>
+      <h2>Strong and safe</h2>
+      <div class="grid g3" style="max-width:1400px">
+        <div class="card">
+          <svg viewBox="0 0 260 120" width="100%" style="max-width:320px" role="img" aria-label="Push-up with a straight body line and bent elbows">
+            <line x1="10" y1="108" x2="250" y2="108" stroke="#b9c0ea" stroke-width="3"/>
+            <circle cx="210" cy="44" r="14" fill="#ffd23f"/>
+            <line x1="195" y1="52" x2="40" y2="98" stroke="#38e0ff" stroke-width="10" stroke-linecap="round"/>
+            <polyline points="185,56 168,82 186,106" fill="none" stroke="#ff5fa8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M176 70 A16 16 0 0 1 182 92" fill="none" stroke="#8dfc6b" stroke-width="3"/>
+            <text x="70" y="62" fill="#38e0ff" font-size="18">straight line</text>
+          </svg>
+          <h3 class="cyan">Angle</h3><p>Body straight like a board. Elbows bend to make an angle.</p>
+        </div>
+        <div class="card"><div class="ico">🧱</div><h3 class="sun">Core</h3><p>Your belly, back and sides. A strong core keeps your body straight and safe.</p></div>
+        <div class="card"><div class="ico">💧</div><h3 class="pink">Hydration</h3><p>Drinking water so your body and brain work their best.</p></div>
+      </div>
+      <div class="vocab"><span class="cyan">angle</span><span class="sun">core</span><span class="pink">hydration</span></div>
+    </section>
+
+    <!-- 8 water -->
+    <section class="slide water" data-name="Water break">
+      <div class="whistle">📢 Long whistle…</div>
+      <div class="drop">💧</div>
+      <h1 class="cyan">WATER BREAK</h1>
+      <p class="big"><span class="pink">Hydrate!</span> If you are working hard but <span class="sun">not sweating</span>, you may need <span class="cyan">more water</span>.</p>
+      <div class="vocab"><span class="cyan">hydration</span></div>
+    </section>
+
+    <!-- 9 cool down -->
+    <section class="slide" data-name="Cool down">
+      <div class="eyebrow">Cool down + check in</div>
+      <h2>Show me: 👍 👌 👎</h2>
+      <div class="tgt"><i>🫧</i><div>I moved <span class="cyan">safely</span> in my own space.</div></div>
+      <div class="tgt"><i>🐸</i><div>I found my <span class="lime">group</span> quickly.</div></div>
+      <div class="tgt"><i>💪</i><div>I did <span class="pink">my part</span> of the team workout.</div></div>
+      <p class="big muted">Big breath in… slow breath out. 🌙</p>
+    </section>
+  </main>
+
+  <nav class="flow" id="flow" aria-label="Slides"></nav>
+</div>
+
+<div class="pop" id="pop" hidden>
+  <div class="eyebrow">Learning targets</div>
+  <div class="tgt"><i>🫧</i><div>I can move <span class="cyan">safely</span> in my <span class="cyan">own space</span>.</div></div>
+  <div class="tgt"><i>🐸</i><div>I can find my <span class="lime">group</span> quickly.</div></div>
+  <div class="tgt"><i>💪</i><div>I can do <span class="pink">my part</span> of the <span class="pink">team workout</span>.</div></div>
+  <button id="popClose">Close (T)</button>
+</div>
+
+<div class="kx" id="kx" hidden aria-label="Kid check screen">
+  <div class="kx-top"><div class="kx-prob" id="kxProb"></div><button class="kx-close" id="kxClose">✕ Back to slide</button></div>
+  <div class="kx-size" id="kxSize"><span>👥 How many friends?</span></div>
+  <div class="kx-boxes" id="kxBoxes"></div>
+  <div class="kx-pad" id="kxPad"></div>
+  <div class="kx-foot">Groups that are GO: <b id="kxDone">0</b></div>
+  <div class="kx-res" id="kxRes" hidden aria-live="assertive"><div class="ic" id="kxIc"></div><div class="msg" id="kxMsg"></div><div class="sub" id="kxSub"></div><div class="bar"><i id="kxBar"></i></div><button id="kxNow">Next group ➜</button></div>
+</div>
+
+<script src="lily-data.js"></script>
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const flow=document.getElementById('flow');
+  let cur=0;
+  const prev=mk('◀','nav',()=>go(cur-1)); prev.setAttribute('aria-label','Previous');
+  flow.appendChild(prev);
+  const dots=slides.map((s,i)=>{const b=mk(s.dataset.name,'',()=>go(i));flow.appendChild(b);return b;});
+  const next=mk('▶','nav',()=>go(cur+1)); next.setAttribute('aria-label','Next');
+  flow.appendChild(next);
+  const fs=mk('⛶','nav',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
+  fs.title='Full screen (F)'; flow.appendChild(fs);
+  function mk(t,c,f){const b=document.createElement('button');b.textContent=t;if(c)b.className=c;b.addEventListener('click',f);return b;}
+  function go(i){cur=Math.max(0,Math.min(slides.length-1,i));slides.forEach((s,j)=>s.classList.toggle('on',j===cur));dots.forEach((d,j)=>d.classList.toggle('on',j===cur));}
+  go(0);
+
+  const pop=document.getElementById('pop');
+  const togglePop=()=>{pop.hidden=!pop.hidden};
+  document.getElementById('tBtn').onclick=togglePop;
+  document.getElementById('popClose').onclick=togglePop;
+
+  document.addEventListener('keydown',e=>{
+    if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;
+    const k=e.key;
+    if(k==='ArrowRight'||k===' '||k==='PageDown'){e.preventDefault();go(cur+1)}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();go(cur-1)}
+    else if(k==='t'||k==='T')togglePop();
+    else if(k==='Escape')pop.hidden=true;
+    else if(k==='f'||k==='F')fs.click();
+    else if(/^[0-9]$/.test(k))go(k==='0'?9:+k-1);
+  });
+
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  document.getElementById('today').textContent=days[new Date().getDay()];
+
+  // team workout: solve, then split the total (no two groups use the same numbers)
+  const $=id=>document.getElementById(id);
+  const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  // shared data (lily-data.js); the built-in lists above stay as the fallback
+  const WD=((window.LILY_DATA||{}).workouts||{})['kinder']||{};
+  if(Array.isArray(WD.exercises)&&WD.exercises.length){const sel=$('ex');sel.innerHTML='';WD.exercises.forEach(x=>{const o=document.createElement('option');o.textContent=x;sel.appendChild(o);});}
+  // a make-10 / make-20 addition problem: 2 to 4 numbers that add to the target
+  function makeProblem(T){
+    const n=T===10?R(2,3):R(2,4);let nums;
+    for(let i=0;i<200;i++){nums=[];let left=T;for(let j=0;j<n-1;j++){const v=R(1,Math.min(10,left-(n-1-j)));nums.push(v);left-=v;}
+      if(left>=1&&left<=10){nums.push(left);break;}}
+    const steps=[];let run=nums[0];for(let j=1;j<nums.length;j++){steps.push(run+' + '+nums[j]+' = '+(run+nums[j]));run+=nums[j];}
+    return {t:nums.join(' + '),s:steps,a:T};
+  }
+  const KEY='ww-kinder-split-taken';
+  let store={};try{store=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){store={};}
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}};
+  let P,shown=false,custom=[],pick=null;
+  const taken=()=>store[P.a]||(store[P.a]={});
+  const key=a=>a.slice().sort((x,y)=>y-x).join('+');
+  function splits(T,k){
+    const out=[];
+    if(k===2){for(let a=T-1;a>=Math.ceil(T/2);a--)out.push([a,T-a]);return out;}
+    const all=[];for(let a=T-2;a>=1;a--)for(let b=Math.min(a,T-a-1);b>=1;b--){const c=T-a-b;if(c>=1&&c<=b)all.push([a,b,c]);}
+    if(all.length<=8)return all;
+    // prefer fairer splits (every friend does at least 2), up to 8
+    const fair=all.filter(x=>x[2]>=2);const step=fair.length/8;
+    for(let i=0;i<8;i++)out.push(fair[Math.floor(i*step)]);return out;
+  }
+  const nextG=()=>{const used=Object.values(taken());let g=1;while(used.includes(g))g++;return g;};
+  function newProblem(){P=makeProblem(+$('size').value);shown=false;custom=[];pick=null;if(typeof clearIns==='function')clearIns();
+    P.sp2=splits(P.a,2);P.sp3=splits(P.a,3);draw();}
+  function card(a){const k=key(a),g=taken()[k];const b=document.createElement('button');b.className='split'+(g?' taken':'');
+    b.innerHTML='<span>'+a.map((n,i)=>'<span class="c'+i+'">'+n+'</span>').join(' + ')+'</span>'+(g?'<small>Group '+g+' ✓</small>':'<small>open</small>');
+    b.onclick=()=>{const t=taken();if(t[k])delete t[k];else{t[k]=nextG();pick=a;}save();draw();};return b;}
+  function draw(){
+    const ex=$('ex').value,t=taken();
+    $('prob').innerHTML='<span class="muted">Team total =</span> '+P.t+' = '+(shown?'<span class="lime">'+P.a+'</span>':'<span class="blank">____</span>')+' <span class="muted">'+ex+'</span>';
+    $('steps').hidden=!shown;$('board').hidden=!shown;
+    $('reveal').textContent=shown?'🙈 Hide answer':'👀 Reveal answer';
+    $('steps').innerHTML=P.s.map((s,i)=>'<span><b>'+(i+1)+'</b> '+s+'</span>').join('');
+    const s2=$('sp2'),s3=$('sp3');s2.innerHTML='';s3.innerHTML='';
+    P.sp2.concat(custom.filter(a=>a.length===2)).forEach(a=>s2.appendChild(card(a)));
+    P.sp3.concat(custom.filter(a=>a.length===3)).forEach(a=>s3.appendChild(card(a)));
+    const ox=custom.filter(a=>a.length>3),sx=$('spx');sx.innerHTML='';ox.forEach(a=>sx.appendChild(card(a)));$('sxs').hidden=!ox.length;
+    $('tCount').textContent=Object.keys(t).length+' / '+(P.sp2.length+P.sp3.length+custom.length);
+    // ten-frames show the last split picked, one color per friend
+    const cells=[];(pick||[]).forEach((n,i)=>{for(let j=0;j<n;j++)cells.push(i);});
+    let h='';for(let f=0;f<P.a/10;f++){h+='<div class="tf">';for(let c=0;c<10;c++){const v=cells[f*10+c];h+='<i'+(v===undefined?'':' class="b'+v+'"')+'></i>';}h+='</div>';}
+    $('f20').innerHTML=h;
+  }
+  $('newP').onclick=newProblem;
+  $('size').addEventListener('change',newProblem);
+  $('reveal').onclick=()=>{shown=!shown;draw();};
+  $('ex').addEventListener('change',draw);
+  $('clrT').onclick=()=>{store[P.a]={};save();pick=null;draw();};
+
+  function judge(a){
+    const sum=a.reduce((x,y)=>x+y,0);
+    if(sum!==P.a)return {r:'no',sum};
+    const k=key(a),t=taken();
+    if(t[k])return {r:'dup',g:t[k]};
+    const sorted=a.slice().sort((x,y)=>y-x);
+    if(!P.sp2.concat(P.sp3,custom).some(x=>key(x)===k))custom.push(sorted);
+    t[k]=nextG();save();pick=a;draw();return {r:'ok',g:t[k]};
+  }
+  const KMAX=()=>+$('size').value, doneN=()=>Object.keys(taken()).length;
+
+  // kid check screen: tap numbers, boxes auto-advance, last box auto-checks, result resets by itself
+  const kx=$('kx'),kb=$('kxBoxes'),kres=$('kxRes');
+  let kn=2,ka=0,kv=[],idle=null,back=null;const KMIN=2,KMAXF=6,IDLE=2500;
+  for(let n=KMIN;n<=KMAXF;n++){const b=mk(String(n),'',()=>{kn=n;kReset();});b.dataset.n=n;$('kxSize').appendChild(b);}
+  function kProb(){$('kxProb').innerHTML='<span class="muted">Team total =</span> '+P.t+' = <span class="sun">?</span> <span class="muted">'+$('ex').value+'</span>';$('kxDone').textContent=doneN();}
+  function kDraw(){kb.innerHTML='';
+    for(let i=0;i<kn;i++){if(i)kb.insertAdjacentHTML('beforeend','<span class="op">+</span>');
+      const b=mk(kv[i]||'','kx-box c'+i+(i===ka?' act':''),()=>{ka=i;kDraw();});b.setAttribute('aria-label','Friend '+(i+1));kb.appendChild(b);}
+    [...$('kxSize').querySelectorAll('button')].forEach(b=>b.classList.toggle('on',+b.dataset.n===kn));
+    goKey.textContent=ka<kn-1?'Next ➜':'Check ✓';}
+  function kReset(){clearTimeout(idle);clearTimeout(back);kv=[];ka=0;kres.hidden=true;kProb();kDraw();}
+  function kAdvance(){clearTimeout(idle);if(!kv[ka])return;if(ka<kn-1){ka++;kDraw();}else kCheck();}
+  function kDigit(d){if(!kres.hidden)return;clearTimeout(idle);const v=(kv[ka]||'');if(v.length>=3)return;
+    if(v===''&&d==='0')return;kv[ka]=v+d;kDraw();
+    const max=KMAX();if(+kv[ka]*10>max||kv[ka].length>=String(max).length)kAdvance();
+    else idle=setTimeout(kAdvance,IDLE);}
+  function kBack(){if(!kres.hidden)return;clearTimeout(idle);if(!kv[ka]&&ka>0)ka--;kv[ka]=(kv[ka]||'').slice(0,-1);kDraw();}
+  function kCheck(){clearTimeout(idle);
+    const miss=[...Array(kn).keys()].find(i=>!kv[i]);if(miss!==undefined){ka=miss;kDraw();return;}
+    const a=kv.slice(0,kn).map(Number),res=judge(a),eq=a.join(' + ');let wait=3500;
+    kres.className='kx-res '+res.r;
+    if(res.r==='ok'){$('kxIc').textContent='✅';$('kxMsg').textContent='YES! Group '+res.g+', GO!';$('kxSub').textContent=eq+' is now used.';wait=4000;}
+    else if(res.r==='dup'){$('kxIc').textContent='🔁';$('kxMsg').textContent='Already used!';$('kxSub').textContent='Group '+res.g+' has '+eq+'. Pick new numbers.';}
+    else{$('kxIc').textContent='🤔';$('kxMsg').textContent='Not yet! Try again.';$('kxSub').textContent=eq+' = '+res.sum+'. Is that our team total? Check your math.';}
+    const bar=$('kxBar');bar.style.animation='none';void bar.offsetWidth;bar.style.animation='kxbar '+wait+'ms linear forwards';
+    kres.hidden=false;$('kxDone').textContent=doneN();back=setTimeout(kReset,wait);}
+  const PADK=['1','2','3','⌫','4','5','6','Clear','7','8','9','0'];
+  PADK.forEach(k=>{const b=mk(k,k==='Clear'?'clr':'',()=>{if(k==='⌫')kBack();else if(k==='Clear')kReset();else kDigit(k);});$('kxPad').appendChild(b);});
+  const goKey=mk('Next ➜','go',()=>{if(ka<kn-1&&kv[ka]){ka++;kDraw();}else kCheck();});$('kxPad').appendChild(goKey);
+  const kOpen=()=>{kx.hidden=false;kReset();},kClose=()=>{kReset();kx.hidden=true;};
+  $('kOpen').onclick=kOpen;$('kxClose').onclick=kClose;$('kxNow').onclick=kReset;
+  function clearIns(){if(!kx.hidden)kReset();}
+  window.addEventListener('keydown',e=>{
+    if(kx.hidden){if((e.key==='k'||e.key==='K')&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();e.stopPropagation();kOpen();}return;}
+    e.stopPropagation();const k=e.key;
+    if(/^[0-9]$/.test(k)){e.preventDefault();kDigit(k);}
+    else if(k==='Backspace'){e.preventDefault();kBack();}
+    else if(k==='Enter'){e.preventDefault();if(!kres.hidden)kReset();else goKey.click();}
+    else if(k==='Escape'){e.preventDefault();kClose();}
+    else if(k==='Tab'||k==='ArrowRight'){e.preventDefault();if(kv[ka]&&ka<kn-1){ka++;kDraw();}}
+    else if(k==='ArrowLeft'){e.preventDefault();if(ka>0){ka--;kDraw();}}
+  },true);
+  newProblem();
+
+  // timer
+  let left=60,tid=null;
+  const show=()=>{$('tm').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')};
+  $('tmGo').onclick=()=>{if(tid){clearInterval(tid);tid=null;$('tmGo').textContent='▶ Resume';return;}
+    if(left<=0)left=60;$('tmGo').textContent='⏸ Pause';
+    tid=setInterval(()=>{left--;show();if(left<=0){clearInterval(tid);tid=null;$('tmGo').textContent='▶ Start 1 min';$('tm').textContent='TIME!';}},1000);};
+  $('tmReset').onclick=()=>{clearInterval(tid);tid=null;left=60;show();$('tmGo').textContent='▶ Start 1 min';};
+})();
+</script>
+
+</body></html>

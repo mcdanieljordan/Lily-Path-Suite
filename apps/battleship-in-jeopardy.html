@@ -3006,5 +3006,6 @@ if(sessionStorage.getItem('bjHandoffNote')!=='1'){try{const h=JSON.parse(localSt
 window.__bj={get G(){return G;},get S(){return S;},setup:()=>setup};
 
 </script>
+<script>/* Tab / Shift+Tab jumps between team name boxes (wraps around) */(function(){var SEL='input[data-f="name"][aria-label^="Squad"]';function list(){return Array.prototype.filter.call(document.querySelectorAll(SEL),function(x){return x.offsetParent!==null&&!x.disabled})}function go(i){var L=list();if(!L.length)return;i=(i+L.length)%L.length;var el=L[i];el.focus();try{el.select()}catch(_){}}addEventListener('keydown',function(e){if(e.key!=='Tab'||e.altKey||e.ctrlKey||e.metaKey)return;var t=e.target;if(!t||!t.matches||!t.matches(SEL))return;var L=list(),i=L.indexOf(t);if(i<0||L.length<2)return;e.preventDefault();var n=i+(e.shiftKey?-1:1);go(n);setTimeout(function(){var a=document.activeElement;if(!a||!a.matches||!a.matches(SEL))go(n)},30)},true);})();</script>
 </body>
 </html>

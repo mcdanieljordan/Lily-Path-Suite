@@ -418,18 +418,33 @@ let appTimer = () => {};
 const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 (function periodClock() {
   const el = document.createElement('div'); el.id = 'pclock';
-  el.innerHTML = '<div class="pc-top"><span class="pc-lbl"></span><span class="pc-sz"><button class="pc-btn" data-z="-1" title="Smaller clock">A−</button><button class="pc-btn" data-z="1" title="Bigger clock">A+</button></span><button class="pc-x" title="Hide">–</button></div><div class="pc-time"></div><div class="pc-next"></div><div class="pc-app" hidden><span class="pc-app-l"></span><span class="pc-app-t"></span></div>';
+  el.innerHTML = '<div class="pc-top"><span class="pc-lbl"></span><span class="pc-sz"><button class="pc-btn" data-sz="s" title="Small clock">S</button><button class="pc-btn" data-sz="m" title="Medium clock">M</button><button class="pc-btn" data-sz="l" title="Large clock">L</button></span><button class="pc-x" title="Hide">–</button></div><div class="pc-time"></div><div class="pc-next"></div><div class="pc-app" hidden><span class="pc-app-l"></span><span class="pc-app-t"></span></div>';
   document.body.appendChild(el);
   let pos = null; try { pos = JSON.parse(localStorage.getItem('lily-pclock-pos') || 'null'); } catch (e) {}
-  const place = () => { if (pos) { el.style.left = Math.min(Math.max(0, pos.x), innerWidth - 60) + 'px'; el.style.top = Math.min(Math.max(0, pos.y), innerHeight - 40) + 'px'; el.style.right = 'auto'; } };
+  // Keep the whole clock on screen, whatever its size or the window size.
+  const place = () => {
+    if (pos) { el.style.left = pos.x + 'px'; el.style.top = pos.y + 'px'; el.style.right = 'auto'; }
+    const r = el.getBoundingClientRect();
+    if (r.width && (r.right > innerWidth || r.bottom > innerHeight || r.left < 0 || r.top < 0)) {
+      const x = Math.max(0, Math.min(r.left, innerWidth - r.width)), y = Math.max(0, Math.min(r.top, innerHeight - r.height));
+      el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.right = 'auto';
+      if (pos) pos = { x, y };
+    }
+  };
   place(); addEventListener('resize', place);
   let mini = false; try { mini = localStorage.getItem('lily-pclock-mini') === '1'; } catch (e) {}
   const applyMini = () => el.classList.toggle('mini', mini);
-  // Clock size: A− / A+ buttons, remembered on this computer.
-  let zoom = 1; try { zoom = parseFloat(localStorage.getItem('lily-pclock-zoom')) || 1; } catch (e) {}
-  const applyZoom = () => { el.style.zoom = String(zoom); };
-  applyZoom();
-  el.querySelectorAll('.pc-btn').forEach(b => b.onclick = e => { e.stopPropagation(); zoom = Math.round(Math.max(0.7, Math.min(3, zoom + (+b.dataset.z) * 0.15)) * 100) / 100; applyZoom(); place(); try { localStorage.setItem('lily-pclock-zoom', String(zoom)); } catch (e2) {} });
+  // Clock size: Small / Medium / Large buttons, remembered on this device.
+  const SIZES = { s: 0.8, m: 1, l: 1.4 };
+  let size = 'm'; try { size = localStorage.getItem('lily-pclock-size') || 'm'; } catch (e) {}
+  if (!SIZES[size]) size = 'm';
+  try { localStorage.removeItem('lily-pclock-zoom'); } catch (e) {}
+  const applyZoom = () => {
+    el.style.zoom = ''; el.style.transformOrigin = 'top left'; el.style.transform = SIZES[size] === 1 ? '' : 'scale(' + SIZES[size] + ')';
+    el.querySelectorAll('.pc-btn').forEach(b => b.classList.toggle('on', b.dataset.sz === size));
+  };
+  applyZoom(); requestAnimationFrame(place);
+  el.querySelectorAll('.pc-btn').forEach(b => b.onclick = e => { e.stopPropagation(); size = b.dataset.sz; applyZoom(); place(); try { localStorage.setItem('lily-pclock-size', size); } catch (e2) {} });
   // An app's own timer (Leader Locator) shows underneath while it is running or paused mid-way.
   let appT = null;
   appTimer = d => { if (d && typeof d.remaining === 'number') { appT = Object.assign({ at: Date.now() }, d); drawApp(); } };
@@ -443,7 +458,7 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
   };
   setInterval(drawApp, 1000);
   applyMini();
-  el.querySelector('.pc-x').onclick = e => { e.stopPropagation(); mini = !mini; applyMini(); try { localStorage.setItem('lily-pclock-mini', mini ? '1' : '0'); } catch (e2) {} };
+  el.querySelector('.pc-x').onclick = e => { e.stopPropagation(); mini = !mini; applyMini(); place(); try { localStorage.setItem('lily-pclock-mini', mini ? '1' : '0'); } catch (e2) {} };
   let dr = null;
   el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; const r = el.getBoundingClientRect(); dr = { dx: e.clientX - r.left, dy: e.clientY - r.top }; el.setPointerCapture(e.pointerId); el.classList.add('drag'); });
   el.addEventListener('pointermove', e => { if (!dr) return; pos = { x: e.clientX - dr.dx, y: e.clientY - dr.dy }; place(); });

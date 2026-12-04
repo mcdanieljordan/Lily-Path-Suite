@@ -360,7 +360,7 @@ body.tabdrag .dropz{display:flex;pointer-events:auto}
 .wknav button:hover{background:rgba(255,255,255,.34)}
 
 /* floating period countdown */
-#pclock{position:fixed;top:54px;right:14px;z-index:9999;min-width:132px;padding:8px 12px;border-radius:14px;background:rgba(20,16,40,.92);color:#fff;box-shadow:0 6px 22px rgba(0,0,0,.35);border:1.5px solid rgba(255,255,255,.18);cursor:grab;user-select:none;touch-action:none;font-family:inherit}
+#pclock{position:fixed;width:max-content;top:54px;right:14px;z-index:9999;min-width:132px;padding:8px 12px;border-radius:14px;background:rgba(20,16,40,.92);color:#fff;box-shadow:0 6px 22px rgba(0,0,0,.35);border:1.5px solid rgba(255,255,255,.18);cursor:grab;user-select:none;touch-action:none;font-family:inherit}
 #pclock.drag{cursor:grabbing;opacity:.9}
 #pclock .pc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;opacity:.8}
 #pclock .pc-x{all:unset;cursor:pointer;padding:0 6px;font-size:14px;line-height:1}
@@ -373,6 +373,7 @@ body.tabdrag .dropz{display:flex;pointer-events:auto}
 #pclock .pc-sz{display:flex;gap:2px;margin-left:auto}
 #pclock .pc-btn{all:unset;cursor:pointer;padding:0 5px;font-size:11px;font-weight:700;border-radius:6px;background:rgba(255,255,255,.12)}
 #pclock .pc-btn:hover{background:rgba(255,255,255,.25)}
+#pclock .pc-btn.on{background:rgba(255,255,255,.4)}
 #pclock.mini .pc-sz{display:none}
 #pclock .pc-app{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,.18)}
 #pclock .pc-app[hidden]{display:none}

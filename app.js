@@ -34,7 +34,6 @@ function seedLib() {
   const ai = (id, name, url) => ({ id, type: 'ai', name, url, seeded: 1 });
   const ch = (id, name, url) => ({ id, type: 'channel', name, url, seeded: 1 });
   return [
-    app('a0', 'Ribbit-Leader', G + 'Lily-Path-Suite/apps/ribbit-rabbit.html?combo=1', 'apps/ribbit-rabbit.html?combo=1'),
     app('a1', 'Ribbit Rabbit', G + 'Lily-Path-Suite/apps/ribbit-rabbit.html', 'apps/ribbit-rabbit.html'),
     app('a2', 'Leader Locator', G + 'Lily-Path-Suite/apps/leader-locator.html', 'apps/leader-locator.html'),
     app('a3', 'Turn 2 Learn', G + 'Lily-Path-Suite/apps/turn-2-learn.html', 'apps/turn-2-learn.html'),
@@ -73,7 +72,7 @@ function seed() {
   return {
     day: defaultDay(),
     periods, plan,
-    seedV: 14,
+    seedV: 15,
     lib: seedLib(),
   };
 }
@@ -119,7 +118,17 @@ function addWorkoutDecks(st) {
   }
   st.seedV = 14;
 }
-addWorkoutDecks(S);
+/* v15: the old combined Ribbit-Leader tile is gone for good (Ribbit Rabbit and Leader Locator are two apps that talk to each other).
+   Runs on this device's layout and on any synced layout, so an older device can't bring it back. */
+const isCombo = i => i && (i.id === 'a0' || /ribbit-rabbit\.html\?combo=1/.test((i.url || '') + ' ' + (i.local || '')));
+function dropCombo(st) {
+  if ((st.seedV || 0) >= 15) return;
+  const gone = new Set((st.lib || []).filter(isCombo).map(i => i.id));
+  st.lib = (st.lib || []).filter(i => !isCombo(i));
+  if (gone.size && st.weeks) for (const w in st.weeks) for (const d in st.weeks[w]) for (const p in st.weeks[w][d]) { const c = st.weeks[w][d][p]; if (c && c.items) c.items = c.items.filter(x => !gone.has(x.id)); }
+  st.seedV = 15;
+}
+addWorkoutDecks(S); dropCombo(S);
 if (!S.at) S.at = FRESH ? 0 : Date.now();
 let syncSoon = () => {};
 const save = () => { S.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ ...S, wk: undefined, lib: S.lib.filter(i => !i.blob && !i.temp) })); } catch (e) {} syncSoon(); };
@@ -1328,6 +1337,7 @@ function restoreTabs() {
   restoring = true;
   try {
     for (const t of st.tabs) {
+      if (isCombo(t.it) || isCombo(item(t.id))) continue;
       if (t.it && !item(t.id)) S.lib.push(t.it);
       const it = item(t.id); if (!it || ent(t.id)) continue;
       const el = mkView(it); $('#views').appendChild(el); open.push({ id: t.id, el, muted: !!t.muted });
@@ -1385,7 +1395,7 @@ function applyRemote(r) {
   const keep = S.lib.filter(i => i.path || i.blob || i.temp);
   const ids = new Set((r.lib || []).map(i => i.id));
   r.lib = (r.lib || []).concat(keep.filter(i => !ids.has(i.id)));
-  r.day = S.day; migrateWeeks(r); r.wk = S.wk; addWorkoutDecks(r);
+  r.day = S.day; migrateWeeks(r); r.wk = S.wk; addWorkoutDecks(r); dropCombo(r);
   S = r;
   try { localStorage.setItem(KEY, JSON.stringify({ ...S, lib: S.lib.filter(i => !i.blob && !i.temp) })); } catch (e) {}
   for (const o of [...open]) if (!item(o.id)) closeTab(o.id);

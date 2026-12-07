@@ -445,3 +445,29 @@ body.tabdrag .dropz{display:flex;pointer-events:auto}
 #five-blink.go{animation:fiveBlink 1.2s ease-in-out 3}
 @keyframes fiveBlink{0%,100%{opacity:0}45%,55%{opacity:1}}
 @media (prefers-reduced-motion:reduce){#five-blink.go{animation-duration:2s;animation-iteration-count:2}}
+
+/* ---- Light (white) mode for the dashboard. Dark text on light panels; colored headers and badges keep white text. ---- */
+html[data-lily-mode="light"]{--bg:#f5f4ef;--panel:#ffffff;--side1:#ffffff;--side2:#eceae2;--ink:#1e2420;--muted:#5d645e;--line:#d9d6cb}
+html[data-lily-mode="light"] body,
+html[data-lily-mode="light"] .view,
+html[data-lily-mode="light"] .lib,
+html[data-lily-mode="light"] .tool,
+html[data-lily-mode="light"] .res,
+html[data-lily-mode="light"] .period,
+html[data-lily-mode="light"] .chip,
+html[data-lily-mode="light"] .tab.on,
+html[data-lily-mode="light"] dialog{color:#1e2420}
+html[data-lily-mode="light"] .lib{background:#eceae2;border-right:0}
+html[data-lily-mode="light"] .tool,html[data-lily-mode="light"] .res,html[data-lily-mode="light"] .period,html[data-lily-mode="light"] .chip{background:#ffffff;border-color:#d9d6cb;box-shadow:0 1px 3px rgba(30,36,32,.12)}
+html[data-lily-mode="light"] .tool .nm,html[data-lily-mode="light"] .res .nm,html[data-lily-mode="light"] .period .pn{color:#1e2420}
+html[data-lily-mode="light"] .lib h4,html[data-lily-mode="light"] .setup,html[data-lily-mode="light"] .chip .rm,html[data-lily-mode="light"] .newtab{color:#5d645e}
+html[data-lily-mode="light"] .tab{color:#1e2420}
+html[data-lily-mode="light"] .tab.on{background:#ffffff;box-shadow:0 1px 3px rgba(30,36,32,.15)}
+html[data-lily-mode="light"] .tool .edit,html[data-lily-mode="light"] .res .edit{color:#5d645e}
+html[data-lily-mode="light"] dialog input,html[data-lily-mode="light"] .ph input{color:#1e2420;background:#f5f4ef;border-color:#d9d6cb}
+html[data-lily-mode="light"] .themes{color:#1e2420}
+html[data-lily-mode="light"] .period *:not(.badge):not(.teach):not(.teach *){color:#1e2420}
+html[data-lily-mode="light"] .period .badge,html[data-lily-mode="light"] .period .teach,html[data-lily-mode="light"] .period .teach *{color:#fff}
+html[data-lily-mode="light"] .period .teach{background:var(--accent)}
+html[data-lily-mode="light"] .empty,html[data-lily-mode="light"] .period .empty{color:#5d645e}
+@media (hover:none){ #pclock .pc-bell,#pclock .pc-snd{padding:6px 9px;font-size:16px} }

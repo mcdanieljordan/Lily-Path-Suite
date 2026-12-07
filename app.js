@@ -1351,6 +1351,20 @@ function restoreTabs() {
 S.lib = S.lib.filter(i => !i.temp);
 const THEMES = [['purple', 'Champion Purple'], ['fire', 'Fire Red'], ['ocean', 'Ocean Blue'], ['jungle', 'Jungle Green'], ['sunset', 'Sunset Orange'], ['candy', 'Candy Pink'], ['galaxy', 'Galaxy'], ['gold', 'Gold Rush'], ['arctic', 'Arctic Ice']];
 const applyTheme = () => document.documentElement.dataset.theme = S.theme || 'purple';
+/* Light / dark for the whole dashboard. Same saved choice ('lily-mode') as the Ribbit Rabbit and Leader Locator switch. */
+const applyMode = () => {
+  let m = 'dark'; try { m = localStorage.getItem('lily-mode') === 'light' ? 'light' : 'dark'; } catch (e) {}
+  document.documentElement.dataset.lilyMode = m;
+  $('#modebtn').textContent = m === 'light' ? '🌙' : '☀️';
+  $('#modebtn').title = m === 'light' ? 'Switch to dark' : 'Switch to light (white)';
+};
+$('#modebtn').addEventListener('click', () => {
+  const m = document.documentElement.dataset.lilyMode === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem('lily-mode', m); } catch (e) {}
+  applyMode();
+});
+window.addEventListener('storage', e => { if (e.key === 'lily-mode') applyMode(); });
+applyMode();
 $('#themebtn').addEventListener('click', e => { e.stopPropagation(); $('#themes').hidden = !$('#themes').hidden; });
 $('#themes').innerHTML = THEMES.map(([k, n]) => `<button class="th-card" data-t="${k}" data-theme="${k}"><span>${n}</span></button>`).join('');
 $('#themes').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; S.theme = b.dataset.t; save(); applyTheme(); $('#themes').hidden = true; });

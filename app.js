@@ -511,9 +511,12 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
       });
     } catch (e) {}
   };
+  /* 5-minute sound: a sound the Coach uploaded if there is one, otherwise the built-in Halo 5-minutes clip (halo-5-minutes.mp3). The beep is the last fallback. */
+  const HALO_5MIN = 'halo-5-minutes.mp3';
   const playSound = () => {
     const a = S.alertSound;
-    if (a && a.data) { try { const au = new Audio(a.data); au.play().catch(beep); return; } catch (e) {} }
+    const src = a && a.data ? a.data : HALO_5MIN;
+    try { const au = new Audio(src); au.play().catch(beep); return; } catch (e) {}
     beep();
   };
   const blink = () => {
@@ -537,7 +540,7 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
     m = document.createElement('div'); m.id = 'five-menu';
     const a = S.alertSound;
     m.innerHTML = '<b>5-minute warning</b><div class="fm-s">Sound: ' + esc(a && a.name ? a.name : 'Beep (built in)') + '</div>' +
-      '<button data-f="up">Upload a sound…</button><button data-f="test">Test now (blink + sound)</button>' + (a ? '<button data-f="rm">Use the beep again</button>' : '') +
+      '<button data-f="up">Upload a sound…</button><button data-f="test">Test now (blink + sound)</button>' + (a ? '<button data-f="rm">Use the built-in Halo sound again</button>' : '') +
       '<div class="fm-s">Sound starts muted every class. Click 🔕 to turn it on.</div>';
     document.body.appendChild(m);
     const r = el.getBoundingClientRect();
@@ -546,7 +549,7 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
     m.onclick = ev => {
       const f = ev.target.dataset.f; if (!f) return; ev.stopPropagation();
       if (f === 'test') { window.lilyFiveTest(); m.remove(); }
-      if (f === 'rm') { delete S.alertSound; save(); toast('Back to the beep'); m.remove(); }
+      if (f === 'rm') { delete S.alertSound; save(); toast('Back to the built-in Halo sound'); m.remove(); }
       if (f === 'up') {
         const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*';
         inp.onchange = () => {

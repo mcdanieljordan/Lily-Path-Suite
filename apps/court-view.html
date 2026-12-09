@@ -99,6 +99,19 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   }
 
   /* Students show as first name + last initial only (school privacy rule). */
+  /* Big, upright name in a quadrant (about 96px wide). One line if it fits at a good size, else first name over last initial. */
+  function nameSVG(label, x, y, col) {
+    var W = 94, k = 0.58, parts = label.split(' ');
+    var one = Math.min(26, Math.floor(W / (label.length * k)));
+    var lines = (one >= 19 || parts.length < 2) ? [label] : [parts[0], parts.slice(1).join(' ')];
+    var size = Math.max(12, Math.min(26, Math.floor(W / (Math.max.apply(null, lines.map(function (l) { return l.length; })) * k))));
+    var lh = size + 2, top = y - (lines.length - 1) * lh / 2 + size * 0.35;
+    var out = '<rect x="' + (x - 50) + '" y="' + (y - 4 - lines.length * lh / 2) + '" width="100" height="' + (lines.length * lh + 8) + '" rx="8" fill="' + esc(col) + '" opacity=".16"/>';
+    lines.forEach(function (l, i) {
+      out += '<text x="' + x + '" y="' + (top + i * lh) + '" text-anchor="middle" font-size="' + size + '" font-weight="800" fill="#111">' + esc(l) + '</text>';
+    });
+    return out;
+  }
   function shortName(name) {
     var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
     if (parts.length >= 2) return parts[0] + ' ' + parts[parts.length - 1][0] + '.';
@@ -121,31 +134,29 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     s += '<rect x="22" y="22" width="256" height="256" rx="10" fill="#9c9c9c" stroke="#1010ee" stroke-width="12"/>';
     s += '<line x1="150" y1="34" x2="150" y2="266" stroke="#e0342a" stroke-width="3"/>';
     s += '<line x1="34" y1="150" x2="266" y2="150" stroke="#e0342a" stroke-width="3"/>';
-    s += '<rect x="78" y="78" width="144" height="144" fill="#fff" stroke="#111" stroke-width="1.5"/>';
-    s += '<line x1="150" y1="78" x2="150" y2="222" stroke="#111" stroke-width="1.5"/><line x1="78" y1="150" x2="222" y2="150" stroke="#111" stroke-width="1.5"/>';
+    s += '<rect x="46" y="46" width="208" height="208" fill="#fff" stroke="#111" stroke-width="1.5"/>';
+    s += '<line x1="150" y1="46" x2="150" y2="254" stroke="#111" stroke-width="1.5"/><line x1="46" y1="150" x2="254" y2="150" stroke="#111" stroke-width="1.5"/>';
     /* serve corner ball */
-    var bx = court.ballAt.charAt(1) === 'R' ? 262 : 38, by = court.ballAt.charAt(0) === 'T' ? 38 : 262;
-    s += '<circle cx="' + bx + '" cy="' + by + '" r="13" fill="' + court.ball + '" stroke="#333" stroke-width="1.5"/>';
+    var bx = court.ballAt.charAt(1) === 'R' ? 264 : 36, by = court.ballAt.charAt(0) === 'T' ? 36 : 264;
+    s += '<circle cx="' + bx + '" cy="' + by + '" r="9" fill="' + court.ball + '" stroke="#333" stroke-width="1.5"/>';
     s += '<path d="' + door + '" stroke="#8a2be2" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
     /* quadrant labels: number + name, turned with the square */
-    var cx = [114, 186, 114, 186], cy = [114, 114, 186, 186];
-    var ql = [78, 150, 78, 150], qt = [78, 78, 150, 150];
+    var cx = [98, 202, 98, 202], cy = [98, 98, 202, 202];
+    var ql = [46, 150, 46, 150], qt = [46, 46, 150, 150];
     var col = first ? first.color : '#2f7d5b';
     for (var qi = 0; qi < 4; qi++) {
       var p = numsT[qi];
       var t = 'rotate(' + rot + ' ' + cx[qi] + ' ' + cy[qi] + ')';
       var nm = names[qi] || '';
+      /* the number turns with the square; the name stays upright so it is easy to read */
       s += '<g transform="' + t + '">';
-      s += '<text x="' + (ql[qi] + 5) + '" y="' + (qt[qi] + 15) + '" text-anchor="start" font-size="14" font-weight="800" fill="#111">' + p + '</text>';
-      if (nm) {
-        s += '<circle cx="' + cx[qi] + '" cy="' + (cy[qi] - 6) + '" r="15" fill="' + esc(col) + '" stroke="#111" stroke-width="1.5"/>';
-        s += '<text x="' + cx[qi] + '" y="' + (cy[qi] + 22) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#111">' + esc(shortName(nm)) + '</text>';
-      }
+      s += '<text x="' + (ql[qi] + 11) + '" y="' + (qt[qi] + 23) + '" text-anchor="start" font-size="17" font-weight="800" fill="#111">' + p + '</text>';
       s += '</g>';
+      if (nm) s += nameSVG(shortName(nm), cx[qi], cy[qi] + 8, col);
     }
     /* clockwise rotation arrow in the middle of the square */
-    s += '<path d="M150 136 A14 14 0 1 1 136 150" fill="none" stroke="#1010ee" stroke-width="3" stroke-linecap="round"/>';
-    s += '<path d="M131 146 L136 150 L138 143" fill="none" stroke="#1010ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+    s += '<path d="M150 142 A8 8 0 1 1 142 150" fill="none" stroke="#1010ee" stroke-width="2.5" stroke-linecap="round"/>';
+    s += '<path d="M138 147 L142 150 L144 145" fill="none" stroke="#1010ee" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
     s += '</svg>';
     return s;
   }

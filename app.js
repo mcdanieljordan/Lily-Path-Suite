@@ -428,7 +428,7 @@ let fiveMin = () => {};
 const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 (function periodClock() {
   const el = document.createElement('div'); el.id = 'pclock';
-  el.innerHTML = '<div class="pc-top"><span class="pc-lbl"></span><button class="pc-bell" title="5-minute warning sound">🔕</button><button class="pc-snd" title="5-minute warning: sound settings">♪</button><span class="pc-sz"><button class="pc-btn" data-sz="s" title="Small clock">S</button><button class="pc-btn" data-sz="m" title="Medium clock">M</button><button class="pc-btn" data-sz="l" title="Large clock">L</button></span><button class="pc-x" title="Hide">–</button></div><div class="pc-time"></div><div class="pc-next"></div><div class="pc-app" hidden><span class="pc-app-l"></span><span class="pc-app-t"></span></div>';
+  el.innerHTML = '<div class="pc-top"><span class="pc-lbl"></span><button class="pc-gear" title="Clock settings">⚙</button><button class="pc-x" title="Hide">–</button></div><div class="pc-time"></div><div class="pc-next"></div><div class="pc-app" hidden><span class="pc-app-l"></span><span class="pc-app-t"></span></div>';
   document.body.appendChild(el);
   let pos = null; try { pos = JSON.parse(localStorage.getItem('lily-pclock-pos') || 'null'); } catch (e) {}
   // Keep the whole clock on screen, whatever its size or the window size.
@@ -449,12 +449,11 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
   let size = 'm'; try { size = localStorage.getItem('lily-pclock-size') || 'm'; } catch (e) {}
   if (!SIZES[size]) size = 'm';
   try { localStorage.removeItem('lily-pclock-zoom'); } catch (e) {}
+  let cmenu = null;
   const applyZoom = () => {
     el.style.zoom = ''; el.style.transformOrigin = 'top left'; el.style.transform = SIZES[size] === 1 ? '' : 'scale(' + SIZES[size] + ')';
-    el.querySelectorAll('.pc-btn').forEach(b => b.classList.toggle('on', b.dataset.sz === size));
   };
   applyZoom(); requestAnimationFrame(place);
-  el.querySelectorAll('.pc-btn').forEach(b => b.onclick = e => { e.stopPropagation(); size = b.dataset.sz; applyZoom(); place(); try { localStorage.setItem('lily-pclock-size', size); } catch (e2) {} });
   // An app's own timer (Leader Locator) shows underneath while it is running or paused mid-way.
   let appT = null;
   appTimer = d => { if (d && typeof d.remaining === 'number') { appT = Object.assign({ at: Date.now() }, d); drawApp(); } };
@@ -489,16 +488,18 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
     }
     followClock(false);
   };
-  /* ---- 5 minutes left: the whole screen blinks gently, and a sound plays only if unmuted for THIS class ----
-     Sound starts muted every class and after every reload, so it is heard only when Coach turns it on. */
-  const bell = el.querySelector('.pc-bell'), sndBtn = el.querySelector('.pc-snd');
-  let alertOn = false, alertPid = null, firedKey = null;
-  const drawBell = () => {
-    bell.textContent = alertOn ? '🔔' : '🔕'; bell.classList.toggle('on', alertOn);
-    bell.title = alertOn ? '5-minute sound is ON for this class. Click to mute.' : '5-minute sound is muted. Click to turn it on for this class.';
-  };
+  /* ---- 5 minutes left: the whole screen blinks gently, and the sound plays. Sound is ON by default; the ⚙ menu turns it off. ---- */
+  const gear = el.querySelector('.pc-gear');
+  const SOUND_KEY = 'lily-pclock-bell';
+  let alertOn = true, firedKey = null;
+  try { alertOn = localStorage.getItem(SOUND_KEY) !== '0'; } catch (e) {}
+  const setBell = on => { alertOn = on; try { localStorage.setItem(SOUND_KEY, on ? '1' : '0'); } catch (e) {} drawBell(); };
+  function drawBell() {
+    gear.classList.toggle('on', alertOn);
+    gear.title = 'Clock settings (5-minute sound is ' + (alertOn ? 'on' : 'off') + ')';
+    drawMenu();
+  }
   drawBell();
-  bell.onclick = e => { e.stopPropagation(); alertOn = !alertOn; drawBell(); toast(alertOn ? '5-minute sound ON for this class' : '5-minute sound muted'); };
   let actx = null;
   const beep = () => {
     try {
@@ -527,43 +528,60 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
   };
   window.lilyFiveTest = () => { blink(); playSound(); };
   fiveMin = (pid, left) => {
-    if (pid !== alertPid) { alertPid = pid; if (alertOn) { alertOn = false; drawBell(); } }
     const key = new Date().toDateString() + '|' + pid;
     // Fire once per class, right as it crosses 5:00 (not if Lily Path was opened with less than 4:45 left).
     if (left <= 300 && left > 285 && firedKey !== key) { firedKey = key; blink(); if (alertOn) playSound(); }
   };
-  // Sound settings: upload your own sound (saved with your layout, so it syncs when signed in), test, or go back to the beep.
-  sndBtn.onclick = e => {
-    e.stopPropagation();
-    let m = document.getElementById('five-menu');
-    if (m) { m.remove(); return; }
-    m = document.createElement('div'); m.id = 'five-menu';
-    const a = S.alertSound;
-    m.innerHTML = '<b>5-minute warning</b><div class="fm-s">Sound: ' + esc(a && a.name ? a.name : 'Beep (built in)') + '</div>' +
-      '<button data-f="up">Upload a sound…</button><button data-f="test">Test now (blink + sound)</button>' + (a ? '<button data-f="rm">Use the built-in Halo sound again</button>' : '') +
-      '<div class="fm-s">Sound starts muted every class. Click 🔕 to turn it on.</div>';
-    document.body.appendChild(m);
-    const r = el.getBoundingClientRect();
-    m.style.top = Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 6) + 'px';
-    m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px';
-    m.onclick = ev => {
-      const f = ev.target.dataset.f; if (!f) return; ev.stopPropagation();
-      if (f === 'test') { window.lilyFiveTest(); m.remove(); }
-      if (f === 'rm') { delete S.alertSound; save(); toast('Back to the built-in Halo sound'); m.remove(); }
-      if (f === 'up') {
-        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*';
-        inp.onchange = () => {
-          const file = inp.files[0]; if (!file) return;
-          if (file.size > 1024 * 1024) { toast('That sound is too big. Please use a clip under 1 MB (a few seconds).'); return; }
-          const rd = new FileReader();
-          rd.onload = () => { S.alertSound = { name: file.name, data: rd.result }; save(); toast('5-minute sound saved: ' + file.name); playSound(); };
-          rd.readAsDataURL(file);
-        };
-        inp.click(); m.remove();
-      }
+  // ⚙ clock settings: one small menu for sound, test, upload, size and compact view.
+  function pickSound() {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*';
+    inp.onchange = () => {
+      const file = inp.files[0]; if (!file) return;
+      if (file.size > 1024 * 1024) { toast('That sound is too big. Please use a clip under 1 MB (a few seconds).'); return; }
+      const rd = new FileReader();
+      rd.onload = () => { S.alertSound = { name: file.name, data: rd.result }; save(); toast('5-minute sound saved: ' + file.name); playSound(); };
+      rd.readAsDataURL(file);
     };
-    setTimeout(() => document.addEventListener('pointerdown', function off(ev) { if (!m.contains(ev.target)) { m.remove(); } document.removeEventListener('pointerdown', off); }), 0);
-  };
+    inp.click();
+  }
+  function drawMenu() {
+    if (!cmenu) return;
+    const tg = cmenu.querySelector('[data-cm=bell]');
+    tg.textContent = alertOn ? 'On' : 'Off'; tg.classList.toggle('on', alertOn);
+    cmenu.querySelectorAll('[data-cm=s],[data-cm=m],[data-cm=l]').forEach(x => x.classList.toggle('on', x.dataset.cm === size));
+    cmenu.querySelector('[data-cm=mini]').classList.toggle('on', mini);
+    cmenu.querySelector('[data-cm=rm]').hidden = !S.alertSound;
+    cmenu.querySelector('[data-cm=sname]').textContent = '5-minute sound: ' + (S.alertSound && S.alertSound.name ? S.alertSound.name : 'Halo (built in)');
+  }
+  function outside(ev) { if (cmenu && !cmenu.contains(ev.target) && ev.target !== gear) closeMenu(); }
+  function closeMenu() { if (cmenu) cmenu.remove(); cmenu = null; document.removeEventListener('pointerdown', outside); }
+  function openMenu() {
+    if (cmenu) { closeMenu(); return; }
+    cmenu = document.createElement('div'); cmenu.id = 'clock-menu';
+    cmenu.innerHTML = '<div class="cm-row"><span data-cm="sname"></span><button data-cm="bell" class="cm-tog"></button></div>' +
+      '<div class="cm-acts"><button data-cm="test">Test</button><button data-cm="up">Upload…</button><button data-cm="rm">Use Halo</button></div>' +
+      '<div class="cm-h">Clock size</div>' +
+      '<div class="cm-seg"><button data-cm="s">S</button><button data-cm="m">M</button><button data-cm="l">L</button></div>' +
+      '<button class="cm-line" data-cm="mini">Compact view</button>';
+    document.body.appendChild(cmenu);
+    drawMenu();
+    const r = gear.getBoundingClientRect();
+    cmenu.style.top = Math.min(innerHeight - cmenu.offsetHeight - 8, r.bottom + 6) + 'px';
+    cmenu.style.left = Math.max(8, Math.min(innerWidth - cmenu.offsetWidth - 8, r.right - cmenu.offsetWidth)) + 'px';
+    cmenu.onclick = ev => {
+      const btn = ev.target.closest('[data-cm]'); if (!btn) return; ev.stopPropagation();
+      const k = btn.dataset.cm;
+      if (k === 'bell') setBell(!alertOn);
+      else if (k === 'test') window.lilyFiveTest();
+      else if (k === 'up') { closeMenu(); pickSound(); return; }
+      else if (k === 'rm') { delete S.alertSound; save(); toast('Back to the built-in Halo sound'); }
+      else if (k === 's' || k === 'm' || k === 'l') { size = k; applyZoom(); place(); try { localStorage.setItem('lily-pclock-size', size); } catch (e) {} }
+      else if (k === 'mini') { mini = !mini; applyMini(); place(); try { localStorage.setItem('lily-pclock-mini', mini ? '1' : '0'); } catch (e) {} }
+      drawMenu();
+    };
+    setTimeout(() => document.addEventListener('pointerdown', outside), 0);
+  }
+  gear.onclick = e => { e.stopPropagation(); openMenu(); };
   setInterval(tick, 1000); tick();
 })();
 addEventListener('DOMContentLoaded', () => followClock(true));

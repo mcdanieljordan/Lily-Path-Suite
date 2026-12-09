@@ -34,7 +34,7 @@ textarea{width:100%;min-height:80px}
 .muted{color:var(--muted);font-size:13px}
 .chip{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px;margin:2px 3px 2px 0;background:var(--panel2)}
 .chip.warn{border-color:var(--warn);color:var(--warn)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:12px}
 .split{display:grid;grid-template-columns:minmax(320px,1.25fr) minmax(300px,1fr);gap:12px;align-items:start}
 @media (max-width:900px){.split{grid-template-columns:1fr}}
 .sticky{position:sticky;top:64px}
@@ -357,12 +357,21 @@ function geo(court){
   return {
     q, c,
     land: (p, jitter = 0) => { const k = c(p); return {x: k.x + (150 - k.x) * .22 + jitter, y: k.y + (150 - k.y) * .22 - jitter}; },
-    player: p => { const k = c(p); return {x: k.x + (k.x - 150) * .3, y: k.y + (k.y - 150) * .3}; },
+    player: p => { const k = c(p); return {x: k.x, y: k.y + (k.y - 150) * .12}; },
     innerLine: (p, r) => { const a = c(p), b = c(r); return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}; },
     outerLine: p => { const k = c(p); return {x: k.x < 150 ? 30 : 270, y: k.y}; },
     outside: p => { const k = c(p); return {x: k.x < 150 ? 10 : 290, y: k.y + (k.y < 150 ? -20 : 20)}; },
     air: (a, b, t = .5, h = 46) => ({x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, h})
   };
+}
+
+/* Name tag size: text shrinks only for long names so it always fits. */
+function tagSize(n, max, maxW){ const t = shortName(n), fs = Math.min(max, (maxW - 14) / (Math.max(3, t.length) * .6)); return {t, fs, w: Math.min(maxW, t.length * fs * .6 + 16), h: fs + 12}; }
+function nameTag(n, x, y, color, txt, max, maxW){
+  const z = tagSize(n, max, maxW);
+  return `<g class="pmove" data-name="${esc(mname(n))}" data-x="${x}" data-y="${y}" pointer-events="none">
+    <rect x="${x - z.w / 2}" y="${y - z.h / 2}" width="${z.w}" height="${z.h}" rx="${z.h / 2}" fill="${color}" stroke="#111" stroke-width="1.5"/>
+    <text x="${x}" y="${y + z.fs * .36}" text-anchor="middle" font-size="${z.fs.toFixed(1)}" font-weight="800" fill="${txt}">${esc(z.t)}</text></g>`;
 }
 
 /* Draws one court. who = array of names by position [p1,p2,p3,p4], bench = waiting names. */
@@ -379,25 +388,23 @@ function courtSVG(pfx, court, who, bench, color, tappable){
   s += `<rect x="30" y="30" width="240" height="240" fill="none" stroke="#1010ee" stroke-width="5"/>`;
   s += `<line x1="150" y1="30" x2="150" y2="270" stroke="#e0342a" stroke-width="4"/><line x1="30" y1="150" x2="270" y2="150" stroke="#e0342a" stroke-width="4"/>`;
   s += `<g id="${pfx}-trail" pointer-events="none"></g>`;
-  // players
+  // players: a big name tag (first name + last initial) in the team color
   const txt = lightColor(color) ? '#1c2220' : '#fff';
   [1,2,3,4].forEach(p => {
     const n = who && who[p-1]; if (!n) return;
     const k = g.player(p);
-    s += `<g class="pmove" data-name="${esc(mname(n))}" pointer-events="none"><circle cx="${k.x}" cy="${k.y}" r="16" fill="${color}" stroke="#111" stroke-width="1.5"/>
-      <text x="${k.x}" y="${k.y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="${txt}">${esc(initials(n))}</text>
-      <text x="${k.x}" y="${k.y + 28}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1c2220">${esc(shortName(n))}</text></g>`;
+    s += nameTag(n, k.x, k.y, color, txt, 22, 112);
   });
   // bench
-  s += `<text x="20" y="314" font-size="11" font-weight="700" fill="#8a919a">WAITING</text>`;
-  (bench || []).slice(0, 6).forEach((n, i) => {
-    const x = 92 + i * 36;
-    s += `<g class="pmove" data-name="${esc(mname(n))}" pointer-events="none"><circle cx="${x}" cy="310" r="14" fill="${color}" stroke="#111" stroke-width="1.2" opacity=".85"/>
-      <text x="${x}" y="314" text-anchor="middle" font-size="10" font-weight="800" fill="${txt}">${esc(initials(n))}</text>
-      <text x="${x}" y="336" text-anchor="middle" font-size="8.5" fill="#8a919a">${esc(shortName(n))}</text></g>`;
+  s += `<text x="20" y="316" font-size="12" font-weight="800" fill="#8a919a">WAITING</text>`;
+  let bx = 84;
+  (bench || []).slice(0, 4).forEach(n => {
+    const w = tagSize(n, 15, 70).w;
+    s += nameTag(n, bx + w / 2, 312, color, txt, 15, 70);
+    bx += w + 8;
   });
   s += `<g id="${pfx}-fx" pointer-events="none"></g>`;
-  const b = g.player(SERVER);
+  const b = g.land(SERVER);
   s += `<ellipse id="${pfx}-sh" cx="${b.x + 20}" cy="${b.y + 14}" rx="8" ry="3" fill="#000" opacity=".25" pointer-events="none"/>`;
   s += `<circle id="${pfx}-ball" cx="${b.x + 20}" cy="${b.y + 6}" r="8" fill="${court.ball}" stroke="#222" stroke-width="1.5" pointer-events="none"/>`;
   return s + '</svg>';
@@ -689,7 +696,7 @@ async function fault(c, fid){
   // Rotation with a simple slide animation (FLIP): remember where each circle was, re-draw, slide from old to new.
   const svg = document.getElementById(pfx + '-svg'), before = {};
   await sleep(500);
-  svg && svg.querySelectorAll('g.pmove').forEach(el => { const cc = el.querySelector('circle'); before[el.dataset.name] = {x:+cc.getAttribute('cx'), y:+cc.getAttribute('cy')}; });
+  svg && svg.querySelectorAll('g.pmove').forEach(el => { before[el.dataset.name] = {x:+el.dataset.x, y:+el.dataset.y}; });
   t.order = rotateOrder(t.order, p, S.cfg.rotate);
   Object.assign(r, {phase:'ready', at:SERVER, prev:null, dir:1, who:null});
   save(); renderCourtPanel(c, before); renderBoard();
@@ -735,8 +742,8 @@ function renderCourtPanel(c, before){
   if (before){ // slide players from their old spots
     const svg = document.getElementById(pfx + '-svg');
     svg && svg.querySelectorAll('g.pmove').forEach(el => {
-      const b = before[el.dataset.name], cc = el.querySelector('circle'); if (!b) return;
-      const dx = b.x - +cc.getAttribute('cx'), dy = b.y - +cc.getAttribute('cy');
+      const b = before[el.dataset.name]; if (!b) return;
+      const dx = b.x - +el.dataset.x, dy = b.y - +el.dataset.y;
       el.style.transition = 'none'; el.style.transform = `translate(${dx}px,${dy}px)`;
       requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; el.style.transform = 'translate(0,0)'; }));
     });
@@ -779,11 +786,11 @@ async function rotationDemo(pfx, how){
   let order = [...names];
   const draw = before => {
     box.innerHTML = courtSVG(pfx, COURTS[0], order.slice(0, 4), order.slice(4), '#3a7bd5', false);
-    if (before) box.querySelectorAll('g.pmove').forEach(el => { const b = before[el.dataset.name], cc = el.querySelector('circle'); if (!b) return;
-      el.style.transition = 'none'; el.style.transform = `translate(${b.x - cc.getAttribute('cx')}px,${b.y - cc.getAttribute('cy')}px)`;
+    if (before) box.querySelectorAll('g.pmove').forEach(el => { const b = before[el.dataset.name]; if (!b) return;
+      el.style.transition = 'none'; el.style.transform = `translate(${b.x - el.dataset.x}px,${b.y - el.dataset.y}px)`;
       requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; el.style.transform = 'translate(0,0)'; })); });
   };
-  const snap = () => { const m = {}; box.querySelectorAll('g.pmove').forEach(el => { const cc = el.querySelector('circle'); m[el.dataset.name] = {x:+cc.getAttribute('cx'), y:+cc.getAttribute('cy')}; }); return m; };
+  const snap = () => { const m = {}; box.querySelectorAll('g.pmove').forEach(el => { m[el.dataset.name] = {x:+el.dataset.x, y:+el.dataset.y}; }); return m; };
   draw();
   const cap = ANIM.caps[pfx];
   const faulter = how === 'all' ? 2 : 2;

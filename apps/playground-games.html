@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playground Games</title>
+<style>
+:root{--ink:#1d2430;--bg:#f5f6f8;--card:#fff;--line:#c9ced8;--accent:#2f6fdb;--red:#d63c3c;--green:#2e9e5b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--ink);color:#fff}
+header h1{font-size:20px;margin:0}
+main{display:grid;grid-template-columns:minmax(300px,1fr) minmax(340px,1.2fr);gap:12px;padding:12px}
+@media (max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 8px}
+h3.cat{font-size:14px;margin:10px 0 4px;color:#555;text-transform:uppercase;letter-spacing:.04em}
+button{font:inherit;padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;min-height:36px}
+button.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.red{background:var(--red);color:#fff;border-color:var(--red)}
+button.grn{background:var(--green);color:#fff;border-color:var(--green)}
+select,input,textarea{font:inherit;padding:6px;border:1px solid var(--line);border-radius:6px;max-width:100%}
+textarea{width:100%;min-height:70px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.grow{flex:1}
+.team{display:flex;align-items:center;gap:8px;padding:8px;border-left:10px solid #888;background:#fafbfc;border-radius:8px;margin:6px 0}
+.team .nm{flex:1;font-weight:600}
+.mem{font-size:13px;color:#555;font-weight:400}
+.pts{font-size:20px;font-weight:700;min-width:44px;text-align:center}
+.chk{display:block;margin:4px 0}
+.muted{color:#666;font-size:14px}
+.sq{border-top:1px solid var(--line);padding:6px 0}
+#log{max-height:200px;overflow:auto;font-size:14px}
+#status{min-height:22px;color:#1d4f9c;font-weight:600}
+svg text{font-family:system-ui,Arial,sans-serif}
+</style>
+</head>
+<body>
+<header>
+  <h1>Playground Games</h1>
+  <div class="row">
+    <label>Game <select id="game"></select></label>
+    <button data-act="reset-all">Reset everything</button>
+  </div>
+</header>
+
+<main>
+  <div>
+    <section class="card">
+      <h2>Teams</h2>
+      <div class="row">
+        <button class="pri" data-act="load-handoff">Load groups from Leader Locator</button>
+      </div>
+      <details>
+        <summary class="muted">Or paste teams (one per line, like “Red: Ava Lee, Ben Cruz”)</summary>
+        <textarea id="paste" placeholder="Red: Ava Lee, Ben Cruz&#10;Blue: Cam Diaz, Dee Park"></textarea>
+        <div class="row"><button data-act="paste-teams">Use pasted teams</button></div>
+      </details>
+      <div id="teams"></div>
+      <div class="row"><button data-act="reset-points">Reset points</button></div>
+    </section>
+
+    <section class="card">
+      <h2>Rules in play</h2>
+      <div class="row">
+        <label>Faults before a team rotates
+          <select id="faultsOut"><option value="1">1 fault</option><option value="2">2 faults</option></select>
+        </label>
+      </div>
+      <div id="rules"></div>
+      <h3 class="cat">Summary</h3>
+      <div id="summary"></div>
+      <h3 class="cat">Save this setup as a game</h3>
+      <div class="row">
+        <input id="newName" placeholder="Name, like Our Smash Rules">
+        <button data-act="save-game">Save game</button>
+      </div>
+    </section>
+  </div>
+
+  <div>
+    <section class="card">
+      <h2>Court</h2>
+      <div id="court"></div>
+      <div class="row">
+        <label>Ball goes to
+          <select id="target">
+            <option value="0">Square 1</option>
+            <option value="1">Square 2</option>
+            <option value="2">Square 3</option>
+            <option value="3">Square 4</option>
+          </select>
+        </label>
+        <button class="pri" data-act="serve">Serve from Square 4</button>
+        <button data-act="send">Send ball to target</button>
+        <button data-act="clear-track">Clear track</button>
+      </div>
+      <div class="row">
+        <label>Fault type
+          <select id="ftype">
+            <option>Out of bounds or line</option>
+            <option>Wrong number of bounces</option>
+            <option>Carry or hold</option>
+            <option>Wrong square</option>
+            <option>Closed fist or hit too hard</option>
+            <option>Other</option>
+          </select>
+        </label>
+      </div>
+      <div id="squares"></div>
+    </section>
+
+    <section class="card">
+      <h2>Activity</h2>
+      <div id="status"></div>
+      <div id="log"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+/* ---------- Setup data ---------- */
+const KEY = 'pg-games-v1';
+const HANDOFF = 'lily-groups-handoff', CUR = 'lily-current-class';
+const TEAM_COLORS = ['#e8483f','#f29a2e','#f2d43a','#8bd14f','#2fb06a','#2bc2c9','#3a7bd5','#8a5cd6','#e163b8','#9aa3ad'];
+const SIZE = 180;
+const SQ = [{x:20,y:20},{x:210,y:20},{x:20,y:210},{x:210,y:210}]; // Square 1 top-left … Square 4 bottom-right
+const SERVER = 3;                       // Square 4 serves first
+const DIAG = {0:3,1:2,2:1,3:0};         // diagonal partner of each square
+
+const PRESETS = {
+  classic:  {name:'Classic', faultsOut:1, rules:['diag','one-bounce','hands','outer-in','rank','points']},
+  ourclass: {name:'Our PE Class (two faults)', faultsOut:2, rules:['diag','one-bounce','hands','outer-in','rank','points','ref','redo']},
+  beginner: {name:'Beginner (Blank Slate)', faultsOut:2, rules:['any','one-bounce','hands','inside-in','rank','redo']},
+  sevenup:  {name:'Mini: 7-Up', faultsOut:1, rules:['any','one-bounce','hands','outer-in','rank','7up']}
+};
+
+const RULES = [
+  {id:'diag',cat:'Serve',title:'Diagonal serve',text:'Server bounces in Square 4 and sends the ball to Square 1.'},
+  {id:'any',cat:'Serve',title:'Any-square serve',text:'Server may send the ball to any other square.'},
+  {id:'one-bounce',cat:'Bounce',title:'One bounce',text:'Return after exactly one bounce in the target square.'},
+  {id:'two-bounce',cat:'Bounce',title:'Two bounces',text:'Let the ball bounce twice before returning.'},
+  {id:'no-bounce',cat:'Bounce',title:'No bounce (volley)',text:'Keep the ball in the air. A ground bounce is a fault.'},
+  {id:'hands',cat:'Contact',title:'Open hands only',text:'Hit with an open hand. No catching, holding or carrying.'},
+  {id:'catch',cat:'Contact',title:'Catch and bounce',text:'A short, safe catch is allowed before the bounce back.'},
+  {id:'feet',cat:'Contact',title:'Feet only (adaptation)',text:'Use controlled foot contact instead of hands.'},
+  {id:'outer-in',cat:'Lines',title:'Outside in, inside out',text:'Outer lines count as in. Dividing lines count as out.'},
+  {id:'all-out',cat:'Lines',title:'All lines out',text:'Any ball that lands on a marked line is out.'},
+  {id:'inside-in',cat:'Lines',title:'Inside in, outside out',text:'Dividing lines count as in. Outer lines are out.'},
+  {id:'rank',cat:'Rotation',title:'Team rotates after a fault',text:'The team that faults goes to the back of its square’s line. The next team steps on.'},
+  {id:'points',cat:'Scoring',title:'Points for rally wins',text:'The team in the square that wins a rally gets a point.'},
+  {id:'reverse',cat:'Direction',title:'Reverse call',text:'Call “Reverse” to change the passing direction.'},
+  {id:'7up',cat:'Mini-games',title:'7-Up',text:'Count each hit and skip 7 and numbers ending in 7.'},
+  {id:'sentences',cat:'Mini-games',title:'Sentences',text:'Each return adds one word to a shared sentence.'},
+  {id:'ref',cat:'Judging',title:'Waiting-line referee',text:'The next team in line calls lines and faults.'},
+  {id:'redo',cat:'Judging',title:'Do-over',text:'Replay any unclear call with no penalty.'},
+  {id:'showdown',cat:'Judging',title:'Showdown',text:'Settle a tie with a two-square duel.'},
+  {id:'poach',cat:'Advanced',title:'No poaching',text:'Only the target square can return the ball.'},
+  {id:'bottle',cat:'House rules',title:'Bottle caps',text:'A called square is inactive until the next serve.'}
+];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const center = i => ({x: SQ[i].x + SIZE/2, y: SQ[i].y + SIZE/2});
+const mname = m => typeof m === 'string' ? m : (m && m.name) || '';
+const initials = m => {
+  const w = mname(m).trim().split(/\s+/).filter(Boolean);
+  return ((w[0] || '')[0] || '') + (w.length > 1 ? w[w.length-1][0] : '');
+};
+
+/* ---------- State ---------- */
+let S = load();
+let TRACK = [];          // ball paths drawn on the court (memory only)
+let ballAt = SERVER;     // square the ball is in right now
+let busy = false;
+
+function fresh(){
+  return {teams:[], squares:[[],[],[],[]], cfg:{game:'classic', faultsOut:1, rules:[...PRESETS.classic.rules]}, saved:{}, log:[]};
+}
+function load(){
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.squares) return v; } catch (e) {}
+  return fresh();
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+function teamById(id){ return S.teams.find(t => t.id === id); }
+function log(msg){ S.log.push(msg); if (S.log.length > 200) S.log.shift(); }
+function status(msg){ $('#status').textContent = msg; }
+
+/* ---------- Animations ----------
+   Placeholder animations. Replace these functions later with nicer ones; keep the names and the
+   Promise return so the rest of the app keeps working. */
+const ANIM = {
+  ball(from, to, opts = {}){
+    return new Promise(res => {
+      const a = center(from), b = center(to), ms = opts.ms || 900, arc = opts.arc || 60;
+      const ball = document.getElementById('ball');
+      const pts = [];
+      const t0 = performance.now();
+      function step(now){
+        const t = Math.min(1, (now - t0) / ms);
+        const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t - arc * Math.sin(Math.PI * t);
+        if (ball) { ball.setAttribute('cx', x); ball.setAttribute('cy', y); }
+        pts.push([x, y]);
+        if (t < 1) requestAnimationFrame(step);
+        else {
+          TRACK.push({pts, kind: opts.kind || 'rally', land: [b.x, b.y]});
+          ballAt = to;
+          res();
+        }
+      }
+      requestAnimationFrame(step);
+    });
+  },
+  flash(sq, color, ms = 700){
+    return new Promise(res => {
+      const r = document.getElementById('sq' + sq);
+      if (!r) return res();
+      const old = r.getAttribute('fill');
+      r.setAttribute('fill', color); r.setAttribute('fill-opacity', '0.45');
+      setTimeout(() => { r.setAttribute('fill', old); r.removeAttribute('fill-opacity'); res(); }, ms);
+    });
+  },
+  fault(sq, kind){ return ANIM.flash(sq, kind === 'out' ? '#d63c3c' : '#f29a2e', 800); },
+  point(sq){ return ANIM.flash(sq, '#2e9e5b', 700); }
+};
+
+/* ---------- Teams ---------- */
+function setTeams(list, source){
+  S.teams = list.map((g, i) => ({
+    id: 't' + (i + 1), name: g.name || ('Team ' + (i + 1)), color: g.color || TEAM_COLORS[i % TEAM_COLORS.length],
+    members: g.members || [], points: 0, faults: 0
+  }));
+  // Deal teams round-robin to the four squares, like Court View. First team in each square is on court.
+  S.squares = [[],[],[],[]];
+  S.teams.forEach((t, i) => S.squares[i % 4].push(t.id));
+  ballAt = SERVER; TRACK = [];
+  log(`Loaded ${S.teams.length} teams from ${source}.`);
+  save(); render();
+}
+function loadHandoff(){
+  let ho = {};
+  try { ho = JSON.parse(localStorage.getItem(HANDOFF) || '{}') || {}; } catch (e) {}
+  const cls = localStorage.getItem(CUR);
+  const rec = (ho.classes && (ho.classes[cls] || ho.classes[ho.last])) || null;
+  const teams = (rec && rec.teams) || [];
+  if (!teams.length) { status('No groups found from Leader Locator yet. Paste them instead.'); return; }
+  setTeams(teams.map(t => ({name: t.name, color: t.color, members: t.members || []})), 'Leader Locator');
+}
+function pasteTeams(){
+  const lines = $('#paste').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!lines.length) { status('Paste at least one team first.'); return; }
+  setTeams(lines.map((l, i) => {
+    const hasName = l.includes(':');
+    const name = hasName ? l.split(':')[0].trim() : 'Team ' + (i + 1);
+    const rest = hasName ? l.split(':').slice(1).join(':') : l;
+    return {name, members: rest.split(',').map(s => s.trim()).filter(Boolean)};
+  }), 'pasted list');
+}
+
+/* ---------- Actions ---------- */
+async function serve(){
+  if (busy) return;
+  if (!S.squares[SERVER].length) { status('Square 4 has no team. Load teams first.'); return; }
+  busy = true;
+  let target = +$('#target').value;
+  if (S.cfg.rules.includes('diag')) target = DIAG[SERVER];
+  log(`Serve from Square 4 to Square ${target + 1}.`);
+  await ANIM.ball(SERVER, target, {kind: 'serve'});
+  busy = false; save(); render();
+}
+async function send(){
+  if (busy) return;
+  busy = true;
+  const target = +$('#target').value;
+  log(`Ball sent from Square ${ballAt + 1} to Square ${target + 1}.`);
+  await ANIM.ball(ballAt, target, {kind: 'rally'});
+  busy = false; save(); render();
+}
+function point(i){
+  const t = teamById(S.squares[i][0]);
+  if (!t) return;
+  t.points += 1;
+  log(`${t.name} scores a point in Square ${i + 1}.`);
+  ANIM.point(i);
+  save(); render();
+}
+async function fault(i){
+  if (busy) return;
+  const arr = S.squares[i];
+  const t = teamById(arr[0]);
+  if (!t) return;
+  const type = $('#ftype').value;
+  t.faults = (t.faults || 0) + 1;
+  if (t.faults < S.cfg.faultsOut) {
+    log(`${t.name} fault in Square ${i + 1} (${type}). Warning: one more and they rotate.`);
+    busy = true; await ANIM.fault(i, 'warn'); busy = false;
+    save(); render(); return;
+  }
+  t.faults = 0;
+  log(`${t.name} is out of Square ${i + 1} (${type}).`);
+  busy = true; await ANIM.fault(i, 'out'); busy = false;
+  if (arr.length > 1) arr.push(arr.shift()); // out team goes to the back; next team steps on
+  else log('No team is waiting, so they stay on.');
+  save(); render();
+}
+function adjust(id, d){
+  const t = teamById(id); if (!t) return;
+  t.points = Math.max(0, t.points + d);
+  save(); render();
+}
+function applyGame(key){
+  if (PRESETS[key]) S.cfg = {game: key, faultsOut: PRESETS[key].faultsOut, rules: [...PRESETS[key].rules]};
+  else if (key.startsWith('saved:') && S.saved[key.slice(6)]) {
+    const g = S.saved[key.slice(6)];
+    S.cfg = {game: key, faultsOut: g.faultsOut, rules: [...g.rules]};
+  } else S.cfg.game = 'custom';
+  log(`Game set to ${gameLabel(S.cfg.game)}.`);
+  save(); render();
+}
+function gameLabel(k){
+  if (PRESETS[k]) return PRESETS[k].name;
+  if (k.startsWith('saved:')) return k.slice(6);
+  return 'Custom';
+}
+function saveGame(){
+  const name = $('#newName').value.trim();
+  if (!name) { status('Type a name for the game first.'); return; }
+  S.saved[name] = {faultsOut: S.cfg.faultsOut, rules: [...S.cfg.rules]};
+  S.cfg.game = 'saved:' + name;
+  log(`Saved game “${name}”.`);
+  save(); render();
+}
+function toggleRule(id, on){
+  const set = new Set(S.cfg.rules);
+  on ? set.add(id) : set.delete(id);
+  S.cfg.rules = [...set];
+  S.cfg.game = 'custom';
+  save(); render();
+}
+
+/* ---------- Drawing ---------- */
+function courtSVG(){
+  let s = '<svg viewBox="0 0 400 400" width="100%" id="courtsvg" role="img" aria-label="Four square court">';
+  SQ.forEach((p, i) => {
+    const arr = S.squares[i];
+    const t = teamById(arr[0]);
+    const fill = i === SERVER ? '#fff3d6' : '#eef3fb';
+    s += `<rect id="sq${i}" x="${p.x}" y="${p.y}" width="${SIZE}" height="${SIZE}" fill="${fill}" stroke="#1d2430" stroke-width="3"/>`;
+    s += `<text x="${p.x + 8}" y="${p.y + 18}" font-size="13" font-weight="700">Square ${i + 1}${i === SERVER ? ' (server)' : i === 0 ? ' (entry)' : ''}</text>`;
+    if (t) {
+      const light = ['#f2d43a','#8bd14f','#9aa3ad'].includes(t.color);
+      s += `<rect x="${p.x + 8}" y="${p.y + 26}" width="${SIZE - 16}" height="20" rx="4" fill="${t.color}"/>`;
+      s += `<text x="${p.x + SIZE/2}" y="${p.y + 40}" text-anchor="middle" font-size="13" font-weight="700" fill="${light ? '#1d2430' : '#fff'}">${esc(t.name)}</text>`;
+      (t.members || []).slice(0, 8).forEach((m, k) => {
+        const cx = p.x + 26 + (k % 4) * 40, cy = p.y + 80 + Math.floor(k / 4) * 42;
+        s += `<circle cx="${cx}" cy="${cy}" r="16" fill="${t.color}"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${light ? '#1d2430' : '#fff'}">${esc(initials(m))}</text>`;
+      });
+      const waiting = arr.slice(1).map(id => teamById(id)?.name).filter(Boolean);
+      if (waiting.length) s += `<text x="${p.x + 8}" y="${p.y + SIZE - 10}" font-size="11" fill="#444">Waiting: ${esc(waiting.join(', '))}</text>`;
+    } else {
+      s += `<text x="${p.x + SIZE/2}" y="${p.y + SIZE/2}" text-anchor="middle" font-size="13" fill="#777">Empty</text>`;
+    }
+  });
+  s += '<g id="track">';
+  TRACK.forEach(tr => {
+    const dashed = tr.kind === 'fault' ? '4 4' : 'none';
+    s += `<polyline points="${tr.pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="#1d2430" stroke-width="2" stroke-dasharray="${dashed}" opacity=".7"/>`;
+    s += `<circle cx="${tr.land[0]}" cy="${tr.land[1]}" r="4" fill="#d63c3c"/>`;
+  });
+  s += '</g>';
+  const c = center(ballAt);
+  s += `<circle id="ball" cx="${c.x}" cy="${c.y}" r="9" fill="#ffd400" stroke="#1d2430" stroke-width="2"/></svg>`;
+  return s;
+}
+
+function renderTeams(){
+  $('#teams').innerHTML = S.teams.length
+    ? S.teams.map(t => `<div class="team" style="border-left-color:${t.color}">
+        <div class="nm">${esc(t.name)}<div class="mem">${esc((t.members || []).map(mname).join(', '))}</div></div>
+        <span class="pts">${t.points}</span>
+        <button data-act="pts" data-team="${esc(t.id)}" data-d="-1">−1</button>
+        <button data-act="pts" data-team="${esc(t.id)}" data-d="1" class="pri">+1</button>
+      </div>`).join('')
+    : '<p class="muted">No teams yet. Load groups from Leader Locator or paste them below.</p>';
+}
+function renderSquares(){
+  $('#squares').innerHTML = [0,1,2,3].map(i => {
+    const arr = S.squares[i];
+    const t = teamById(arr[0]);
+    const info = t
+      ? `<b>${esc(t.name)}</b> on court · faults ${t.faults || 0}/${S.cfg.faultsOut}` + (arr.length > 1 ? `<div class="muted">Waiting: ${esc(arr.slice(1).map(id => teamById(id)?.name).join(', '))}</div>` : '')
+      : '<span class="muted">Empty</span>';
+    return `<div class="row sq"><b>Sq ${i + 1}</b><span class="grow">${info}</span>
+      <button data-act="point" data-i="${i}" class="grn">Point</button>
+      <button data-act="fault" data-i="${i}" class="red">Fault</button></div>`;
+  }).join('');
+}
+function renderRules(){
+  const cats = [...new Set(RULES.map(r => r.cat))];
+  $('#rules').innerHTML = cats.map(c => `<h3 class="cat">${esc(c)}</h3>` + RULES.filter(r => r.cat === c).map(r =>
+    `<label class="chk"><input type="checkbox" data-rule="${r.id}" ${S.cfg.rules.includes(r.id) ? 'checked' : ''}> ${esc(r.title)}</label>`).join('')).join('');
+  const on = S.cfg.rules.map(id => RULES.find(r => r.id === id)).filter(Boolean);
+  $('#summary').innerHTML = `<p><b>Faults before rotating:</b> ${S.cfg.faultsOut}</p><ul>` +
+    (on.map(r => `<li><b>${esc(r.title)}:</b> ${esc(r.text)}</li>`).join('') || '<li>No rules selected.</li>') + '</ul>';
+  $('#faultsOut').value = String(S.cfg.faultsOut);
+}
+function renderGameSelect(){
+  const opts = [
+    ...Object.keys(PRESETS).map(k => [k, PRESETS[k].name]),
+    ...Object.keys(S.saved).map(n => ['saved:' + n, 'Saved: ' + n]),
+    ['custom', 'Custom (not saved)']
+  ];
+  $('#game').innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}" ${v === S.cfg.game ? 'selected' : ''}>${esc(l)}</option>`).join('');
+}
+function renderLog(){
+  $('#log').innerHTML = S.log.slice(-60).reverse().map(x => `<div>${esc(x)}</div>`).join('') || '<div class="muted">Nothing yet.</div>';
+}
+function render(){
+  $('#court').innerHTML = courtSVG();
+  renderTeams(); renderSquares(); renderRules(); renderGameSelect(); renderLog();
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'load-handoff') loadHandoff();
+  else if (act === 'paste-teams') pasteTeams();
+  else if (act === 'serve') serve();
+  else if (act === 'send') send();
+  else if (act === 'clear-track') { TRACK = []; save(); render(); }
+  else if (act === 'point') point(+b.dataset.i);
+  else if (act === 'fault') fault(+b.dataset.i);
+  else if (act === 'pts') adjust(b.dataset.team, +b.dataset.d);
+  else if (act === 'reset-points') { S.teams.forEach(t => { t.points = 0; t.faults = 0; }); log('Points reset.'); save(); render(); }
+  else if (act === 'save-game') saveGame();
+  else if (act === 'reset-all') { if (confirm('Clear all teams, points and saved games?')) { S = fresh(); TRACK = []; ballAt = SERVER; save(); render(); } }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'game') applyGame(e.target.value);
+  else if (e.target.id === 'faultsOut') { S.cfg.faultsOut = +e.target.value; S.cfg.game = 'custom'; log(`Faults before rotating set to ${S.cfg.faultsOut}.`); save(); render(); }
+  else if (e.target.dataset.rule) toggleRule(e.target.dataset.rule, e.target.checked);
+});
+
+render();
+</script>
+</body>
+</html>

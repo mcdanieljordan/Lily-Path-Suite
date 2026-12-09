@@ -3,210 +3,462 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Court View</title>
+<title>Four Square Arena</title>
 <style>
-:root{--ink:#1c2220;--muted:#5d645e;--bg:#f4f3ee;--panel:#fff;--line:#d9d6cb;--blue:#1010ee;--red:#e0342a;--gold:#f7d56b;--purple:#8a2be2}
-:root[data-lily-mode="dark"]{--ink:#f4fbf4;--muted:#b9c4bb;--bg:#101412;--panel:#1b221e;--line:#34403a}
-@media (prefers-color-scheme: dark){:root:not([data-lily-mode="light"]){--ink:#f4fbf4;--muted:#b9c4bb;--bg:#101412;--panel:#1b221e;--line:#34403a}}
+:root{--ink:#1c2a22;--grass:#5db95f;--card:#fff}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
-body{padding:14px 16px 40px}
-h1{font-size:22px;margin:4px 0 2px}
-.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
-button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 14px;background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12);cursor:pointer}
-button.primary{background:#2f7d5b;color:#fff}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
-.card h2{font-size:16px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:center}
-.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.25)}
-svg{width:100%;height:auto;display:block}
-.line{margin-top:8px;font-size:14px}
-.line b{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-top:6px}
-.empty{color:var(--muted)}
-textarea{width:100%;min-height:150px;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-.note{font-size:12px;color:var(--muted);margin-top:10px}
-dialog{border:0;border-radius:16px;padding:16px;max-width:520px;width:calc(100% - 32px);background:var(--panel);color:var(--ink)}
-dialog::backdrop{background:rgba(0,0,0,.45)}
+html,body{margin:0;background:var(--grass);color:var(--ink);font:16px/1.4 "Avenir Next Rounded","Trebuchet MS",-apple-system,system-ui,sans-serif}
+body{padding:12px 14px 30px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+h1{margin:0;font-size:30px;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.18);letter-spacing:.5px}
+#sub{color:#effbe9;font-weight:700;font-size:15px}
+#stage{position:relative;width:100%;max-width:1500px;margin:0 auto;border-radius:20px;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.14)}
+#arena{display:block;width:100%;height:auto;background:#5db95f}
+#banner{position:absolute;left:50%;top:3%;transform:translateX(-50%) scale(.6);opacity:0;pointer-events:none;padding:12px 28px;border-radius:999px;font-size:clamp(18px,3.2vw,40px);font-weight:900;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25);text-align:center;white-space:nowrap}
+#banner.good{background:#1fa64a}
+#banner.bad{background:#e03a3a}
+#banner.show{animation:pop .45s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes pop{to{opacity:1;transform:translateX(-50%) scale(1)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+#ball .bob{animation:bob 1.3s ease-in-out infinite}
+.flying #ball .bob{animation:none}
+#exit{display:none;position:absolute;right:12px;top:12px;z-index:3}
+.ctl{max-width:1500px;margin:14px auto 0;background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:0 5px 0 rgba(0,0,0,.14)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.lbl{font-weight:900;min-width:78px}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;padding:10px 16px;min-height:44px;cursor:pointer;background:#eef3ec;color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.18)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+button:disabled{opacity:.5;cursor:default}
+.b.good{background:#1fa64a;color:#fff}
+.b.bad{background:#e85d4a;color:#fff}
+.chip{min-width:44px;padding:10px 0;color:#fff}
+.chip.sel{outline:4px solid #1c2a22}
+#cards{max-width:1500px;margin:14px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.card{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 5px 0 rgba(0,0,0,.14)}
+.card h3{margin:0;padding:8px 12px;color:#fff;font-size:18px;font-weight:900}
+.card .in{padding:8px 12px 12px;font-size:15px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.muted{color:#5b6b60}
+body.show{padding:0}
+body.show .top,body.show .ctl,body.show #cards{display:none}
+body.show #exit{display:block}
+body.show #stage{max-width:none;border-radius:0}
+dialog{border:0;border-radius:16px;padding:16px;max-width:560px;width:92%}
+dialog textarea{width:100%;min-height:150px;font:15px/1.4 system-ui;padding:8px;border-radius:10px;border:2px solid #c8d6c8}
+dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 0 0}
 </style>
 </head>
 <body>
-<h1>Court View</h1>
-<div class="sub" id="sub">Groups from Leader Locator, placed on the four squares. The person in position 4 serves first.</div>
-<div class="bar">
-  <button class="primary" id="btnPaste">Paste groups</button>
-  <button id="btnReload">Reload from Leader Locator</button>
-  <button id="btnClear">Clear pasted groups</button>
+<div class="top"><h1>Four Square Arena</h1><div id="sub"></div></div>
+<div id="stage">
+  <svg id="arena" viewBox="0 0 1600 900" role="img" aria-label="Four square arena"></svg>
+  <div id="banner"></div>
+  <button id="exit" type="button">✕ Exit show mode</button>
 </div>
-<div class="grid" id="grid"></div>
-<div class="note">Each square keeps its own number layout from the diagram. Numbers turn with the square: Square 3 is turned a quarter turn and Square 4 is upside down. Rotation: groups turn <b>clockwise</b> (1 → 4 → 3 → 2 → 1) — tell Coach if that is the wrong way.</div>
+
+<div class="ctl">
+  <div class="row"><span class="lbl">Show me</span>
+    <button class="b good" data-demo="good">🎉 Good rally</button>
+    <button class="b bad" data-demo="double">Double bounce</button>
+    <button class="b bad" data-demo="out">Out of bounds</button>
+    <button class="b bad" data-demo="line">Hit the line</button>
+    <button class="b bad" data-demo="hold">Held the ball</button>
+    <button class="b bad" data-demo="own">Own square</button>
+  </div>
+  <div class="row"><span class="lbl">On court</span>
+    <button class="chip" data-court="0" style="background:#e84545">1</button>
+    <button class="chip" data-court="1" style="background:#2f80d4">2</button>
+    <button class="chip" data-court="2" style="background:#d9a900">3</button>
+    <button class="chip" data-court="3" style="background:#34b35a">4</button>
+    <button id="btnRot">↻ Rotate teams</button>
+    <button id="btnShow">📺 Show mode</button>
+  </div>
+  <div class="row"><span class="lbl">Groups</span>
+    <button id="btnReload">Reload from Leader Locator</button>
+    <button id="btnPaste">Paste groups</button>
+    <button id="btnClear">Clear pasted</button>
+  </div>
+</div>
+<div id="cards"></div>
 
 <dialog id="dlg">
   <form method="dialog">
-    <h3 style="margin:0 0 6px">Paste groups</h3>
-    <div class="note" style="margin:0 0 8px">One group per line. Put names in line order, separated by commas. The first name is position 1, the fourth is position 4 (first server). Example:<br>Red Team: Ava, Ben, Cruz, Dee</div>
-    <textarea id="paste" placeholder="Red Team: Ava, Ben, Cruz, Dee&#10;Blue Team: Eli, Fay, Gus"></textarea>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
-      <button value="cancel" formnovalidate>Cancel</button>
-      <button id="pasteOk" value="ok" class="primary">Use these groups</button>
-    </div>
+    <b>Paste groups</b>
+    <p class="muted">One group per line, like <code>Red: Ava Lee; Ben Cruz; Cy Dunn</code>. Put a ; between names. Names can also be "Last, First".</p>
+    <textarea id="paste" placeholder="Red: Ava Lee; Ben Cruz; Cy Dunn; Dee Park&#10;Blue: Eli Fox; Fay Hu; Gus Ng; Hal Ito"></textarea>
+    <menu><button value="cancel">Cancel</button><button value="ok" class="b good">Use these groups</button></menu>
   </form>
 </dialog>
 
 <script>
 (function () {
-  /* Court layout copied from the diagram. Index = quadrant: 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right.
-     nums = the position number printed in each quadrant; turn = how the numbers are turned; ball = serve corner; door = where players enter. */
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  /* Layout of the diagram: Court 1 top-left, 2 top-right, 3 bottom-left, 4 bottom-right.
+     nums = the position number printed in each quadrant (0 TL, 1 TR, 2 BL, 3 BR); turn = how the numbers are turned. */
   var COURTS = [
-    { name: 'Square 1', nums: [1, 4, 2, 3], turn: 0,   ball: '#e0342a', ballAt: 'TR', door: 'top' },
-    { name: 'Square 2', nums: [1, 4, 2, 3], turn: 0,   ball: '#f0a040', ballAt: 'TR', door: 'top' },
-    { name: 'Square 3', nums: [4, 3, 1, 2], turn: 90,  ball: '#f2ee44', ballAt: 'TL', door: 'bottom' },
-    { name: 'Square 4', nums: [3, 2, 4, 1], turn: 180, ball: '#3a9a2a', ballAt: 'BL', door: 'right' }
+    { nums: [1, 4, 2, 3], turn: 0 },
+    { nums: [1, 4, 2, 3], turn: 0 },
+    { nums: [4, 3, 1, 2], turn: 90 },
+    { nums: [3, 2, 4, 1], turn: 180 }
   ];
+  var BLOCKS = [{ x: 175, y: 65 }, { x: 825, y: 65 }, { x: 175, y: 485 }, { x: 825, y: 485 }], BW = 600, BH = 370;
+  var QPOS = [{ x: 150, y: 105 }, { x: 450, y: 105 }, { x: 150, y: 265 }, { x: 450, y: 265 }];
+  var FLOOR = ['#e84545', '#2f80d4', '#f7cf2d', '#34b35a'];
+  var NEXT = [1, 3, 0, 2];                       // clockwise: Court 1 → 2 → 4 → 3 → 1
+  var PALETTE = ['#e8483f', '#f29a2e', '#f2d43a', '#8bd14f', '#2fb06a', '#2bc2c9', '#3a7bd5', '#8a5cd6', '#e163b8', '#9aa3ad'];
+  var SKINS = ['#f6c9a0', '#e3a878', '#c98a5c', '#a96a42', '#f9d6b5', '#8d5a3a'];
+  var HAIR = ['#5b3a29', '#2d1b12', '#c58b3c', '#7a4a2a'];
   var KEY = 'lily-groups-handoff', CUR = 'lily-current-class', MANUAL = 'court-view-manual';
-  var grid = document.getElementById('grid'), sub = document.getElementById('sub');
+  var DEMO = [
+    { name: 'Red Rockets', members: ['Maya', 'Leo', 'Zoe', 'Sam', 'Ivy'] },
+    { name: 'Blue Blazers', members: ['Noah', 'Ava', 'Eli', 'Mia', 'Kai'] },
+    { name: 'Gold Stars', members: ['Ella', 'Jack', 'Lily', 'Omar', 'Rue'] },
+    { name: 'Green Giants', members: ['Finn', 'Nora', 'Theo', 'Uma', 'Vic'] }
+  ];
+
+  var $ = function (s) { return document.querySelector(s); };
+  var arena = $('#arena');
+  var queues = [[], [], [], []], allGroups = [], source = '', sel = 0, busy = false;
+  var ball, shadow, fx;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function readJSON(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function el(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in (attrs || {})) e.setAttribute(k, attrs[k]); return e; }
 
-  /* Groups: from Leader Locator's handoff for the current class, or from pasted text. Member order = line order. */
+  /* ---------- Names: first name only; add the last initial only when two kids share a first name ---------- */
+  function parseName(raw) {
+    var s = String(raw == null ? '' : raw).trim(), first = '', last = '';
+    if (s.indexOf(',') >= 0) { var i = s.indexOf(','); last = s.slice(0, i).trim(); first = s.slice(i + 1).trim(); }
+    else { var w = s.split(/\s+/); first = w[0] || ''; last = w.slice(1).join(' '); }
+    first = first.split(/\s+/)[0] || '';
+    return { first: first, last: last };
+  }
+  var dupes = {};
+  function buildDupes() {
+    var count = {};
+    allGroups.forEach(function (g) { g.members.forEach(function (m) { var k = parseName(m).first.toLowerCase(); if (k) count[k] = (count[k] || 0) + 1; }); });
+    dupes = count;
+  }
+  function disp(raw) {
+    var p = parseName(raw);
+    if (!p.first) return '';
+    if (dupes[p.first.toLowerCase()] > 1 && p.last) return p.first + ' ' + p.last.charAt(0).toUpperCase() + '.';
+    return p.first;
+  }
+
+  /* ---------- Colors ---------- */
+  function hex(c) {
+    c = String(c || '').trim();
+    if (/^#[0-9a-f]{3}$/i.test(c)) return '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+    return /^#[0-9a-f]{6}$/i.test(c) ? c : '#888888';
+  }
+  function shade(c, f) {
+    c = hex(c);
+    var n = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); });
+    n = n.map(function (v) { return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); });
+    return '#' + n.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
+  }
+
+  /* ---------- Groups ---------- */
   function loadGroups() {
     var manual = readJSON(MANUAL, null);
-    if (manual && manual.length) return { source: 'pasted', groups: manual };
-    var ho = readJSON(KEY, {}) || {}, cls = null;
+    if (manual && manual.length) return { source: 'Pasted groups', groups: manual };
+    var ho = readJSON(KEY, {}) || {}, cls = null, keys = [];
     try { cls = localStorage.getItem(CUR); } catch (e) {}
-    var rec = (ho.classes && (ho.classes[cls] || ho.classes[ho.last])) || null;
+    if (cls) { keys.push(cls); try { var o = JSON.parse(cls); if (o && o.name) keys.push(o.name); if (o && o.id) keys.push(o.id); } catch (e) {} }
+    var rec = null, label = '';
+    for (var i = 0; i < keys.length && !rec; i++) if (ho.classes && ho.classes[keys[i]]) { rec = ho.classes[keys[i]]; label = keys[i]; }
+    if (!rec && ho.classes && ho.last && ho.classes[ho.last]) { rec = ho.classes[ho.last]; label = ho.last; }
     var teams = rec && rec.teams ? rec.teams : [];
-    return { source: cls || ho.last || '', groups: teams.map(function (t) { return { name: t.name || 'Group', color: t.color || '#888', members: t.members || [] }; }) };
+    return { source: label, groups: teams.map(function (t, i) { return { name: t.name || 'Group', color: t.color || PALETTE[i % PALETTE.length], members: (t.members || []).map(function (m) { return typeof m === 'string' ? m : (m && m.name) || ''; }).filter(Boolean) }; }) };
+  }
+  function setup() {
+    var r = loadGroups(), g = r.groups, demo = false;
+    if (!g.length) { demo = true; g = DEMO.map(function (d, i) { return { name: d.name, color: PALETTE[[0, 6, 2, 4][i]], members: d.members }; }); }
+    allGroups = g;
+    source = demo ? 'Demo teams. Load groups from Leader Locator to use your class.' : (r.source ? 'Class: ' + r.source : '');
+    queues = [[], [], [], []];
+    g.forEach(function (grp, i) { queues[i % 4].push(grp); });
+    buildDupes();
+    $('#sub').textContent = source + (source ? ' · ' : '') + 'Position 4 serves first';
   }
 
-  /* Deal groups to squares in turn: group 1 to Square 1, group 2 to Square 2, and so on, wrapping around.
-     On each square the first group is on court; later groups wait in line in their own order. */
-  function assign(groups) {
-    var out = COURTS.map(function () { return []; });
-    groups.forEach(function (g, i) { out[i % COURTS.length].push(g); });
-    return out;
-  }
+  /* ---------- Drawing ---------- */
+  function qOfPos(c, p) { return COURTS[c].nums.indexOf(p); }
+  function pt(c, q) { return { x: BLOCKS[c].x + QPOS[q].x, y: BLOCKS[c].y + QPOS[q].y }; }
 
-  /* Names in each quadrant: the quadrant whose printed number is p gets member p. */
-  function quadrantNames(court, members) {
-    var q = [null, null, null, null];
-    for (var qi = 0; qi < 4; qi++) {
-      var p = court.nums[qi];
-      q[qi] = members[p - 1] || '';
-    }
-    return q;
-  }
-
-  /* Students show as first name + last initial only (school privacy rule). */
-  /* Big, upright name in a quadrant (about 96px wide). One line if it fits at a good size, else first name over last initial. */
-  function nameSVG(label, x, y, col) {
-    var W = 94, k = 0.58, parts = label.split(' ');
-    var one = Math.min(26, Math.floor(W / (label.length * k)));
-    var lines = (one >= 19 || parts.length < 2) ? [label] : [parts[0], parts.slice(1).join(' ')];
-    var size = Math.max(12, Math.min(26, Math.floor(W / (Math.max.apply(null, lines.map(function (l) { return l.length; })) * k))));
-    var lh = size + 2, top = y - (lines.length - 1) * lh / 2 + size * 0.35;
-    var out = '<rect x="' + (x - 50) + '" y="' + (y - 4 - lines.length * lh / 2) + '" width="100" height="' + (lines.length * lh + 8) + '" rx="8" fill="' + esc(col) + '" opacity=".16"/>';
-    lines.forEach(function (l, i) {
-      out += '<text x="' + x + '" y="' + (top + i * lh) + '" text-anchor="middle" font-size="' + size + '" font-weight="800" fill="#111">' + esc(l) + '</text>';
-    });
-    return out;
-  }
-  function shortName(name) {
-    var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) return parts[0] + ' ' + parts[parts.length - 1][0] + '.';
-    return parts[0] || '';
-  }
-  /* First letter of first name + first letter of last name (or two letters if only one name). Later: the profile picture. */
-  function initials(name) {
-    var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    return (parts[0] || '').slice(0, 2).toUpperCase();
-  }
-
-  function courtSvg(court, first) {
-    var names = first ? quadrantNames(court, first.members) : [null, null, null, null];
-    var numsT = court.nums;
-    var ballX = /R$/.test(court.ballAt) ? 252 : 36, ballY = /^T/.test(court.ballAt) ? 36 : 252;
-    var door = { top: 'M150 6 L150 22 M142 14 L150 22 L158 14', bottom: 'M150 294 L150 278 M142 286 L150 278 L158 286', right: 'M294 150 L278 150 M286 142 L278 150 L286 158' }[court.door];
-    var rot = court.turn;
-    var s = '<svg viewBox="0 0 300 300" role="img" aria-label="' + esc(court.name) + '">';
-    s += '<rect x="22" y="22" width="256" height="256" rx="10" fill="#9c9c9c" stroke="#1010ee" stroke-width="12"/>';
-    s += '<line x1="150" y1="34" x2="150" y2="266" stroke="#e0342a" stroke-width="3"/>';
-    s += '<line x1="34" y1="150" x2="266" y2="150" stroke="#e0342a" stroke-width="3"/>';
-    s += '<rect x="46" y="46" width="208" height="208" fill="#fff" stroke="#111" stroke-width="1.5"/>';
-    s += '<line x1="150" y1="46" x2="150" y2="254" stroke="#111" stroke-width="1.5"/><line x1="46" y1="150" x2="254" y2="150" stroke="#111" stroke-width="1.5"/>';
-    /* serve corner ball */
-    var bx = court.ballAt.charAt(1) === 'R' ? 264 : 36, by = court.ballAt.charAt(0) === 'T' ? 36 : 264;
-    s += '<circle cx="' + bx + '" cy="' + by + '" r="9" fill="' + court.ball + '" stroke="#333" stroke-width="1.5"/>';
-    s += '<path d="' + door + '" stroke="#8a2be2" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
-    /* quadrant labels: number + name, turned with the square */
-    var cx = [98, 202, 98, 202], cy = [98, 98, 202, 202];
-    var ql = [46, 150, 46, 150], qt = [46, 46, 150, 150];
-    var col = first ? first.color : '#2f7d5b';
-    for (var qi = 0; qi < 4; qi++) {
-      var p = numsT[qi];
-      var t = 'rotate(' + rot + ' ' + cx[qi] + ' ' + cy[qi] + ')';
-      var nm = names[qi] || '';
-      /* the number turns with the square; the name stays upright so it is easy to read */
-      s += '<g transform="' + t + '">';
-      s += '<text x="' + (ql[qi] + 11) + '" y="' + (qt[qi] + 23) + '" text-anchor="start" font-size="17" font-weight="800" fill="#111">' + p + '</text>';
-      s += '</g>';
-      if (nm) s += nameSVG(shortName(nm), cx[qi], cy[qi] + 8, col);
-    }
-    /* clockwise rotation arrow in the middle of the square */
-    s += '<path d="M150 142 A8 8 0 1 1 142 150" fill="none" stroke="#1010ee" stroke-width="2.5" stroke-linecap="round"/>';
-    s += '<path d="M138 147 L142 150 L144 145" fill="none" stroke="#1010ee" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
-    s += '</svg>';
+  function token(cx, cy, col, k) {
+    var dk = shade(col, -0.3), lt = shade(col, 0.3), skin = SKINS[k % SKINS.length], cap = k % 2 === 0, hair = HAIR[k % HAIR.length];
+    var s = '<circle cx="' + cx + '" cy="' + (cy + 9) + '" r="46" fill="' + dk + '"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="46" fill="' + col + '" stroke="#fff" stroke-width="5"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="38" fill="none" stroke="' + lt + '" stroke-width="3" opacity=".85"/>' +
+      '<circle cx="' + cx + '" cy="' + (cy + 4) + '" r="26" fill="' + skin + '"/>';
+    if (cap) s += '<path d="M' + (cx - 26) + ' ' + (cy + 2) + ' A26 26 0 0 1 ' + (cx + 26) + ' ' + (cy + 2) + ' Z" fill="' + dk + '"/><rect x="' + (cx - 32) + '" y="' + (cy - 1) + '" width="46" height="7" rx="3.5" fill="' + dk + '"/>';
+    else s += '<path d="M' + (cx - 27) + ' ' + (cy + 12) + ' L' + (cx - 27) + ' ' + (cy + 3) + ' A27 27 0 0 1 ' + (cx + 27) + ' ' + (cy + 3) + ' L' + (cx + 27) + ' ' + (cy + 12) + ' Q' + (cx + 20) + ' ' + (cy - 6) + ' ' + cx + ' ' + (cy - 8) + ' Q' + (cx - 20) + ' ' + (cy - 6) + ' ' + (cx - 27) + ' ' + (cy + 12) + ' Z" fill="' + hair + '"/>';
+    s += '<circle cx="' + (cx - 9) + '" cy="' + (cy + 6) + '" r="3.3" fill="#2b1d16"/><circle cx="' + (cx + 9) + '" cy="' + (cy + 6) + '" r="3.3" fill="#2b1d16"/>' +
+      '<path d="M' + (cx - 10) + ' ' + (cy + 15) + ' Q' + cx + ' ' + (cy + 26) + ' ' + (cx + 10) + ' ' + (cy + 15) + '" stroke="#2b1d16" stroke-width="3.2" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="' + (cx - 18) + '" cy="' + (cy + 14) + '" r="4" fill="#ff8f8f" opacity=".6"/><circle cx="' + (cx + 18) + '" cy="' + (cy + 14) + '" r="4" fill="#ff8f8f" opacity=".6"/>';
     return s;
   }
+  function plate(cx, y, text) {
+    var len = Math.max(text.length, 2), fs = Math.min(27, Math.floor(134 / (len * 0.72))), w = Math.min(158, Math.round(len * fs * 0.72 + 28));
+    return '<rect x="' + (cx - w / 2) + '" y="' + y + '" width="' + w + '" height="38" rx="19" fill="#fff" stroke="rgba(0,0,0,.18)" stroke-width="2"/>' +
+      '<text x="' + cx + '" y="' + (y + 27) + '" text-anchor="middle" font-size="' + fs + '" font-weight="900" fill="#1c2a22">' + esc(text) + '</text>';
+  }
+  function teamSvg(c) {
+    var grp = queues[c][0], b = BLOCKS[c], s = '<g id="team-' + c + '">';
+    if (!grp) return s + '<text x="' + (b.x + 300) + '" y="' + (b.y + 190) + '" text-anchor="middle" font-size="34" font-weight="900" fill="#fff" opacity=".85">No team</text></g>';
+    var nameW = Math.min(300, grp.name.length * 15 + 56);
+    s += '<rect x="' + (b.x + 300 - nameW / 2) + '" y="' + (b.y + 10) + '" width="' + nameW + '" height="36" rx="18" fill="rgba(20,34,26,.82)"/>' +
+      '<circle cx="' + (b.x + 300 - nameW / 2 + 20) + '" cy="' + (b.y + 28) + '" r="9" fill="' + hex(grp.color) + '" stroke="#fff" stroke-width="2.5"/>' +
+      '<text x="' + (b.x + 300 + 10) + '" y="' + (b.y + 35) + '" text-anchor="middle" font-size="21" font-weight="900" fill="#fff">' + esc(grp.name) + '</text>';
+    for (var q = 0; q < 4; q++) {
+      var p = COURTS[c].nums[q], m = grp.members[p - 1], cx = b.x + QPOS[q].x, cy = b.y + QPOS[q].y;
+      s += '<g id="tok-' + c + '-' + q + '" class="tok" data-c="' + c + '" data-q="' + q + '" style="cursor:pointer;opacity:' + (m ? 1 : 0.35) + '">' + token(cx, cy, m ? hex(grp.color) : '#cfd8cf', p + c);
+      if (p === 4) s += '<path d="M' + (cx - 17) + ' ' + (cy - 47) + ' L' + (cx - 17) + ' ' + (cy - 65) + ' L' + (cx - 8) + ' ' + (cy - 56) + ' L' + cx + ' ' + (cy - 69) + ' L' + (cx + 8) + ' ' + (cy - 56) + ' L' + (cx + 17) + ' ' + (cy - 65) + ' L' + (cx + 17) + ' ' + (cy - 47) + ' Z" fill="#ffd23f" stroke="#b8860b" stroke-width="2.5" stroke-linejoin="round"/>';
+      var bx = cx - 38, by = cy - 36;
+      s += '<g transform="rotate(' + COURTS[c].turn + ' ' + bx + ' ' + by + ')"><circle cx="' + bx + '" cy="' + by + '" r="15" fill="#fff" stroke="#1c2a22" stroke-width="2.5"/><text x="' + bx + '" y="' + (by + 6.5) + '" text-anchor="middle" font-size="19" font-weight="900" fill="#1c2a22">' + p + '</text></g>';
+      s += m ? plate(cx, cy + 56, disp(m)) : '';
+      s += '</g>';
+    }
+    return s + '</g>';
+  }
+  function arrow(d) { return '<path d="' + d + '" fill="none" stroke="#fff6b8" stroke-width="8" stroke-linecap="round" stroke-dasharray="16 14" marker-end="url(#ah)"/>'; }
+  function svgStar(cx, cy, r) {
+    var pts = [], i; for (i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; pts.push((cx + rr * Math.cos(a)).toFixed(1) + ',' + (cy + rr * Math.sin(a)).toFixed(1)); }
+    return '<polygon points="' + pts.join(' ') + '" fill="#ffd23f" stroke="#e0a000" stroke-width="3" stroke-linejoin="round"/>';
+  }
+  function drawArena() {
+    var s = '<defs><radialGradient id="bg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff8a80"/><stop offset=".55" stop-color="#e53935"/><stop offset="1" stop-color="#b71c1c"/></radialGradient>' +
+      '<marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#fff6b8"/></marker></defs>' +
+      '<rect width="1600" height="900" fill="#5db95f"/>';
+    [[60, 120, 5], [90, 760, 4], [1530, 150, 5], [1515, 790, 4], [330, 22, 4], [1300, 22, 5], [620, 886, 4], [1000, 888, 5]].forEach(function (d) { s += '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="' + d[2] + '" fill="#fff" opacity=".35"/>'; });
+    s += svgStar(70, 440, 16).replace('#ffd23f', '#fff6b8') + svgStar(1535, 470, 14).replace('#ffd23f', '#fff6b8');
+    s += '<rect x="150" y="40" width="1300" height="840" rx="26" fill="#fff"/>';
+    for (var c = 0; c < 4; c++) {
+      var b = BLOCKS[c];
+      s += '<rect id="blk-' + c + '" x="' + b.x + '" y="' + b.y + '" width="' + BW + '" height="' + BH + '" rx="8" fill="' + FLOOR[c] + '" data-c="' + c + '" style="cursor:pointer"/>' +
+        '<line id="lv-' + c + '" x1="' + (b.x + 300) + '" y1="' + (b.y + 56) + '" x2="' + (b.x + 300) + '" y2="' + (b.y + BH - 14) + '" stroke="#fff" stroke-opacity=".5" stroke-width="6" stroke-linecap="round" pointer-events="none"/>' +
+        '<line id="lh-' + c + '" x1="' + (b.x + 14) + '" y1="' + (b.y + 185) + '" x2="' + (b.x + BW - 14) + '" y2="' + (b.y + 185) + '" stroke="#fff" stroke-opacity=".5" stroke-width="6" stroke-linecap="round" pointer-events="none"/>';
+      var tx = c % 2 === 0 ? b.x + 20 : b.x + BW - 20, ty = c < 2 ? b.y + 96 : b.y + BH - 22;
+      s += '<text x="' + tx + '" y="' + ty + '" text-anchor="' + (c % 2 === 0 ? 'start' : 'end') + '" font-size="88" font-weight="900" fill="#fff" stroke="rgba(0,0,0,.18)" stroke-width="3" paint-order="stroke" pointer-events="none">' + (c + 1) + '</text>';
+    }
+    s += '<rect id="selring" x="0" y="0" width="' + (BW + 16) + '" height="' + (BH + 16) + '" rx="14" fill="none" stroke="#1c2a22" stroke-width="7" stroke-dasharray="3 12" stroke-linecap="round" pointer-events="none"/>';
+    for (c = 0; c < 4; c++) s += teamSvg(c);
+    s += arrow('M 695 162 Q 800 122 905 162') + arrow('M 1398 300 Q 1432 435 1398 570') + arrow('M 905 746 Q 800 790 695 746') + arrow('M 202 570 Q 168 435 202 300');
+    s += svgStar(1392, 735, 24);
+    s += '<g id="fx"></g><ellipse id="shadow" cx="800" cy="520" rx="34" ry="10" fill="rgba(0,0,0,.25)"/>' +
+      '<g id="ball" transform="translate(800 475)"><g class="bob"><circle r="36" fill="url(#bg)" stroke="#a31515" stroke-width="3"/>' +
+      '<ellipse cx="-12" cy="-17" rx="11" ry="6.5" fill="#fff" opacity=".55" transform="rotate(-30 -12 -17)"/>' +
+      '<circle cx="-11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="-9.5" cy="-4.6" r="1.6" fill="#fff"/><circle cx="12.5" cy="-4.6" r="1.6" fill="#fff"/>' +
+      '<path d="M-12 9 Q0 22 12 9" stroke="#3a1010" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="-21" cy="8" r="5" fill="#ff9a9a" opacity=".6"/><circle cx="21" cy="8" r="5" fill="#ff9a9a" opacity=".6"/></g></g>';
+    arena.innerHTML = s;
+    ball = $('#ball'); shadow = $('#shadow'); fx = $('#fx');
+    moveRing();
+  }
+  function moveRing() {
+    var r = $('#selring'), b = BLOCKS[sel];
+    r.setAttribute('x', b.x - 8); r.setAttribute('y', b.y - 8);
+    document.querySelectorAll('.chip').forEach(function (ch) { ch.classList.toggle('sel', +ch.dataset.court === sel); });
+  }
 
-  function render() {
-    var loaded = loadGroups();
-    sub.textContent = loaded.source ? 'Source: ' + loaded.source + '. The person in position 4 serves first.' : 'No groups yet. Open Leader Locator, or paste groups.';
-    var placed = assign(loaded.groups);
-    grid.innerHTML = COURTS.map(function (court, i) {
-      var list = placed[i];
-      var on = list[0], waiting = list.slice(1);
-      var head = '<h2><span>' + esc(court.name) + '</span><span style="font-size:12px;color:var(--muted)">' + (court.turn ? 'numbers turned ' + court.turn + '°' : 'numbers upright') + '</span></h2>';
-      var body = svgOr(court, on);
-      var who = '';
+  function drawCards() {
+    $('#cards').innerHTML = [0, 1, 2, 3].map(function (c) {
+      var q = queues[c], on = q[0], h = '<section class="card"><h3 style="background:' + FLOOR[c] + (c === 2 ? ';color:#1c2a22' : '') + '">Court ' + (c + 1) + '</h3><div class="in">';
       if (on) {
-        var byPos = [1, 2, 3, 4].map(function (p) { return { p: p, name: on.members[p - 1] || '' }; });
-        who = '<div class="line"><span class="dot" style="background:' + esc(on.color) + '"></span><b>On court now: ' + esc(on.name) + '</b>' +
-          byPos.map(function (x) { return (x.p === 4 ? 'Position 4 (serves first): ' : 'Position ' + x.p + ': ') + esc(shortName(x.name) || '—'); }).join('<br>') + '</div>';
-      } else {
-        who = '<div class="line empty">No group on this square.</div>';
+        h += '<div><span class="dot" style="background:' + hex(on.color) + '"></span><b>On court: ' + esc(on.name) + '</b></div>';
+        [1, 2, 3, 4].forEach(function (p) { h += '<div>' + (p === 4 ? '👑 ' : '') + 'Position ' + p + (p === 4 ? ' (serves first)' : '') + ': <b>' + esc(disp(on.members[p - 1]) || '—') + '</b></div>'; });
+      } else h += '<div class="muted">No group on this court.</div>';
+      if (q.length > 1) {
+        h += '<div style="margin-top:8px"><b>Line, in order</b></div>';
+        q.slice(1).forEach(function (g, k) { h += '<div><span class="dot" style="background:' + hex(g.color) + '"></span>' + (k + 1) + '. ' + esc(g.name) + ': ' + g.members.map(function (m) { return esc(disp(m)); }).join(', ') + '</div>'; });
       }
-      var lineHtml = '';
-      if (waiting.length) {
-        lineHtml = '<div class="line"><b>Line, in order</b>' + waiting.map(function (g, k) {
-          return '<div><span class="dot" style="background:' + esc(g.color) + '"></span>' + (k + 1) + '. ' + esc(g.name) + ': ' + g.members.map(function (m) { return esc(shortName(m)); }).join(', ') + '</div>';
-        }).join('') + '</div>';
-      }
-      return '<section class="card">' + head + body + who + lineHtml + '</section>';
+      return h + '</div></section>';
     }).join('');
   }
-  function svgOr(court, on) { return courtSvg(court, on); }
+  function render() { drawArena(); drawCards(); }
 
-  document.getElementById('btnReload').onclick = render;
-  document.getElementById('btnClear').onclick = function () { try { localStorage.removeItem(MANUAL); } catch (e) {} render(); };
-  var dlg = document.getElementById('dlg');
-  document.getElementById('btnPaste').onclick = function () { dlg.showModal(); };
+  /* ---------- Animation (simple on purpose; replace these helpers later with fancier art) ---------- */
+  var HOME = { x: 800, y: 475 };
+  function place(x, y, h) {
+    ball.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + (y - h).toFixed(1) + ')');
+    var k = 1 - Math.min(0.5, h / 260);
+    shadow.setAttribute('cx', x.toFixed(1)); shadow.setAttribute('cy', (y + 46).toFixed(1));
+    shadow.setAttribute('rx', (34 * k).toFixed(1)); shadow.setAttribute('ry', (10 * k).toFixed(1));
+  }
+  function fly(a, b, ms, arc) {
+    return new Promise(function (res) {
+      var t0 = performance.now();
+      (function step(now) {
+        var t = Math.min(1, (now - t0) / ms), x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+        place(x, y, arc * Math.sin(Math.PI * t));
+        if (t < 1) requestAnimationFrame(step); else res();
+      })(t0);
+    });
+  }
+  function anim(node, frames, opts) { try { return node.animate(frames, opts); } catch (e) { return null; } }
+  function ripple(p, color) {
+    var c = el('circle', { cx: p.x, cy: p.y, r: 16, fill: 'none', stroke: color || '#fff', 'stroke-width': 7 });
+    c.style.transformBox = 'fill-box'; c.style.transformOrigin = 'center'; fx.appendChild(c);
+    anim(c, [{ transform: 'scale(.5)', opacity: 1 }, { transform: 'scale(4)', opacity: 0 }], { duration: 650, easing: 'ease-out' });
+    setTimeout(function () { c.remove(); }, 700);
+  }
+  function popText(p, text, fill) {
+    var t = el('text', { x: p.x, y: p.y - 62, 'text-anchor': 'middle', 'font-size': 54, 'font-weight': 900, fill: fill || '#fff', stroke: '#1c2a22', 'stroke-width': 7, 'paint-order': 'stroke' });
+    t.textContent = text; t.style.transformBox = 'fill-box'; t.style.transformOrigin = 'center'; fx.appendChild(t);
+    anim(t, [{ transform: 'translateY(10px) scale(.4)', opacity: 0 }, { transform: 'translateY(-8px) scale(1.25)', opacity: 1, offset: .35 }, { transform: 'translateY(-40px) scale(1)', opacity: 0 }], { duration: 1000, easing: 'ease-out' });
+    setTimeout(function () { t.remove(); }, 1050);
+  }
+  function markX(p) {
+    var g = el('g', { transform: 'translate(' + p.x + ' ' + p.y + ')' }), inner = el('g');
+    inner.innerHTML = '<circle r="36" fill="#e53935" stroke="#fff" stroke-width="6"/><path d="M-14 -14L14 14M14 -14L-14 14" stroke="#fff" stroke-width="10" stroke-linecap="round"/>';
+    inner.style.transformBox = 'fill-box'; inner.style.transformOrigin = 'center'; g.appendChild(inner); fx.appendChild(g);
+    anim(inner, [{ transform: 'scale(0)' }, { transform: 'scale(1.3)', offset: .6 }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out', fill: 'forwards' });
+  }
+  function tokenOf(c, pos) { return document.getElementById('tok-' + c + '-' + qOfPos(c, pos)); }
+  function jump(node, h) { if (node) anim(node, [{ transform: 'translateY(0)' }, { transform: 'translateY(' + (-(h || 26)) + 'px)' }, { transform: 'translateY(0)' }], { duration: 380, easing: 'ease-out' }); }
+  function shake(node) { if (node) anim(node, [{ transform: 'translateX(0)' }, { transform: 'translateX(-12px)' }, { transform: 'translateX(12px)' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(9px)' }, { transform: 'translateX(0)' }], { duration: 480 }); }
+  function confetti(p) {
+    var cols = ['#ffd23f', '#ff5d8f', '#4cc9f0', '#7bd959', '#fff', '#ff9f1c'];
+    for (var i = 0; i < 26; i++) {
+      var c = el('rect', { x: p.x - 6, y: p.y - 6, width: 12, height: 12, rx: 3, fill: cols[i % cols.length] }), a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 220;
+      fx.appendChild(c); c.style.transformBox = 'fill-box'; c.style.transformOrigin = 'center';
+      anim(c, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(' + (Math.cos(a) * d) + 'px,' + (Math.sin(a) * d + 80) + 'px) rotate(' + (Math.random() * 720) + 'deg)', opacity: 0 }], { duration: 1300 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.4,1)' });
+      (function (n) { setTimeout(function () { n.remove(); }, 1900); })(c);
+    }
+  }
+  var bannerT;
+  function banner(text, kind) {
+    var b = $('#banner'); b.className = ''; void b.offsetWidth; b.textContent = text; b.className = 'show ' + kind;
+    clearTimeout(bannerT); bannerT = setTimeout(function () { b.className = ''; }, 3600);
+  }
+  function clearFx() { fx.innerHTML = ''; document.querySelectorAll('[id^=lv-],[id^=lh-]').forEach(function (l) { l.setAttribute('stroke', '#fff'); l.setAttribute('stroke-opacity', '.5'); }); }
+  function flash(line) { line.setAttribute('stroke', '#ff2b2b'); line.setAttribute('stroke-opacity', '1'); anim(line, [{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }, { opacity: .2 }, { opacity: 1 }], { duration: 900 }); }
+
+  /* Every demo starts with the serve: the server bounces once, then sends it diagonal to position 1. */
+  async function opening(c) {
+    clearFx();
+    document.body.classList.add('flying');
+    var S = pt(c, qOfPos(c, 4)), R = pt(c, qOfPos(c, 1));
+    await fly(HOME, S, 600, 80);
+    ripple(S, '#fff'); await fly(S, S, 380, 38);
+    await fly(S, R, 760, 120); ripple(R, '#fff'); popText(R, '1'); jump(tokenOf(c, 1));
+    return R;
+  }
+  async function toPos(c, from, pos, n, ms) {
+    var to = pt(c, qOfPos(c, pos));
+    await fly(from, to, ms || 680, 115); ripple(to, '#fff'); popText(to, String(n)); jump(tokenOf(c, pos));
+    return to;
+  }
+  async function goHome(from) {
+    await sleep(1500);
+    await fly(from, HOME, 700, 90);
+    place(HOME.x, HOME.y, 0);
+    document.body.classList.remove('flying');
+  }
+  var DEMOS = {
+    good: async function (c) {
+      var at = await opening(c), seq = [3, 2, 4, 2, 1, 3, 2], n = 1;
+      for (var i = 0; i < seq.length; i++) { n++; at = await toPos(c, at, seq[i], n, 600 - i * 25); }
+      banner('🎉 Great rally! ' + n + ' hits in a row!', 'good'); confetti(at);
+      [1, 2, 3, 4].forEach(function (p, k) { setTimeout(function () { jump(tokenOf(c, p), 34); }, k * 110); });
+      await goHome(at);
+    },
+    double: async function (c) {
+      var at = await opening(c); at = await toPos(c, at, 3, 2);
+      await sleep(250); await fly(at, at, 420, 46); ripple(at, '#ff6b6b'); popText(at, 'bounce 2!', '#ffd23f');
+      markX(at); shake(tokenOf(c, 3)); banner('🙈 Double bounce! That’s a fault', 'bad');
+      await goHome(at);
+    },
+    out: async function (c) {
+      var at = await opening(c); at = await toPos(c, at, 3, 2);
+      var b = BLOCKS[c], out = { x: c % 2 === 0 ? 92 : 1508, y: b.y + (c < 2 ? 70 : 300) };
+      await fly(at, out, 800, 150); ripple(out, '#ff6b6b'); markX(out); shake(tokenOf(c, 3));
+      banner('🚫 Out of bounds! Keep it inside', 'bad');
+      await goHome(out);
+    },
+    line: async function (c) {
+      var at = await opening(c), b = BLOCKS[c], q = qOfPos(c, 3);
+      var onLine = q < 2 ? { x: b.x + 300, y: b.y + 150 } : { x: b.x + 300, y: b.y + 270 };
+      await fly(at, onLine, 760, 130); ripple(onLine, '#ff6b6b');
+      flash($('#lv-' + c)); markX(onLine); banner('📏 Hit the line! Inside lines are out', 'bad');
+      await goHome(onLine);
+    },
+    hold: async function (c) {
+      var at = await opening(c); at = await toPos(c, at, 3, 2);
+      for (var i = 0; i < 3; i++) { await fly(at, at, 160, 6); }
+      markX(at); shake(tokenOf(c, 3)); banner('✋ No holding! Hit it, don’t catch it', 'bad');
+      await goHome(at);
+    },
+    own: async function (c) {
+      var at = await opening(c), q = qOfPos(c, 1), b = pt(c, q), mine = { x: b.x + (q % 2 ? -70 : 70), y: b.y + (q < 2 ? 60 : -60) };
+      await fly(at, mine, 560, 90); ripple(mine, '#ff6b6b'); markX(mine); shake(tokenOf(c, 1));
+      banner('↩️ Hit your own square! That’s a fault', 'bad');
+      await goHome(mine);
+    }
+  };
+  var ORDER = ['good', 'double', 'out', 'line', 'hold', 'own'], nextDemo = 0;
+  async function run(name) {
+    if (busy || !DEMOS[name]) return;
+    busy = true; setButtons(true);
+    try { await DEMOS[name](sel); } catch (e) { console.error(e); document.body.classList.remove('flying'); }
+    busy = false; setButtons(false);
+  }
+  function setButtons(off) { document.querySelectorAll('[data-demo],#btnRot').forEach(function (b) { b.disabled = off; }); }
+
+  /* ---------- Rotation: teams hop clockwise 1 → 2 → 4 → 3 → 1 ---------- */
+  async function rotate() {
+    if (busy) return;
+    busy = true; setButtons(true);
+    var old = queues.slice(), nq = [[], [], [], []];
+    for (var i = 0; i < 4; i++) nq[NEXT[i]] = old[i];
+    queues = nq; render();
+    for (var j = 0; j < 4; j++) {
+      var from = NEXT.indexOf(j), g = document.getElementById('team-' + j);
+      var dx = BLOCKS[from].x - BLOCKS[j].x, dy = BLOCKS[from].y - BLOCKS[j].y;
+      if (g && queues[j].length) anim(g, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(' + (dx / 2) + 'px,' + (dy / 2 - 50) + 'px)', offset: .5 }, { transform: 'translate(0,0)' }], { duration: 900, easing: 'ease-in-out' });
+    }
+    await sleep(950);
+    busy = false; setButtons(false);
+  }
+
+  /* ---------- Events ---------- */
+  document.querySelectorAll('[data-demo]').forEach(function (b) { b.onclick = function () { run(b.dataset.demo); }; });
+  document.querySelectorAll('.chip').forEach(function (b) { b.onclick = function () { sel = +b.dataset.court; moveRing(); }; });
+  $('#btnRot').onclick = rotate;
+  $('#btnReload').onclick = function () { setup(); render(); };
+  $('#btnClear').onclick = function () { try { localStorage.removeItem(MANUAL); } catch (e) {} setup(); render(); };
+  var dlg = $('#dlg');
+  $('#btnPaste').onclick = function () { dlg.showModal(); };
   dlg.addEventListener('close', function () {
     if (dlg.returnValue !== 'ok') return;
-    var lines = document.getElementById('paste').value.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var lines = $('#paste').value.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
     var groups = lines.map(function (ln, i) {
-      var parts = ln.split(':'), name = parts.length > 1 ? parts[0].trim() : 'Group ' + (i + 1);
-      var names = (parts.length > 1 ? parts.slice(1).join(':') : parts[0]).split(',').map(function (x) { return x.trim(); }).filter(Boolean);
-      return { name: name, color: '#2f7d5b', members: names };
+      var k = ln.indexOf(':'), name = k > 0 ? ln.slice(0, k).trim() : 'Group ' + (i + 1), rest = k > 0 ? ln.slice(k + 1) : ln;
+      var names = (rest.indexOf(';') >= 0 ? rest.split(';') : rest.split(',')).map(function (x) { return x.trim(); }).filter(Boolean);
+      return { name: name, color: PALETTE[i % PALETTE.length], members: names };
     }).filter(function (g) { return g.members.length; });
     try { localStorage.setItem(MANUAL, JSON.stringify(groups)); } catch (e) {}
-    render();
+    setup(); render();
   });
-  document.getElementById('pasteOk').addEventListener('click', function () { /* closes via form */ });
-  render();
-  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === CUR) render(); });
+  arena.addEventListener('click', function (e) {
+    var t = e.target.closest('.tok'), blk = e.target.closest('[data-c]');
+    if (document.body.classList.contains('show')) { run(ORDER[nextDemo++ % ORDER.length]); return; }
+    if (t) { jump(t, 30); sel = +t.dataset.c; moveRing(); }
+    else if (blk) { sel = +blk.dataset.c; moveRing(); }
+  });
+  function showMode(on) {
+    document.body.classList.toggle('show', on);
+    try { if (on && $('#stage').requestFullscreen) $('#stage').requestFullscreen(); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+  }
+  $('#btnShow').onclick = function () { showMode(true); };
+  $('#exit').onclick = function (e) { e.stopPropagation(); showMode(false); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') showMode(false); });
+  window.addEventListener('storage', function (e) { if (!busy && (e.key === KEY || e.key === CUR)) { setup(); render(); } });
+
+  setup(); render();
 })();
 </script>
 </body>

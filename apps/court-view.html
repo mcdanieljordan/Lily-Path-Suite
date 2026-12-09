@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Court View</title>
+<style>
+:root{--ink:#1c2220;--muted:#5d645e;--bg:#f4f3ee;--panel:#fff;--line:#d9d6cb;--blue:#1010ee;--red:#e0342a;--gold:#f7d56b;--purple:#8a2be2}
+:root[data-lily-mode="dark"]{--ink:#f4fbf4;--muted:#b9c4bb;--bg:#101412;--panel:#1b221e;--line:#34403a}
+@media (prefers-color-scheme: dark){:root:not([data-lily-mode="light"]){--ink:#f4fbf4;--muted:#b9c4bb;--bg:#101412;--panel:#1b221e;--line:#34403a}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+body{padding:14px 16px 40px}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 14px;background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12);cursor:pointer}
+button.primary{background:#2f7d5b;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.card h2{font-size:16px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.25)}
+svg{width:100%;height:auto;display:block}
+.line{margin-top:8px;font-size:14px}
+.line b{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-top:6px}
+.empty{color:var(--muted)}
+textarea{width:100%;min-height:150px;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+dialog{border:0;border-radius:16px;padding:16px;max-width:520px;width:calc(100% - 32px);background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+</style>
+</head>
+<body>
+<h1>Court View</h1>
+<div class="sub" id="sub">Groups from Leader Locator, placed on the four squares. The person in position 4 serves first.</div>
+<div class="bar">
+  <button class="primary" id="btnPaste">Paste groups</button>
+  <button id="btnReload">Reload from Leader Locator</button>
+  <button id="btnClear">Clear pasted groups</button>
+</div>
+<div class="grid" id="grid"></div>
+<div class="note">Each square keeps its own number layout from the diagram. Numbers turn with the square: Square 3 is turned a quarter turn and Square 4 is upside down. Rotation: groups turn <b>clockwise</b> (1 → 4 → 3 → 2 → 1) — tell Coach if that is the wrong way.</div>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <h3 style="margin:0 0 6px">Paste groups</h3>
+    <div class="note" style="margin:0 0 8px">One group per line. Put names in line order, separated by commas. The first name is position 1, the fourth is position 4 (first server). Example:<br>Red Team: Ava, Ben, Cruz, Dee</div>
+    <textarea id="paste" placeholder="Red Team: Ava, Ben, Cruz, Dee&#10;Blue Team: Eli, Fay, Gus"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button id="pasteOk" value="ok" class="primary">Use these groups</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  /* Court layout copied from the diagram. Index = quadrant: 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right.
+     nums = the position number printed in each quadrant; turn = how the numbers are turned; ball = serve corner; door = where players enter. */
+  var COURTS = [
+    { name: 'Square 1', nums: [1, 4, 2, 3], turn: 0,   ball: '#e0342a', ballAt: 'TR', door: 'top' },
+    { name: 'Square 2', nums: [1, 4, 2, 3], turn: 0,   ball: '#f0a040', ballAt: 'TR', door: 'top' },
+    { name: 'Square 3', nums: [4, 3, 1, 2], turn: 90,  ball: '#f2ee44', ballAt: 'TL', door: 'bottom' },
+    { name: 'Square 4', nums: [3, 2, 4, 1], turn: 180, ball: '#3a9a2a', ballAt: 'BL', door: 'right' }
+  ];
+  var KEY = 'lily-groups-handoff', CUR = 'lily-current-class', MANUAL = 'court-view-manual';
+  var grid = document.getElementById('grid'), sub = document.getElementById('sub');
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function readJSON(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
+
+  /* Groups: from Leader Locator's handoff for the current class, or from pasted text. Member order = line order. */
+  function loadGroups() {
+    var manual = readJSON(MANUAL, null);
+    if (manual && manual.length) return { source: 'pasted', groups: manual };
+    var ho = readJSON(KEY, {}) || {}, cls = null;
+    try { cls = localStorage.getItem(CUR); } catch (e) {}
+    var rec = (ho.classes && (ho.classes[cls] || ho.classes[ho.last])) || null;
+    var teams = rec && rec.teams ? rec.teams : [];
+    return { source: cls || ho.last || '', groups: teams.map(function (t) { return { name: t.name || 'Group', color: t.color || '#888', members: t.members || [] }; }) };
+  }
+
+  /* Deal groups to squares in turn: group 1 to Square 1, group 2 to Square 2, and so on, wrapping around.
+     On each square the first group is on court; later groups wait in line in their own order. */
+  function assign(groups) {
+    var out = COURTS.map(function () { return []; });
+    groups.forEach(function (g, i) { out[i % COURTS.length].push(g); });
+    return out;
+  }
+
+  /* Names in each quadrant: the quadrant whose printed number is p gets member p. */
+  function quadrantNames(court, members) {
+    var q = [null, null, null, null];
+    for (var qi = 0; qi < 4; qi++) {
+      var p = court.nums[qi];
+      q[qi] = members[p - 1] || '';
+    }
+    return q;
+  }
+
+  function courtSvg(court, first) {
+    var names = first ? quadrantNames(court, first.members) : [null, null, null, null];
+    var numsT = court.nums;
+    var ballX = /R$/.test(court.ballAt) ? 252 : 36, ballY = /^T/.test(court.ballAt) ? 36 : 252;
+    var door = { top: 'M150 6 L150 22 M142 14 L150 22 L158 14', bottom: 'M150 294 L150 278 M142 286 L150 278 L158 286', right: 'M294 150 L278 150 M286 142 L278 150 L286 158' }[court.door];
+    var rot = court.turn;
+    var s = '<svg viewBox="0 0 300 300" role="img" aria-label="' + esc(court.name) + '">';
+    s += '<rect x="22" y="22" width="256" height="256" rx="10" fill="#9c9c9c" stroke="#1010ee" stroke-width="12"/>';
+    s += '<line x1="150" y1="34" x2="150" y2="266" stroke="#e0342a" stroke-width="3"/>';
+    s += '<line x1="34" y1="150" x2="266" y2="150" stroke="#e0342a" stroke-width="3"/>';
+    s += '<rect x="78" y="78" width="144" height="144" fill="#fff" stroke="#111" stroke-width="1.5"/>';
+    s += '<line x1="150" y1="78" x2="150" y2="222" stroke="#111" stroke-width="1.5"/><line x1="78" y1="150" x2="222" y2="150" stroke="#111" stroke-width="1.5"/>';
+    /* serve corner ball */
+    var bx = court.ballAt.charAt(1) === 'R' ? 262 : 38, by = court.ballAt.charAt(0) === 'T' ? 38 : 262;
+    s += '<circle cx="' + bx + '" cy="' + by + '" r="13" fill="' + court.ball + '" stroke="#333" stroke-width="1.5"/>';
+    s += '<path d="' + door + '" stroke="#8a2be2" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    /* quadrant labels: number + name, turned with the square */
+    var cx = [106, 194, 106, 194], cy = [106, 106, 194, 194];
+    for (var qi = 0; qi < 4; qi++) {
+      var p = numsT[qi];
+      var t = 'rotate(' + rot + ' ' + cx[qi] + ' ' + cy[qi] + ')';
+      s += '<g transform="' + t + '"><text x="' + cx[qi] + '" y="' + (cy[qi] - 14) + '" text-anchor="middle" font-size="15" font-weight="800" fill="#111">' + p + '</text>';
+      var nm = names[qi] || '';
+      s += '<text x="' + cx[qi] + '" y="' + (cy[qi] + 8) + '" text-anchor="middle" font-size="' + (nm.length > 9 ? 10 : 12) + '" font-weight="700" fill="#111">' + esc(nm.slice(0, 13)) + '</text></g>';
+    }
+    /* clockwise rotation arrow in the middle of the square */
+    s += '<path d="M150 118 A32 32 0 1 1 118 150" fill="none" stroke="#1010ee" stroke-width="3" stroke-linecap="round"/>';
+    s += '<path d="M112 146 L118 150 L120 142" fill="none" stroke="#1010ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+    s += '</svg>';
+    return s;
+  }
+
+  function render() {
+    var loaded = loadGroups();
+    sub.textContent = loaded.source ? 'Source: ' + loaded.source + '. The person in position 4 serves first.' : 'No groups yet. Open Leader Locator, or paste groups.';
+    var placed = assign(loaded.groups);
+    grid.innerHTML = COURTS.map(function (court, i) {
+      var list = placed[i];
+      var on = list[0], waiting = list.slice(1);
+      var head = '<h2><span>' + esc(court.name) + '</span><span style="font-size:12px;color:var(--muted)">' + (court.turn ? 'numbers turned ' + court.turn + '°' : 'numbers upright') + '</span></h2>';
+      var body = svgOr(court, on);
+      var who = '';
+      if (on) {
+        var byPos = [1, 2, 3, 4].map(function (p) { return { p: p, name: on.members[p - 1] || '' }; });
+        who = '<div class="line"><span class="dot" style="background:' + esc(on.color) + '"></span><b>On court now: ' + esc(on.name) + '</b>' +
+          byPos.map(function (x) { return (x.p === 4 ? 'Position 4 (serves first): ' : 'Position ' + x.p + ': ') + esc(x.name || '—'); }).join('<br>') + '</div>';
+      } else {
+        who = '<div class="line empty">No group on this square.</div>';
+      }
+      var lineHtml = '';
+      if (waiting.length) {
+        lineHtml = '<div class="line"><b>Line, in order</b>' + waiting.map(function (g, k) {
+          return '<div><span class="dot" style="background:' + esc(g.color) + '"></span>' + (k + 1) + '. ' + esc(g.name) + ': ' + g.members.map(esc).join(', ') + '</div>';
+        }).join('') + '</div>';
+      }
+      return '<section class="card">' + head + body + who + lineHtml + '</section>';
+    }).join('');
+  }
+  function svgOr(court, on) { return courtSvg(court, on); }
+
+  document.getElementById('btnReload').onclick = render;
+  document.getElementById('btnClear').onclick = function () { try { localStorage.removeItem(MANUAL); } catch (e) {} render(); };
+  var dlg = document.getElementById('dlg');
+  document.getElementById('btnPaste').onclick = function () { dlg.showModal(); };
+  dlg.addEventListener('close', function () {
+    if (dlg.returnValue !== 'ok') return;
+    var lines = document.getElementById('paste').value.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var groups = lines.map(function (ln, i) {
+      var parts = ln.split(':'), name = parts.length > 1 ? parts[0].trim() : 'Group ' + (i + 1);
+      var names = (parts.length > 1 ? parts.slice(1).join(':') : parts[0]).split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+      return { name: name, color: '#2f7d5b', members: names };
+    }).filter(function (g) { return g.members.length; });
+    try { localStorage.setItem(MANUAL, JSON.stringify(groups)); } catch (e) {}
+    render();
+  });
+  document.getElementById('pasteOk').addEventListener('click', function () { /* closes via form */ });
+  render();
+  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === CUR) render(); });
+})();
+</script>
+</body>
+</html>

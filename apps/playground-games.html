@@ -385,8 +385,7 @@ function courtSVG(pfx, court, who, bench, color, tappable){
     const n = who && who[p-1]; if (!n) return;
     const k = g.player(p);
     s += `<g class="pmove" data-name="${esc(mname(n))}" pointer-events="none"><circle cx="${k.x}" cy="${k.y}" r="16" fill="${color}" stroke="#111" stroke-width="1.5"/>
-      <text x="${k.x}" y="${k.y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="${txt}">${esc(initials(n))}</text>
-      <text x="${k.x}" y="${k.y + 28}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1c2220">${esc(shortName(n))}</text></g>`;
+      <text x="${k.x}" y="${k.y + 28}" text-anchor="middle" font-size="13" font-weight="800" fill="#1c2220">${esc(shortName(n))}</text></g>`;
   });
   // bench
   s += `<text x="20" y="314" font-size="11" font-weight="700" fill="#8a919a">WAITING</text>`;
@@ -394,7 +393,7 @@ function courtSVG(pfx, court, who, bench, color, tappable){
     const x = 92 + i * 36;
     s += `<g class="pmove" data-name="${esc(mname(n))}" pointer-events="none"><circle cx="${x}" cy="310" r="14" fill="${color}" stroke="#111" stroke-width="1.2" opacity=".85"/>
       <text x="${x}" y="314" text-anchor="middle" font-size="10" font-weight="800" fill="${txt}">${esc(initials(n))}</text>
-      <text x="${x}" y="336" text-anchor="middle" font-size="8.5" fill="#8a919a">${esc(shortName(n))}</text></g>`;
+      <text x="${x}" y="336" text-anchor="middle" font-size="11" font-weight="700" fill="#1c2220">${esc(shortName(n))}</text></g>`;
   });
   s += `<g id="${pfx}-fx" pointer-events="none"></g>`;
   const b = g.player(SERVER);

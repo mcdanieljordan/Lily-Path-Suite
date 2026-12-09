@@ -385,7 +385,7 @@ function courtSVG(pfx, court, who, bench, color, tappable){
     const n = who && who[p-1]; if (!n) return;
     const k = g.player(p);
     s += `<g class="pmove" data-name="${esc(mname(n))}" pointer-events="none"><circle cx="${k.x}" cy="${k.y}" r="16" fill="${color}" stroke="#111" stroke-width="1.5"/>
-      <text x="${k.x}" y="${k.y + 28}" text-anchor="middle" font-size="13" font-weight="800" fill="#1c2220">${esc(shortName(n))}</text></g>`;
+      <text x="${k.x}" y="${k.y + 31}" text-anchor="middle" font-size="17" font-weight="800" stroke="#fff" stroke-width="3" paint-order="stroke" fill="#1c2220">${esc(shortName(n))}</text></g>`;
   });
   // bench
   s += `<text x="20" y="314" font-size="11" font-weight="700" fill="#8a919a">WAITING</text>`;

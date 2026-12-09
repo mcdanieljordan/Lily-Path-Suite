@@ -107,6 +107,7 @@ svg text{font-family:system-ui,Arial,sans-serif}
           </select>
         </label>
       </div>
+      <div id="best"></div>
       <div id="squares"></div>
     </section>
 
@@ -132,7 +133,8 @@ const PRESETS = {
   classic:  {name:'Classic', faultsOut:1, rules:['diag','one-bounce','hands','outer-in','rank','points']},
   ourclass: {name:'Our PE Class (two faults)', faultsOut:2, rules:['diag','one-bounce','hands','outer-in','rank','points','ref','redo']},
   beginner: {name:'Beginner (Blank Slate)', faultsOut:2, rules:['any','one-bounce','hands','inside-in','rank','redo']},
-  sevenup:  {name:'Mini: 7-Up', faultsOut:1, rules:['any','one-bounce','hands','outer-in','rank','7up']}
+  sevenup:  {name:'Mini: 7-Up', faultsOut:1, rules:['any','one-bounce','hands','outer-in','rank','7up']},
+  teamrally:{name:'Team Rally (3rd grade, count the rally)', faultsOut:1, rules:['across','team-rally','hands','rank']}
 };
 
 const RULES = [
@@ -150,6 +152,8 @@ const RULES = [
   {id:'rank',cat:'Rotation',title:'Team rotates after a fault',text:'The team that faults goes to the back of its square’s line. The next team steps on.'},
   {id:'points',cat:'Scoring',title:'Points for rally wins',text:'The team in the square that wins a rally gets a point.'},
   {id:'reverse',cat:'Direction',title:'Reverse call',text:'Call “Reverse” to change the passing direction.'},
+  {id:'across',cat:'Serve',title:'Serve across to Square 2',text:'Square 4 serves directly across to Square 2 only. Only the server tosses; the rest of the team hits, never catches.'},
+  {id:'team-rally',cat:'Team rally',title:'Team rally count',text:'Teams work together to build the longest rally. Square 2 picks the next receiver from Square 1 or Square 3. A fault ends the rally and the team rotates out. Best rally wins.'},
   {id:'7up',cat:'Mini-games',title:'7-Up',text:'Count each hit and skip 7 and numbers ending in 7.'},
   {id:'sentences',cat:'Mini-games',title:'Sentences',text:'Each return adds one word to a shared sentence.'},
   {id:'ref',cat:'Judging',title:'Waiting-line referee',text:'The next team in line calls lines and faults.'},
@@ -264,6 +268,7 @@ async function serve(){
   busy = true;
   let target = +$('#target').value;
   if (S.cfg.rules.includes('diag')) target = DIAG[SERVER];
+  if (S.cfg.rules.includes('across')) target = 1; // Square 2
   log(`Serve from Square 4 to Square ${target + 1}.`);
   await ANIM.ball(SERVER, target, {kind: 'serve'});
   busy = false; save(); render();
@@ -297,10 +302,22 @@ async function fault(i){
     save(); render(); return;
   }
   t.faults = 0;
+  if (S.cfg.rules.includes('team-rally')) {
+    const n = t.rally || 0;
+    if (n > (S.best ? S.best.n : 0)) S.best = {n, team: t.name};
+    log(`${t.name} rally ends at ${n}.`);
+    t.rally = 0;
+  }
   log(`${t.name} is out of Square ${i + 1} (${type}).`);
   busy = true; await ANIM.fault(i, 'out'); busy = false;
   if (arr.length > 1) arr.push(arr.shift()); // out team goes to the back; next team steps on
   else log('No team is waiting, so they stay on.');
+  save(); render();
+}
+function hit(i){
+  const t = teamById(S.squares[i][0]);
+  if (!t) return;
+  t.rally = (t.rally || 0) + 1;
   save(); render();
 }
 function adjust(id, d){
@@ -383,14 +400,19 @@ function renderTeams(){
       </div>`).join('')
     : '<p class="muted">No teams yet. Load groups from Leader Locator or paste them below.</p>';
 }
+function renderBest(){
+  $('#best').innerHTML = S.cfg.rules.includes('team-rally')
+    ? (S.best ? `<p><b>Best rally so far:</b> ${S.best.n} (${esc(S.best.team)})</p>` : '<p class="muted">Best rally: none yet.</p>') : '';
+}
 function renderSquares(){
   $('#squares').innerHTML = [0,1,2,3].map(i => {
     const arr = S.squares[i];
     const t = teamById(arr[0]);
     const info = t
-      ? `<b>${esc(t.name)}</b> on court · faults ${t.faults || 0}/${S.cfg.faultsOut}` + (arr.length > 1 ? `<div class="muted">Waiting: ${esc(arr.slice(1).map(id => teamById(id)?.name).join(', '))}</div>` : '')
+      ? `<b>${esc(t.name)}</b> on court · faults ${t.faults || 0}/${S.cfg.faultsOut}` + (S.cfg.rules.includes('team-rally') ? ` · <b>rally ${t.rally || 0}</b>` : '') + (arr.length > 1 ? `<div class="muted">Waiting: ${esc(arr.slice(1).map(id => teamById(id)?.name).join(', '))}</div>` : '')
       : '<span class="muted">Empty</span>';
     return `<div class="row sq"><b>Sq ${i + 1}</b><span class="grow">${info}</span>
+      ${S.cfg.rules.includes('team-rally') ? `<button data-act="hit" data-i="${i}" class="pri">+1 hit</button>` : ''}
       <button data-act="point" data-i="${i}" class="grn">Point</button>
       <button data-act="fault" data-i="${i}" class="red">Fault</button></div>`;
   }).join('');
@@ -417,7 +439,7 @@ function renderLog(){
 }
 function render(){
   $('#court').innerHTML = courtSVG();
-  renderTeams(); renderSquares(); renderRules(); renderGameSelect(); renderLog();
+  renderTeams(); renderBest(); renderSquares(); renderRules(); renderGameSelect(); renderLog();
 }
 
 /* ---------- Events ---------- */
@@ -431,9 +453,10 @@ document.addEventListener('click', e => {
   else if (act === 'send') send();
   else if (act === 'clear-track') { TRACK = []; save(); render(); }
   else if (act === 'point') point(+b.dataset.i);
+  else if (act === 'hit') hit(+b.dataset.i);
   else if (act === 'fault') fault(+b.dataset.i);
   else if (act === 'pts') adjust(b.dataset.team, +b.dataset.d);
-  else if (act === 'reset-points') { S.teams.forEach(t => { t.points = 0; t.faults = 0; }); log('Points reset.'); save(); render(); }
+  else if (act === 'reset-points') { S.teams.forEach(t => { t.points = 0; t.faults = 0; t.rally = 0; }); S.best = null; log('Points reset.'); save(); render(); }
   else if (act === 'save-game') saveGame();
   else if (act === 'reset-all') { if (confirm('Clear all teams, points and saved games?')) { S = fresh(); TRACK = []; ballAt = SERVER; save(); render(); } }
 });

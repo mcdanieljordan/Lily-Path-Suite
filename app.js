@@ -45,6 +45,7 @@ function seedLib() {
     app('a12', 'Workout Wednesday K', G + 'Lily-Path-Suite/apps/workout-wednesday-kinder.html', 'apps/workout-wednesday-kinder.html'),
     app('a13', 'Workout Wednesday 3rd', G + 'Lily-Path-Suite/apps/workout-wednesday-3rd.html', 'apps/workout-wednesday-3rd.html'),
     app('a14', 'Team Math', G + 'Lily-Path-Suite/apps/team-math.html', 'apps/team-math.html'),
+    app('a15', '4-Square Court', G + 'Lily-Path-Suite/apps/court-view.html', 'apps/court-view.html'),
     ai('a9', 'Gemini', 'https://gemini.google.com/app'),
     ai('a10', 'Claude', 'https://claude.ai/new'),
     ai('a11', 'ChatGPT', 'https://chatgpt.com/'),
@@ -72,7 +73,7 @@ function seed() {
   return {
     day: defaultDay(),
     periods, plan,
-    seedV: 15,
+    seedV: 16,
     lib: seedLib(),
   };
 }
@@ -121,6 +122,14 @@ function addWorkoutDecks(st) {
 /* v15: the old combined Ribbit-Leader tile is gone for good (Ribbit Rabbit and Leader Locator are two apps that talk to each other).
    Runs on this device's layout and on any synced layout, so an older device can't bring it back. */
 const isCombo = i => i && (i.id === 'a0' || /ribbit-rabbit\.html\?combo=1/.test((i.url || '') + ' ' + (i.local || '')));
+/* v16: the 4-Square court view joins the app list (right after Team Math). */
+function addCourtTile(st) {
+  if ((st.seedV || 0) >= 16) return;
+  st.lib = st.lib || [];
+  const n = seedLib().find(i => i.id === 'a15');
+  if (n && !st.lib.some(i => i.id === 'a15' || (i.local || '') === n.local)) { const k = st.lib.findIndex(i => i.id === 'a14'); st.lib.splice(k < 0 ? st.lib.length : k + 1, 0, n); }
+  st.seedV = 16;
+}
 function dropCombo(st) {
   if ((st.seedV || 0) >= 15) return;
   const gone = new Set((st.lib || []).filter(isCombo).map(i => i.id));
@@ -128,7 +137,7 @@ function dropCombo(st) {
   if (gone.size && st.weeks) for (const w in st.weeks) for (const d in st.weeks[w]) for (const p in st.weeks[w][d]) { const c = st.weeks[w][d][p]; if (c && c.items) c.items = c.items.filter(x => !gone.has(x.id)); }
   st.seedV = 15;
 }
-addWorkoutDecks(S); dropCombo(S);
+addWorkoutDecks(S); dropCombo(S); addCourtTile(S);
 if (!S.at) S.at = FRESH ? 0 : Date.now();
 let syncSoon = () => {};
 const save = () => { S.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ ...S, wk: undefined, lib: S.lib.filter(i => !i.blob && !i.temp) })); } catch (e) {} syncSoon(); };
@@ -883,7 +892,7 @@ function mkView(it) {
     return el;
   }
   if (isWeb(it)) {
-    el.innerHTML = `<div class="wbar"><button data-w="back" title="Back">${ICON.back}</button><button data-w="fwd" title="Forward">${ICON.fwd}</button><button data-w="reload" title="Reload">${ICON.reload}</button><div class="addr">${esc(u)}</div>${isLL(it) ? '<button class="bijbtn" data-w="bij" title="Send these groups to Battleship Jeopardy">⚓ Send to Battleship</button>' : ''}<i class="spin"></i><button data-w="star" title="Add to bookmarks bar">☆</button><button data-w="ext" title="Open in Chrome">${ICON.ext}</button></div>`;
+    el.innerHTML = `<div class="wbar"><button data-w="back" title="Back">${ICON.back}</button><button data-w="fwd" title="Forward">${ICON.fwd}</button><button data-w="reload" title="Reload">${ICON.reload}</button><div class="addr">${esc(u)}</div>${isLL(it) ? '<button class="bijbtn" data-w="bij" title="Send these groups to Battleship Jeopardy">⚓ Send to Battleship</button><button class="bijbtn" data-w="sq4" title="Send these groups to the 4-Square court view">🟡 Send to 4-Square</button>' : ''}<i class="spin"></i><button data-w="star" title="Add to bookmarks bar">☆</button><button data-w="ext" title="Open in Chrome">${ICON.ext}</button></div>`;
     let wv;
     if (IS_APP) {
       wv = document.createElement('webview');
@@ -921,6 +930,7 @@ function mkView(it) {
         if (w === 'reload') IS_APP ? wv.reload() : (wv.src = wv.src);
         if (w === 'star') toggleBookmarkFor(it.id);
         if (w === 'bij') sendGroups(wv);
+        if (w === 'sq4') sendTo4Square();
         if (w === 'ext') IS_APP ? window.lily.openExternal(IS_APP && wv.getURL ? wv.getURL() : u) : window.open(u, '_blank');
       } catch (err) {}
     });
@@ -1085,6 +1095,14 @@ async function sendGroups(wv) {
   let found = false;
   try { found = await wv.executeJavaScript(`(() => { const b = [...document.querySelectorAll('button')].find(x => /export groups/i.test(x.textContent || '')); if (!b) return false; b.click(); return true; })()`); } catch (e) {}
   if (!found) toast('Make groups in Leader Locator first, then tap this again');
+}
+/* Send to 4-Square: Leader Locator already saves the current class's groups (in member order) for the court view, so this opens the court view with them. */
+function sendTo4Square() {
+  let it = item('a15') || S.lib.find(i => /court-view/i.test((i.url || '') + (i.local || '')));
+  if (!it) { addCourtTile(S); it = item('a15'); save(); renderToday(); }
+  if (!it) { toast('Could not open 4-Square'); return; }
+  openItem(it.id);
+  toast('Opened 4-Square with the current groups');
 }
 function gradeFor(cls) { if (/^k/i.test(cls.trim())) return 0; const m = cls.match(/\d/); return m ? Math.min(10, +m[0]) : 3; }
 function importGroups(text, fname) {
@@ -1430,7 +1448,7 @@ function applyRemote(r) {
   const keep = S.lib.filter(i => i.path || i.blob || i.temp);
   const ids = new Set((r.lib || []).map(i => i.id));
   r.lib = (r.lib || []).concat(keep.filter(i => !ids.has(i.id)));
-  r.day = S.day; migrateWeeks(r); r.wk = S.wk; addWorkoutDecks(r); dropCombo(r);
+  r.day = S.day; migrateWeeks(r); r.wk = S.wk; addWorkoutDecks(r); dropCombo(r); addCourtTile(r);
   S = r;
   try { localStorage.setItem(KEY, JSON.stringify({ ...S, lib: S.lib.filter(i => !i.blob && !i.temp) })); } catch (e) {}
   for (const o of [...open]) if (!item(o.id)) closeTab(o.id);

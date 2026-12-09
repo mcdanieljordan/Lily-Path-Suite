@@ -3,43 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Court View</title>
+<title>Four Square Courts</title>
 <style>
-:root{--ink:#1c2220;--muted:#5d645e;--bg:#f4f3ee;--panel:#fff;--line:#d9d6cb;--blue:#1010ee;--red:#e0342a;--gold:#f7d56b;--purple:#8a2be2}
-:root[data-lily-mode="dark"]{--ink:#f4fbf4;--muted:#b9c4bb;--bg:#101412;--panel:#1b221e;--line:#34403a}
-@media (prefers-color-scheme: dark){:root:not([data-lily-mode="light"]){--ink:#f4fbf4;--muted:#b9c4bb;--bg:#101412;--panel:#1b221e;--line:#34403a}}
+:root{--ink:#1c2220;--muted:#5d645e;--grass:#57b65a;--grass2:#4aa64e;--card:#fff}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
-body{padding:14px 16px 40px}
-h1{font-size:22px;margin:4px 0 2px}
-.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
-button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 14px;background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12);cursor:pointer}
-button.primary{background:#2f7d5b;color:#fff}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
-.card h2{font-size:16px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:center}
-.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.25)}
-svg{width:100%;height:auto;display:block}
-.line{margin-top:8px;font-size:14px}
-.line b{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-top:6px}
-.empty{color:var(--muted)}
-textarea{width:100%;min-height:150px;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-.note{font-size:12px;color:var(--muted);margin-top:10px}
-dialog{border:0;border-radius:16px;padding:16px;max-width:520px;width:calc(100% - 32px);background:var(--panel);color:var(--ink)}
+html,body{margin:0;color:var(--ink);font:15px/1.35 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",-apple-system,system-ui,sans-serif}
+body{padding:12px 16px 30px;min-height:100vh;background:radial-gradient(circle at 20% 10%,#6cc56e 0,transparent 40%),radial-gradient(circle at 85% 90%,#6cc56e 0,transparent 35%),var(--grass)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:10px}
+h1{font-size:28px;margin:0;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.18);letter-spacing:.01em}
+h1 span{display:inline-block;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-6deg)}}
+.sub{color:#eaffea;font-size:13px;font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:9px 16px;background:#fff;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer;transition:transform .1s}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+button:disabled{opacity:.5;cursor:default}
+button.go{background:#2e7df0;color:#fff}
+button.bad{background:#e8413a;color:#fff}
+button.gold{background:#ffd23f}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:rgba(255,255,255,.16);border:3px solid rgba(255,255,255,.55);border-radius:22px;padding:10px 12px 12px}
+.card h2{font-size:20px;margin:0 0 6px;color:#fff;display:flex;align-items:center;gap:8px;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.card h2 .team{font-size:13px;background:#fff;color:var(--ink);border-radius:999px;padding:3px 10px;text-shadow:none;display:flex;align-items:center;gap:6px}
+.card h2 .btns{margin-left:auto;display:flex;gap:6px}
+.card h2 button{padding:6px 12px;font-size:13px}
+svg.court{display:block;width:100%;height:auto;max-height:52vh;margin:0 auto}
+.line{margin-top:6px;font-size:13px;color:#fff;font-weight:700}
+.line b{opacity:.8;margin-right:4px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #fff;vertical-align:-1px}
+.empty{color:#eaffea;font-weight:700;padding:30px 0;text-align:center}
+textarea{width:100%;min-height:150px;font:inherit;padding:10px;border-radius:12px;border:1px solid #ccc}
+.note{font-size:12px;color:#eaffea;margin-top:10px}
+dialog{border:0;border-radius:18px;padding:16px;max-width:520px;width:calc(100% - 32px)}
+dialog .note{color:var(--muted)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 </style>
 </head>
 <body>
-<h1>Court View</h1>
-<div class="sub" id="sub">Groups from Leader Locator, placed on the four squares. The person in position 4 serves first.</div>
-<div class="bar">
-  <button class="primary" id="btnPaste">Paste groups</button>
-  <button id="btnReload">Reload from Leader Locator</button>
-  <button id="btnClear">Clear pasted groups</button>
+<div class="top">
+  <h1><span>🏐</span> Four Square Courts</h1>
+  <div class="sub" id="sub"></div>
+  <div class="bar">
+    <button class="gold" id="btnAllRally">▶ Rally on all courts</button>
+    <button id="btnPaste">Paste groups</button>
+    <button id="btnReload">Reload from Leader Locator</button>
+    <button id="btnClear">Clear pasted</button>
+  </div>
 </div>
 <div class="grid" id="grid"></div>
-<div class="note">Each square keeps its own number layout from the diagram. Numbers turn with the square: Square 3 is turned a quarter turn and Square 4 is upside down. Rotation: groups turn <b>clockwise</b> (1 → 4 → 3 → 2 → 1) — tell Coach if that is the wrong way.</div>
+<div class="note">Groups turn clockwise (1 → 4 → 3 → 2). Position 4 serves first. Tap ▶ Rally to watch a good rally, ✖ Fault to see a different fault each time.</div>
 
 <dialog id="dlg">
   <form method="dialog">
@@ -88,108 +101,227 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     return out;
   }
 
-  /* Names in each quadrant: the quadrant whose printed number is p gets member p. */
-  function quadrantNames(court, members) {
-    var q = [null, null, null, null];
-    for (var qi = 0; qi < 4; qi++) {
-      var p = court.nums[qi];
-      q[qi] = members[p - 1] || '';
+  /* ---------- names: first name only; add last initial only when two kids share a first name ---------- */
+  function splitName(raw) {
+    var t = String(raw || '').trim();
+    if (!t) return { first: '', last: '' };
+    if (t.indexOf(',') >= 0) { /* roster style "Last, First" */
+      var lf = t.split(','), last = lf[0].trim(), rest = lf.slice(1).join(' ').trim().split(/\s+/);
+      return { first: rest[0] || last, last: rest[0] ? last : '' };
     }
-    return q;
+    var w = t.split(/\s+/);
+    return { first: w[0], last: w.length > 1 ? w[w.length - 1] : '' };
+  }
+  var FIRST_COUNT = {};
+  function countFirsts(groups) {
+    FIRST_COUNT = {};
+    groups.forEach(function (g) { (g.members || []).forEach(function (m) { var f = splitName(m).first.toLowerCase(); if (f) FIRST_COUNT[f] = (FIRST_COUNT[f] || 0) + 1; }); });
+  }
+  function shortName(raw) {
+    var n = splitName(raw); if (!n.first) return '';
+    var f = n.first.replace(/\.$/, '');
+    return (FIRST_COUNT[n.first.toLowerCase()] > 1 && n.last) ? f + ' ' + n.last.charAt(0).toUpperCase() + '.' : f;
   }
 
-  /* Students show as first name + last initial only (school privacy rule). */
-  /* Big, upright name in a quadrant (about 96px wide). One line if it fits at a good size, else first name over last initial. */
-  function nameSVG(label, x, y, col) {
-    var W = 94, k = 0.58, parts = label.split(' ');
-    var one = Math.min(26, Math.floor(W / (label.length * k)));
-    var lines = (one >= 19 || parts.length < 2) ? [label] : [parts[0], parts.slice(1).join(' ')];
-    var size = Math.max(12, Math.min(26, Math.floor(W / (Math.max.apply(null, lines.map(function (l) { return l.length; })) * k))));
-    var lh = size + 2, top = y - (lines.length - 1) * lh / 2 + size * 0.35;
-    var out = '<rect x="' + (x - 50) + '" y="' + (y - 4 - lines.length * lh / 2) + '" width="100" height="' + (lines.length * lh + 8) + '" rx="8" fill="' + esc(col) + '" opacity=".16"/>';
-    lines.forEach(function (l, i) {
-      out += '<text x="' + x + '" y="' + (top + i * lh) + '" text-anchor="middle" font-size="' + size + '" font-weight="800" fill="#111">' + esc(l) + '</text>';
-    });
-    return out;
-  }
-  function shortName(name) {
-    var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) return parts[0] + ' ' + parts[parts.length - 1][0] + '.';
-    return parts[0] || '';
-  }
-  /* First letter of first name + first letter of last name (or two letters if only one name). Later: the profile picture. */
-  function initials(name) {
-    var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    return (parts[0] || '').slice(0, 2).toUpperCase();
-  }
+  /* ---------- court geometry (viewBox 400 x 450) ---------- */
+  var QX = [20, 200, 20, 200], QY = [20, 20, 200, 200], QS = 180;
+  var POS_COL = { 1: '#e8413a', 2: '#2e7df0', 3: '#ffcc2e', 4: '#35b04a' };
+  var POS_DARK = { 1: '#b52b25', 2: '#1d5cc0', 3: '#d9a400', 4: '#22863a' };
+  var SKIN = ['#f8d6b8', '#eebc90', '#cf9466', '#9a6440', '#f3c9a4'];
+  var HAIR = ['#3b2416', '#6b3f1f', '#1d1410', '#a8642a', '#2c1b10'];
+  function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+  function qOf(court, p) { return court.nums.indexOf(p); }
+  function player(court, p) { var q = qOf(court, p); return { x: QX[q] + 90, y: QY[q] + 82 }; }
+  function bounceAt(court, p) { var q = qOf(court, p), x = QX[q] + 90, y = QY[q] + 90; return { x: x + (200 - x) * .45, y: y + (200 - y) * .45 }; }
+  function lineBetween(court, a, b) { var A = player(court, a), B = player(court, b); return { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }; }
+  function outside(court, p) { var q = qOf(court, p), x = QX[q] + 90, y = QY[q] + 90; return { x: x < 200 ? 6 : 394, y: y < 200 ? y - 30 : y + 30 }; }
 
-  function courtSvg(court, first) {
-    var names = first ? quadrantNames(court, first.members) : [null, null, null, null];
-    var numsT = court.nums;
-    var ballX = /R$/.test(court.ballAt) ? 252 : 36, ballY = /^T/.test(court.ballAt) ? 36 : 252;
-    var door = { top: 'M150 6 L150 22 M142 14 L150 22 L158 14', bottom: 'M150 294 L150 278 M142 286 L150 278 L158 286', right: 'M294 150 L278 150 M286 142 L278 150 L286 158' }[court.door];
-    var rot = court.turn;
-    var s = '<svg viewBox="0 0 300 300" role="img" aria-label="' + esc(court.name) + '">';
-    s += '<rect x="22" y="22" width="256" height="256" rx="10" fill="#9c9c9c" stroke="#1010ee" stroke-width="12"/>';
-    s += '<line x1="150" y1="34" x2="150" y2="266" stroke="#e0342a" stroke-width="3"/>';
-    s += '<line x1="34" y1="150" x2="266" y2="150" stroke="#e0342a" stroke-width="3"/>';
-    s += '<rect x="46" y="46" width="208" height="208" fill="#fff" stroke="#111" stroke-width="1.5"/>';
-    s += '<line x1="150" y1="46" x2="150" y2="254" stroke="#111" stroke-width="1.5"/><line x1="46" y1="150" x2="254" y2="150" stroke="#111" stroke-width="1.5"/>';
-    /* serve corner ball */
-    var bx = court.ballAt.charAt(1) === 'R' ? 264 : 36, by = court.ballAt.charAt(0) === 'T' ? 36 : 264;
-    s += '<circle cx="' + bx + '" cy="' + by + '" r="9" fill="' + court.ball + '" stroke="#333" stroke-width="1.5"/>';
-    s += '<path d="' + door + '" stroke="#8a2be2" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
-    /* quadrant labels: number + name, turned with the square */
-    var cx = [98, 202, 98, 202], cy = [98, 98, 202, 202];
-    var ql = [46, 150, 46, 150], qt = [46, 46, 150, 150];
-    var col = first ? first.color : '#2f7d5b';
-    for (var qi = 0; qi < 4; qi++) {
-      var p = numsT[qi];
-      var t = 'rotate(' + rot + ' ' + cx[qi] + ' ' + cy[qi] + ')';
-      var nm = names[qi] || '';
-      /* the number turns with the square; the name stays upright so it is easy to read */
-      s += '<g transform="' + t + '">';
-      s += '<text x="' + (ql[qi] + 11) + '" y="' + (qt[qi] + 23) + '" text-anchor="start" font-size="17" font-weight="800" fill="#111">' + p + '</text>';
-      s += '</g>';
-      if (nm) s += nameSVG(shortName(nm), cx[qi], cy[qi] + 8, col);
-    }
-    /* clockwise rotation arrow in the middle of the square */
-    s += '<path d="M150 142 A8 8 0 1 1 142 150" fill="none" stroke="#1010ee" stroke-width="2.5" stroke-linecap="round"/>';
-    s += '<path d="M138 147 L142 150 L144 145" fill="none" stroke="#1010ee" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
-    s += '</svg>';
+  function kidSVG(name, p, server, teamCol) {
+    var pt = { x: 0, y: 0 }, h = hash(name), skin = SKIN[h % SKIN.length], hair = HAIR[(h >> 3) % HAIR.length], girl = (h >> 5) % 2;
+    var c = POS_COL[p], d = POS_DARK[p], s = '';
+    s += '<ellipse cx="0" cy="30" rx="26" ry="7" fill="#000" opacity=".18"/>';
+    s += '<circle r="30" fill="' + c + '" stroke="' + d + '" stroke-width="4"/>';
+    s += '<circle r="30" fill="url(#shine)"/>';
+    if (girl) s += '<path d="M-19 2 Q-22 18 -12 20 L12 20 Q22 18 19 2 Z" fill="' + hair + '"/>';
+    s += '<circle r="19" fill="' + skin + '" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>';
+    s += '<path d="M-19 -3 Q-19 -22 0 -22 Q19 -22 19 -3 Z" fill="' + esc(teamCol || d) + '" stroke="rgba(0,0,0,.3)" stroke-width="1.5"/>';
+    s += '<path d="M' + (girl ? '-19' : '4') + ' -4 L' + (girl ? '-27' : '27') + ' -4" stroke="' + esc(teamCol || d) + '" stroke-width="5" stroke-linecap="round"/>';
+    s += '<circle cx="-7" cy="2" r="2.6" fill="#222"/><circle cx="7" cy="2" r="2.6" fill="#222"/>';
+    s += '<circle cx="-12" cy="9" r="3.2" fill="#ff8a8a" opacity=".55"/><circle cx="12" cy="9" r="3.2" fill="#ff8a8a" opacity=".55"/>';
+    s += '<path d="M-7 9 Q0 17 7 9 Z" fill="#7a2a1a"/>';
+    if (server) s += '<path d="M-14 -24 L-16 -40 L-7 -31 L0 -43 L7 -31 L16 -40 L14 -24 Z" fill="#ffd23f" stroke="#c99a00" stroke-width="2" stroke-linejoin="round"/>';
     return s;
   }
+  function plateSVG(label, x, y) {
+    var size = label.length > 9 ? 17 : 21, w = Math.min(160, Math.max(70, label.length * size * .62 + 24));
+    return '<rect x="' + (x - w / 2) + '" y="' + (y - 17) + '" width="' + w + '" height="34" rx="17" fill="#fff" stroke="rgba(0,0,0,.2)" stroke-width="2"/>' +
+      '<text x="' + x + '" y="' + (y + size * .36) + '" text-anchor="middle" font-size="' + size + '" font-weight="900" fill="#1c2220">' + esc(label) + '</text>';
+  }
+
+  function courtSvg(court, ci, on) {
+    var s = '<svg class="court" id="cs' + ci + '" viewBox="0 0 400 450" role="img" aria-label="' + esc(court.name) + '">';
+    s += '<defs><radialGradient id="shine" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="ballg" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#ff8f86"/><stop offset=".6" stop-color="#e8413a"/><stop offset="1" stop-color="#b52b25"/></radialGradient></defs>';
+    s += '<rect x="10" y="10" width="380" height="380" rx="14" fill="#fff"/>';
+    for (var q = 0; q < 4; q++) {
+      var p = court.nums[q];
+      s += '<rect x="' + (QX[q] + 3) + '" y="' + (QY[q] + 3) + '" width="' + (QS - 6) + '" height="' + (QS - 6) + '" rx="6" fill="' + POS_COL[p] + '"/>';
+      var cx = QX[q] + 90, cy = QY[q] + 90;
+      s += '<g transform="rotate(' + court.turn + ' ' + cx + ' ' + cy + ')"><text x="' + (QX[q] + 14) + '" y="' + (QY[q] + 48) + '" font-size="42" font-weight="900" fill="#fff" stroke="rgba(0,0,0,.15)" stroke-width="2" paint-order="stroke">' + p + '</text></g>';
+    }
+    /* clockwise rotation arrows (dashed) */
+    [['M162 122 Q200 104 238 122', 236, 122, 15], ['M278 162 Q296 200 278 238', 278, 236, 105], ['M238 278 Q200 296 162 278', 164, 278, 195], ['M122 238 Q104 200 122 162', 122, 164, 285]].forEach(function (a) {
+      s += '<path d="' + a[0] + '" fill="none" stroke="#fff6c8" stroke-width="4" stroke-dasharray="8 7" stroke-linecap="round" opacity=".9"/>';
+      s += '<path d="M-7 -6 L3 0 L-7 6" transform="translate(' + a[1] + ' ' + a[2] + ') rotate(' + a[3] + ')" fill="none" stroke="#fff6c8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+    });
+    s += '<g class="trail"></g>';
+    if (on) {
+      [1, 2, 3, 4].forEach(function (p) {
+        var nm = on.members[p - 1]; if (!nm) return;
+        var k = player(court, p);
+        s += '<g class="kid" data-p="' + p + '" transform="translate(' + k.x + ' ' + k.y + ')"><g class="bod">' + kidSVG(nm, p, p === 4, on.color) + '</g></g>';
+        s += plateSVG(shortName(nm), k.x, k.y + 52);
+      });
+    }
+    s += '<g class="fx"></g>';
+    var b = player(court, 4);
+    s += '<ellipse class="bsh" cx="' + (b.x + 30) + '" cy="' + (b.y + 30) + '" rx="12" ry="4" fill="#000" opacity=".22"/>';
+    s += '<g class="ball" transform="translate(' + (b.x + 30) + ' ' + (b.y + 18) + ')"><circle r="13" fill="url(#ballg)" stroke="#8f1f1a" stroke-width="2"/>' +
+      '<circle cx="-4" cy="-2" r="1.8" fill="#222"/><circle cx="4" cy="-2" r="1.8" fill="#222"/><path d="M-4 3 Q0 7 4 3" stroke="#222" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>';
+    s += '<g class="cap"><rect x="10" y="402" width="380" height="40" rx="20" fill="#fff" opacity=".95"/><text x="200" y="429" text-anchor="middle" font-size="19" font-weight="900" fill="#1c2220">' +
+      (on ? 'Tap ▶ Rally or ✖ Fault' : 'No group on this court') + '</text></g>';
+    return s + '</svg>';
+  }
+
+  /* ---------- ball animation ---------- */
+  var NS = 'http://www.w3.org/2000/svg', BUSY = {};
+  function el(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function Anim(svg) {
+    var ball = svg.querySelector('.ball'), sh = svg.querySelector('.bsh'), trail = svg.querySelector('.trail'), fx = svg.querySelector('.fx'), cap = svg.querySelector('.cap text');
+    var cur = { x: +sh.getAttribute('cx'), y: +sh.getAttribute('cy') };
+    function place(x, y, lift) {
+      ball.setAttribute('transform', 'translate(' + x + ' ' + (y - 12 - lift) + ') scale(' + (1 + lift / 160) + ')');
+      sh.setAttribute('cx', x); sh.setAttribute('cy', y); sh.setAttribute('opacity', .22 - Math.min(.14, lift / 600));
+    }
+    var A = {
+      say: function (t) { cap.textContent = t; return Promise.resolve(); },
+      clear: function () { trail.innerHTML = ''; fx.innerHTML = ''; return Promise.resolve(); },
+      fly: function (to, h, ms, dash) {
+        var from = { x: cur.x, y: cur.y }, path = el('path', { fill: 'none', stroke: '#fff', 'stroke-width': 4, 'stroke-dasharray': dash ? '2 8' : '9 7', 'stroke-linecap': 'round', opacity: .95 });
+        trail.appendChild(path);
+        var pts = [];
+        return new Promise(function (done) {
+          var t0 = performance.now();
+          (function step(now) {
+            var t = Math.min(1, (now - t0) / ms), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            var x = from.x + (to.x - from.x) * e, y = from.y + (to.y - from.y) * e, lift = h * 4 * e * (1 - e);
+            place(x, y, lift); pts.push(x.toFixed(1) + ' ' + (y - lift).toFixed(1)); path.setAttribute('d', 'M' + pts.join(' L'));
+            if (t < 1) requestAnimationFrame(step); else { cur = { x: to.x, y: to.y }; done(); }
+          })(t0);
+        });
+      },
+      bounce: function (good) {
+        var r = el('circle', { cx: cur.x, cy: cur.y, r: 6, fill: 'none', stroke: good === false ? '#ff2d2d' : '#fff', 'stroke-width': 4 });
+        fx.appendChild(r);
+        var t0 = performance.now();
+        (function step(now) { var t = Math.min(1, (now - t0) / 450); r.setAttribute('r', 6 + t * 18); r.setAttribute('opacity', 1 - t * .6); if (t < 1) requestAnimationFrame(step); })(t0);
+        return wait(120);
+      },
+      hit: function (p) {
+        var k = svg.querySelector('.kid[data-p="' + p + '"] .bod'); if (k) k.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.2)' }, { transform: 'scale(1)' }], { duration: 260 });
+        var b = el('text', { x: cur.x + 16, y: cur.y - 30, 'font-size': 22, 'font-weight': 900, fill: '#fff', stroke: '#1c2220', 'stroke-width': 3, 'paint-order': 'stroke' }); b.textContent = 'POP!';
+        fx.appendChild(b); setTimeout(function () { b.remove(); }, 380);
+        return wait(80);
+      },
+      mark: function (ok, text) {
+        var g = el('g', { transform: 'translate(' + cur.x + ' ' + (cur.y - 6) + ')' });
+        var inner = el('g', {}); g.appendChild(inner);
+        inner.appendChild(el('circle', { r: 24, fill: ok ? '#2fbf55' : '#e8413a', stroke: '#fff', 'stroke-width': 4 }));
+        inner.appendChild(el('path', { d: ok ? 'M-10 0 L-3 8 L11 -8' : 'M-9 -9 L9 9 M9 -9 L-9 9', stroke: '#fff', 'stroke-width': 6, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        fx.appendChild(g);
+        inner.animate([{ transform: 'scale(.2)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+        if (ok) confetti(svg, fx);
+        cap.textContent = text;
+        return wait(300);
+      },
+      home: function (court) { var b = player(court, 4); return A.fly({ x: b.x + 30, y: b.y + 30 }, 20, 400); }
+    };
+    return A;
+  }
+  function confetti(svg, fx) {
+    var cols = ['#ffd23f', '#e8413a', '#2e7df0', '#35b04a', '#fff'];
+    for (var i = 0; i < 26; i++) {
+      var r = el('rect', { x: 200, y: 200, width: 8, height: 12, rx: 2, fill: cols[i % cols.length] });
+      fx.appendChild(r);
+      var dx = (Math.random() - .5) * 360, dy = (Math.random() - .7) * 300;
+      r.animate([{ transform: 'translate(0,0) rotate(0)' , opacity: 1 }, { transform: 'translate(' + dx + 'px,' + (dy + 140) + 'px) rotate(' + (Math.random() * 720) + 'deg)', opacity: 0 }], { duration: 1400 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+    }
+  }
+
+  var FAULTS = ['line', 'out', 'double', 'catch'], FI = {};
+  var STATE = { placed: [] };
+  function nameAt(ci, p) { var on = STATE.placed[ci] && STATE.placed[ci][0]; return on ? shortName(on.members[p - 1]) || ('Player ' + p) : 'Player ' + p; }
+  function play(ci, kind) {
+    var court = COURTS[ci], svg = document.getElementById('cs' + ci);
+    if (!svg || BUSY[ci] || !(STATE.placed[ci] && STATE.placed[ci][0])) return Promise.resolve();
+    BUSY[ci] = true; setBtns(ci, true);
+    var a = Anim(svg), P = function (p) { return player(court, p); }, B = function (p) { return bounceAt(court, p); }, N = function (p) { return nameAt(ci, p); };
+    var seq = a.clear().then(function () { return a.home(court); }).then(function () { return a.clear(); });
+    function serveRally(steps) { /* steps: [[from, to], ...] good hits */
+      steps.forEach(function (st, i) {
+        seq = seq.then(function () { return a.say(i === 0 ? N(st[0]) + ' serves to ' + N(st[1]) + '!' : N(st[0]) + ' hits to ' + N(st[1]) + '!'); })
+          .then(function () { return a.fly(B(st[1]), i === 0 ? 90 : 70, 650); }).then(function () { return a.bounce(true); })
+          .then(function () { return a.fly(P(st[1]), 34, 330); }).then(function () { return a.hit(st[1]); });
+      });
+    }
+    if (kind === 'rally') {
+      serveRally([[4, 1], [1, 3], [3, 2], [2, 4], [4, 3]]);
+      seq = seq.then(function () { return a.mark(true, 'Great rally! One bounce, then hit it on.'); });
+    } else {
+      var f = FAULTS[(FI[ci] = ((FI[ci] == null ? -1 : FI[ci]) + 1) % FAULTS.length)];
+      serveRally([[4, 1]]);
+      if (f === 'line') {
+        seq = seq.then(function () { return a.say(N(1) + ' hits to ' + N(3) + '…'); }).then(function () { return a.fly(lineBetween(court, 3, 2), 80, 700); })
+          .then(function () { return a.bounce(false); }).then(function () { return a.mark(false, 'LINE BALL! ' + N(1) + ' is out.'); });
+      } else if (f === 'out') {
+        seq = seq.then(function () { return a.say(N(1) + ' hits it hard…'); }).then(function () { return a.fly(outside(court, 3), 110, 800); })
+          .then(function () { return a.bounce(false); }).then(function () { return a.mark(false, 'OUT of bounds! ' + N(1) + ' is out.'); });
+      } else if (f === 'double') {
+        var b2 = B(3), b2b = { x: (b2.x + P(3).x) / 2 + 10, y: (b2.y + P(3).y) / 2 + 12 };
+        seq = seq.then(function () { return a.say(N(1) + ' hits to ' + N(3) + '!'); }).then(function () { return a.fly(b2, 80, 650); }).then(function () { return a.bounce(true); })
+          .then(function () { return a.say(N(3) + ' waits too long…'); }).then(function () { return a.fly(b2b, 26, 420); }).then(function () { return a.bounce(false); })
+          .then(function () { return a.mark(false, 'TWO BOUNCES! ' + N(3) + ' is out.'); });
+      } else {
+        seq = seq.then(function () { return a.say(N(1) + ' hits to ' + N(2) + '!'); }).then(function () { return a.fly(B(2), 80, 650); }).then(function () { return a.bounce(true); })
+          .then(function () { return a.fly(P(2), 30, 330); }).then(function () { return wait(500); })
+          .then(function () { return a.mark(false, 'CAUGHT & HELD! ' + N(2) + ' is out. Hit it, don\'t hold it.'); });
+      }
+    }
+    return seq.then(function () { return wait(900); }).then(function () { BUSY[ci] = false; setBtns(ci, false); }, function () { BUSY[ci] = false; setBtns(ci, false); });
+  }
+  function setBtns(ci, dis) { document.querySelectorAll('[data-ci="' + ci + '"]').forEach(function (b) { b.disabled = dis; }); }
 
   function render() {
     var loaded = loadGroups();
-    sub.textContent = loaded.source ? 'Source: ' + loaded.source + '. The person in position 4 serves first.' : 'No groups yet. Open Leader Locator, or paste groups.';
-    var placed = assign(loaded.groups);
+    var src = loaded.source; try { var j = JSON.parse(src); if (j && j.name) src = j.name; } catch (e) {}
+    sub.textContent = src ? (src === 'pasted' ? 'Pasted groups' : src) : 'No groups yet. Open Leader Locator, or paste groups.';
+    countFirsts(loaded.groups);
+    var placed = STATE.placed = assign(loaded.groups);
     grid.innerHTML = COURTS.map(function (court, i) {
-      var list = placed[i];
-      var on = list[0], waiting = list.slice(1);
-      var head = '<h2><span>' + esc(court.name) + '</span><span style="font-size:12px;color:var(--muted)">' + (court.turn ? 'numbers turned ' + court.turn + '°' : 'numbers upright') + '</span></h2>';
-      var body = svgOr(court, on);
-      var who = '';
-      if (on) {
-        var byPos = [1, 2, 3, 4].map(function (p) { return { p: p, name: on.members[p - 1] || '' }; });
-        who = '<div class="line"><span class="dot" style="background:' + esc(on.color) + '"></span><b>On court now: ' + esc(on.name) + '</b>' +
-          byPos.map(function (x) { return (x.p === 4 ? 'Position 4 (serves first): ' : 'Position ' + x.p + ': ') + esc(shortName(x.name) || '—'); }).join('<br>') + '</div>';
-      } else {
-        who = '<div class="line empty">No group on this square.</div>';
-      }
-      var lineHtml = '';
-      if (waiting.length) {
-        lineHtml = '<div class="line"><b>Line, in order</b>' + waiting.map(function (g, k) {
-          return '<div><span class="dot" style="background:' + esc(g.color) + '"></span>' + (k + 1) + '. ' + esc(g.name) + ': ' + g.members.map(function (m) { return esc(shortName(m)); }).join(', ') + '</div>';
-        }).join('') + '</div>';
-      }
-      return '<section class="card">' + head + body + who + lineHtml + '</section>';
+      var list = placed[i], on = list[0], waiting = list.slice(1);
+      var head = '<h2>' + esc(court.name) + (on ? '<span class="team"><span class="dot" style="background:' + esc(on.color) + ';border-color:#ccc"></span>' + esc(on.name) + '</span>' : '') +
+        '<span class="btns"><button class="go" data-ci="' + i + '" data-k="rally">▶ Rally</button><button class="bad" data-ci="' + i + '" data-k="fault">✖ Fault</button></span></h2>';
+      var lineHtml = waiting.length ? '<div class="line"><b>Next up:</b>' + waiting.map(function (g) {
+        return '<span class="dot" style="background:' + esc(g.color) + '"></span> ' + esc(g.name) + ' (' + g.members.map(function (m) { return esc(shortName(m)); }).join(', ') + ')';
+      }).join(' &nbsp; ') + '</div>' : '';
+      return '<section class="card">' + head + courtSvg(court, i, on) + lineHtml + '</section>';
     }).join('');
+    grid.querySelectorAll('button[data-ci]').forEach(function (b) { b.onclick = function () { play(+b.dataset.ci, b.dataset.k); }; });
   }
-  function svgOr(court, on) { return courtSvg(court, on); }
 
   document.getElementById('btnReload').onclick = render;
+  document.getElementById('btnAllRally').onclick = function () { [0,1,2,3].forEach(function (i) { play(i, 'rally'); }); };
   document.getElementById('btnClear').onclick = function () { try { localStorage.removeItem(MANUAL); } catch (e) {} render(); };
   var dlg = document.getElementById('dlg');
   document.getElementById('btnPaste').onclick = function () { dlg.showModal(); };

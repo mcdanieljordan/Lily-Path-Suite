@@ -3,470 +3,916 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Playground Games</title>
+<title>Playground Games · Four Square</title>
+<script src="lily-theme.js"></script>
 <style>
-:root{--ink:#1d2430;--bg:#f5f6f8;--card:#fff;--line:#c9ced8;--accent:#2f6fdb;--red:#d63c3c;--green:#2e9e5b}
+:root{--ink:#f4fbf4;--muted:#b9c4bb;--bg:#101412;--panel:#1b221e;--panel2:#222b26;--line:#34403a;--accent:#3d8bfd;--green:#2fa36b;--red:#e0483f;--gold:#f7c948;--warn:#f29a2e}
+:root[data-lily-mode="light"]{--ink:#1c2220;--muted:#5d645e;--bg:#f4f3ee;--panel:#fff;--panel2:#f7f7f3;--line:#d9d6cb}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--ink);color:#fff}
-header h1{font-size:20px;margin:0}
-main{display:grid;grid-template-columns:minmax(300px,1fr) minmax(340px,1.2fr);gap:12px;padding:12px}
-@media (max-width:860px){main{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
-h2{font-size:17px;margin:0 0 8px}
-h3.cat{font-size:14px;margin:10px 0 4px;color:#555;text-transform:uppercase;letter-spacing:.04em}
-button{font:inherit;padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;min-height:36px}
-button.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
-button.red{background:var(--red);color:#fff;border-color:var(--red)}
-button.grn{background:var(--green);color:#fff;border-color:var(--green)}
-select,input,textarea{font:inherit;padding:6px;border:1px solid var(--line);border-radius:6px;max-width:100%}
-textarea{width:100%;min-height:70px}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header h1{font-size:19px;margin:0 8px 0 0;white-space:nowrap}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button.on{background:var(--accent);color:#fff}
+.sp{flex:1}
+main{padding:12px 14px 60px}
+.view{display:none}.view.show{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+h3{font-size:13px;margin:12px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+button{font:inherit;font-weight:650;border:1px solid var(--line);border-radius:10px;padding:7px 12px;background:var(--panel2);color:var(--ink);cursor:pointer;min-height:36px}
+button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.grn{background:var(--green);border-color:var(--green);color:#fff}
+button.red{background:var(--red);border-color:var(--red);color:#fff}
+button.big{font-size:18px;padding:10px 16px}
+button.sm{min-height:28px;padding:3px 8px;font-size:13px}
+button.sel{outline:3px solid var(--gold);outline-offset:-1px}
+select,input,textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink);max-width:100%}
+textarea{width:100%;min-height:80px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
-.grow{flex:1}
-.team{display:flex;align-items:center;gap:8px;padding:8px;border-left:10px solid #888;background:#fafbfc;border-radius:8px;margin:6px 0}
-.team .nm{flex:1;font-weight:600}
-.mem{font-size:13px;color:#555;font-weight:400}
-.pts{font-size:20px;font-weight:700;min-width:44px;text-align:center}
-.chk{display:block;margin:4px 0}
-.muted{color:#666;font-size:14px}
-.sq{border-top:1px solid var(--line);padding:6px 0}
-#log{max-height:200px;overflow:auto;font-size:14px}
-#status{min-height:22px;color:#1d4f9c;font-weight:600}
-svg text{font-family:system-ui,Arial,sans-serif}
+.muted{color:var(--muted);font-size:13px}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px;margin:2px 3px 2px 0;background:var(--panel2)}
+.chip.warn{border-color:var(--warn);color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px}
+.split{display:grid;grid-template-columns:minmax(320px,1.25fr) minmax(300px,1fr);gap:12px;align-items:start}
+@media (max-width:900px){.split{grid-template-columns:1fr}}
+.sticky{position:sticky;top:64px}
+svg{width:100%;height:auto;display:block;user-select:none}
+svg .quad{cursor:pointer}
+svg .quad:hover{fill-opacity:.85}
+.cap{min-height:24px;font-weight:700;color:var(--gold);margin:6px 2px}
+.court.big{grid-column:1/-1}
+.court.big svg{max-width:760px;margin:auto}
+.rally{font-size:34px;font-weight:800;line-height:1}
+.stat{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin:4px 0}
+.stat div{font-size:12px;color:var(--muted)}
+.stat b{display:block;font-size:22px;color:var(--ink)}
+.faultbox{border:2px solid var(--red);border-radius:12px;padding:8px;margin-top:6px}
+.team{display:flex;gap:8px;align-items:center;padding:7px 8px;border-left:10px solid #888;background:var(--panel2);border-radius:10px;margin:6px 0}
+.team .nm{flex:1;font-weight:700}
+.team .mem{font-size:12px;color:var(--muted);font-weight:400}
+.pts{font-size:24px;font-weight:800;min-width:48px;text-align:center}
+.preset{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.preset button{text-align:left;padding:10px;min-height:70px;display:flex;flex-direction:column;gap:3px}
+.preset button small{font-weight:400;color:var(--muted);font-size:12px}
+.preset button.sel small{color:inherit}
+.grp{border-top:1px solid var(--line);padding:8px 0}
+.grp .opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.opt button{border:0;border-radius:0;min-height:34px}
+.opt button+button{border-left:1px solid var(--line);padding:4px 9px}
+.opt.on>button:first-child{background:var(--accent);color:#fff}
+.note{border-left:4px solid var(--warn);padding:6px 10px;background:var(--panel2);border-radius:6px;margin:6px 0;font-size:14px}
+.step{font-size:26px;line-height:1.3;font-weight:700;margin:10px 0}
+.stepsub{font-size:20px;color:var(--muted)}
+.timer{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums}
+#log{max-height:220px;overflow:auto;font-size:13px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:999px;font-weight:700;display:none;z-index:20;max-width:90vw}
+dialog{border:0;border-radius:14px;padding:16px;max-width:560px;width:calc(100% - 32px);background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.pmove{transition:transform .6s ease}
 </style>
 </head>
 <body>
 <header>
-  <h1>Playground Games</h1>
-  <div class="row">
-    <label>Game <select id="game"></select></label>
-    <button data-act="reset-all">Reset everything</button>
-  </div>
+  <h1>🟦 Four Square</h1>
+  <nav id="tabs">
+    <button data-tab="play" class="on">▶ Play</button>
+    <button data-tab="build">🧪 Build a game</button>
+    <button data-tab="teach">📺 Teach</button>
+    <button data-tab="guide">📘 Faults &amp; rules</button>
+  </nav>
+  <span class="sp"></span>
+  <label class="muted">Game <select id="gameSel"></select></label>
+  <button id="undoBtn" class="sm" title="Undo the last scoring action">↶ Undo</button>
+  <button id="soundBtn" class="sm">🔇</button>
 </header>
 
 <main>
-  <div>
-    <section class="card">
-      <h2>Teams</h2>
-      <div class="row">
-        <button class="pri" data-act="load-handoff">Load groups from Leader Locator</button>
-      </div>
-      <details>
-        <summary class="muted">Or paste teams (one per line, like “Red: Ava Lee, Ben Cruz”)</summary>
-        <textarea id="paste" placeholder="Red: Ava Lee, Ben Cruz&#10;Blue: Cam Diaz, Dee Park"></textarea>
-        <div class="row"><button data-act="paste-teams">Use pasted teams</button></div>
-      </details>
-      <div id="teams"></div>
-      <div class="row"><button data-act="reset-points">Reset points</button></div>
-    </section>
-
-    <section class="card">
-      <h2>Rules in play</h2>
-      <div class="row">
-        <label>Faults before a team rotates
-          <select id="faultsOut"><option value="1">1 fault</option><option value="2">2 faults</option></select>
-        </label>
-      </div>
-      <div id="rules"></div>
-      <h3 class="cat">Summary</h3>
-      <div id="summary"></div>
-      <h3 class="cat">Save this setup as a game</h3>
-      <div class="row">
-        <input id="newName" placeholder="Name, like Our Smash Rules">
-        <button data-act="save-game">Save game</button>
-      </div>
-    </section>
+<!-- ============ PLAY ============ -->
+<section class="view show" id="v-play">
+  <div class="card">
+    <h2><span id="playTitle"></span></h2>
+    <div id="playChips"></div>
+    <div class="muted" style="margin-top:4px">Tap a square on a court to send the ball there (it counts a hit and draws the ball's path). Tap <b>Fault</b> to end the rally. Positions match Court View.</div>
   </div>
-
-  <div>
-    <section class="card">
-      <h2>Court</h2>
-      <div id="court"></div>
-      <div class="row">
-        <label>Ball goes to
-          <select id="target">
-            <option value="0">Square 1</option>
-            <option value="1">Square 2</option>
-            <option value="2">Square 3</option>
-            <option value="3">Square 4</option>
-          </select>
-        </label>
-        <button class="pri" data-act="serve">Serve from Square 4</button>
-        <button data-act="send">Send ball to target</button>
-        <button data-act="clear-track">Clear track</button>
+  <div class="grid" id="courts"></div>
+  <div class="split" style="margin-top:12px">
+    <div class="card">
+      <h2>Scoreboard <span class="sp"></span><button class="sm" data-act="reset-scores">Reset scores</button></h2>
+      <div id="board"></div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Teams</h2>
+        <div class="row">
+          <button class="pri" data-act="load-ll">Load groups from Leader Locator</button>
+          <button data-act="open-make">Make or paste teams</button>
+        </div>
+        <div class="row"><label>Courts in use <select id="nCourts"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+          <span class="muted">Extra teams wait in line beside their court.</span></div>
       </div>
-      <div class="row">
-        <label>Fault type
-          <select id="ftype">
-            <option>Out of bounds or line</option>
-            <option>Wrong number of bounces</option>
-            <option>Carry or hold</option>
-            <option>Wrong square</option>
-            <option>Closed fist or hit too hard</option>
-            <option>Other</option>
-          </select>
-        </label>
-      </div>
-      <div id="best"></div>
-      <div id="squares"></div>
-    </section>
-
-    <section class="card">
-      <h2>Activity</h2>
-      <div id="status"></div>
-      <div id="log"></div>
-    </section>
+      <div class="card"><h2>Activity</h2><div id="log"></div></div>
+    </div>
   </div>
+</section>
+
+<!-- ============ BUILD ============ -->
+<section class="view" id="v-build">
+  <div class="split">
+    <div>
+      <div class="card">
+        <h2>1 · Pick a game style</h2>
+        <div class="preset" id="presets"></div>
+      </div>
+      <div class="card">
+        <h2>2 · Set each rule</h2>
+        <div class="muted">Pick one choice per row. ▶ shows what it looks like on the court.</div>
+        <div id="groups"></div>
+      </div>
+      <div class="card">
+        <h2>3 · Add or remove extra rules and mini-games</h2>
+        <div id="addons"></div>
+      </div>
+    </div>
+    <div class="sticky">
+      <div class="card">
+        <h2>Preview</h2>
+        <div id="prevCourt"></div>
+        <div class="cap" id="prevCap">Press ▶ on any rule.</div>
+      </div>
+      <div class="card">
+        <h2>This game</h2>
+        <div id="buildNotes"></div>
+        <div id="buildSummary"></div>
+        <div class="row"><input id="saveName" placeholder="Name it, like Friday Rules" class="sp">
+          <button class="pri" data-act="save-game">Save game</button></div>
+        <div class="row" id="savedList"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TEACH ============ -->
+<section class="view" id="v-teach">
+  <div class="split">
+    <div class="card">
+      <div id="teachCourt"></div>
+      <div class="cap" id="teachCap"></div>
+    </div>
+    <div class="card">
+      <span class="chip" id="teachCount"></span>
+      <div class="step" id="teachStep"></div>
+      <div class="stepsub" id="teachSub"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="big" data-act="teach" data-d="-1">← Back</button>
+        <button class="big grn" data-act="teach" data-d="1">Next →</button>
+        <button class="big" data-act="teach-replay">▶ Replay</button>
+        <button class="big" data-act="fullscreen">⛶ Full screen</button>
+      </div>
+      <h3>Timer</h3>
+      <div class="row"><span class="timer" id="timer">00:00</span>
+        <button data-act="timer" data-s="60">1 min</button><button data-act="timer" data-s="180">3 min</button>
+        <button data-act="timer" data-s="300">5 min</button><button data-act="timer" data-s="0">Stop</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GUIDE ============ -->
+<section class="view" id="v-guide">
+  <div class="split">
+    <div>
+      <div class="card"><h2>Faults</h2><div class="muted">Each one plays on the court. The ones in bold count in the game you picked.</div><div id="faultList"></div></div>
+      <div class="card"><h2>Where these rules come from</h2><div id="sources"></div></div>
+    </div>
+    <div class="sticky card">
+      <div id="guideCourt"></div>
+      <div class="cap" id="guideCap">Press a fault to watch it.</div>
+    </div>
+  </div>
+</section>
 </main>
 
+<dialog id="makeDlg">
+  <form method="dialog">
+    <h2>Make or paste teams</h2>
+    <h3>Make teams from a name list</h3>
+    <textarea id="roster" placeholder="One student per line (or commas)"></textarea>
+    <div class="row"><label>Team size <input id="tsize" type="number" min="2" max="8" value="5" style="width:70px"></label>
+      <button class="pri" value="make">Shuffle into teams</button></div>
+    <h3>Or paste finished teams</h3>
+    <textarea id="pasteTeams" placeholder="Red: Ava Lee, Ben Cruz, Cam Diaz, Dee Park, Eli Fox&#10;Blue: …"></textarea>
+    <div class="muted">Name order is position order: first name is position 1, fourth is position 4 (first server), fifth waits.</div>
+    <div class="row"><button class="pri" value="paste">Use pasted teams</button><span class="sp"></span><button value="cancel">Cancel</button></div>
+  </form>
+</dialog>
+<div id="toast"></div>
+
 <script>
-/* ---------- Setup data ---------- */
-const KEY = 'pg-games-v1';
-const HANDOFF = 'lily-groups-handoff', CUR = 'lily-current-class';
-const TEAM_COLORS = ['#e8483f','#f29a2e','#f2d43a','#8bd14f','#2fb06a','#2bc2c9','#3a7bd5','#8a5cd6','#e163b8','#9aa3ad'];
-const SIZE = 180;
-const SQ = [{x:20,y:20},{x:210,y:20},{x:20,y:210},{x:210,y:210}]; // Square 1 top-left … Square 4 bottom-right
-const SERVER = 3;                       // Square 4 serves first
-const DIAG = {0:3,1:2,2:1,3:0};         // diagonal partner of each square
+'use strict';
+/* =====================================================================
+   Playground Games · Four Square
+   Sections: rule data · state · court drawing · ANIMATIONS (replaceable) ·
+             play logic · builder · teach · guide · events
+   ===================================================================== */
 
+/* ---------------- Rule data ----------------
+   Each rule group holds choices; a game keeps one choice per group (like a Smash rule set).
+   demo = name of a script in DEMOS below. */
+const GROUPS = [
+  {id:'serve', title:'Serve', opts:[
+    {v:'across', title:'Across to 2', text:'Position 4 tosses the ball, lets it bounce in their own square, then hits it across the middle to position 2.', demo:'serve-across'},
+    {v:'entry',  title:'To square 1', text:'Position 4 bounces the ball and hits it to position 1, the entry square.', demo:'serve-entry'},
+    {v:'any',    title:'Any square', text:'Position 4 bounces the ball and may hit it to any other square.', demo:'serve-any'}]},
+  {id:'next', title:'After the serve', opts:[
+    {v:'picks', title:'Receiver picks 1 or 3', text:'Position 2 sends it to 1 or 3, never straight back to the server. After that, any other square.', demo:'next-picks'},
+    {v:'free',  title:'Any other square', text:'Every hit may go to any square except your own.', demo:'next-free'},
+    {v:'world', title:'Around the world', text:'The ball travels in order, clockwise: 1 → 4 → 3 → 2 → 1.', demo:'next-world'}]},
+  {id:'bounce', title:'Bounces', opts:[
+    {v:'one',  title:'One bounce', text:'Let the ball bounce once in your square, then hit it.', demo:'bounce-one'},
+    {v:'two',  title:'Two bounces', text:'Let it bounce twice in your square before you hit it.', demo:'bounce-two'},
+    {v:'none', title:'No bounce (volley)', text:'Keep it in the air. Hit it before it touches the ground.', demo:'bounce-none'},
+    {v:'own',  title:'Own square first (Downball)', text:'Hit it down into your own square first, so it bounces there and then goes to the next square.', demo:'bounce-own'}]},
+  {id:'contact', title:'Touching the ball', opts:[
+    {v:'hands', title:'Open hands, server tosses', text:'Only the server catches and tosses, to start. Everyone else hits with open hands: no catching, holding or carrying.', demo:'contact-hands'},
+    {v:'catch', title:'Catch and bounce', text:'Players may catch the ball, then bounce it to the next square right away.', demo:'contact-catch'},
+    {v:'feet',  title:'Feet only', text:'Pass with your feet. No hands after the serve.', demo:'contact-feet'}]},
+  {id:'lines', title:'Lines', opts:[
+    {v:'outer-in', title:'Outside in, inside out', text:'A ball on the outside line is IN. A ball on a middle line is OUT.', demo:'lines-outer-in'},
+    {v:'all-out',  title:'All lines out', text:'Any ball that lands on any line is OUT.', demo:'lines-all-out'},
+    {v:'inside-in',title:'Inside in, outside out', text:'A ball on a middle line is IN. A ball on the outside line is OUT.', demo:'lines-inside-in'},
+    {v:'redo',     title:'Line ball = do-over', text:'Any line ball is replayed. Nobody is out.', demo:'lines-redo'}]},
+  {id:'faults', title:'Faults before you rotate', opts:[
+    {v:'1', title:'1 fault', text:'One fault and the rally is over.'},
+    {v:'2', title:'2 faults', text:'The first fault is a warning. The second one counts.'},
+    {v:'3', title:'3 faults', text:'Two warnings, then it counts.'}]},
+  {id:'rotate', title:'Rotation after a fault', opts:[
+    {v:'all',  title:'Everyone moves up', text:'Everybody moves up one square (1→2→3→4). The server steps off, and the waiting player comes in at 1. Everyone gets a turn to serve.', demo:'rotate-all'},
+    {v:'up',   title:'Faulter goes out', text:'The player who faulted goes to the back of the line. Players below them move up one, and the waiting player comes in at 1.', demo:'rotate-up'},
+    {v:'none', title:'Stay put', text:'Nobody moves. Serve again.'}]},
+  {id:'score', title:'Scoring', opts:[
+    {v:'hits',   title:'Every hit = 1 point', text:'Each good hit adds a point for the team. Longest rally is tracked too.'},
+    {v:'best',   title:'Best rally wins', text:'The team with the longest rally wins.'},
+    {v:'outs',   title:'Fewest outs wins', text:'Every fault is an out. The team with the fewest outs wins.'},
+    {v:'manual', title:'Coach gives points', text:'Only the +1 and −1 buttons change points.'}]}
+];
+const ADDONS = [
+  {id:'ref',      cat:'Fair play',  title:'Waiting player is the ref', text:'The waiting player calls lines and faults.'},
+  {id:'redo',     cat:'Fair play',  title:'Do-over', text:'An unclear call is replayed. Nobody is out.'},
+  {id:'playon',   cat:'Fair play',  title:'Play on', text:'The ref says “Play on” when there is no fault.'},
+  {id:'showdown', cat:'Fair play',  title:'Showdown', text:'A tie or argument is settled with a quick two-square duel.'},
+  {id:'poach',    cat:'Ball rules', title:'No poaching', text:'Once it bounces in a square, only that player may hit it.', demo:'fault-poach'},
+  {id:'reverse',  cat:'Ball rules', title:'Reverse', text:'Call “Reverse!” before you hit to flip the direction. Needs Around the world.', demo:'reverse', needs:'world'},
+  {id:'air',      cat:'Ball rules', title:'Air balls', text:'Anyone may hit the ball in the air before it lands. Adult-league rule.', review:true},
+  {id:'sevenup',  cat:'Mini-games', title:'7-Up', text:'Count out loud on each hit. Skip 7 and any number ending in 7. A miss is a fault.'},
+  {id:'categories',cat:'Mini-games',title:'Categories', text:'Pick a category (animals, states, foods). Say a new one on every hit.'},
+  {id:'sentences',cat:'Mini-games', title:'Sentences', text:'Each hit adds one word to a sentence the court builds together.'},
+  {id:'switch',   cat:'Mini-games', title:'Switch!', text:'When Coach calls “Switch!”, pause and move to your new square, then serve again.'},
+  {id:'teaparty', cat:'Mini-games', title:'Tea party', text:'Two players keep a soft rally going between just their squares until one misses.'},
+  {id:'bottle',   cat:'Mini-games', title:'Bottle caps', text:'The server “caps” a square. It is out of play until the next serve.', review:true},
+  {id:'nopenny',  cat:'Ball rules', title:'No penny drops', text:'No faking a big hit and dropping the ball softly.'}
+];
+const FAULTS = [
+  {id:'double',  title:'Two bounces', text:'The ball bounced twice before they hit it.', demo:'fault-double', when:c => c.bounce === 'one' || c.bounce === 'own'},
+  {id:'three',   title:'Three bounces', text:'The ball bounced three times.', demo:'fault-three', when:c => c.bounce === 'two'},
+  {id:'early',   title:'Hit before the bounce', text:'They hit it in the air before it bounced.', demo:'fault-early', when:c => c.bounce !== 'none'},
+  {id:'drop',    title:'Touched the ground', text:'The ball hit the ground in a no-bounce game.', demo:'fault-drop', when:c => c.bounce === 'none'},
+  {id:'out',     title:'Out of bounds', text:'The ball landed outside the court.', demo:'fault-out', when:() => true},
+  {id:'line',    title:'Line ball', text:'The ball landed on a line that is out.', demo:'fault-line', when:c => c.lines !== 'redo'},
+  {id:'own',     title:'Into their own square', text:'They hit it into their own square.', demo:'fault-own', when:c => c.bounce !== 'own'},
+  {id:'carry',   title:'Catch or carry', text:'They caught, held or carried the ball. Only the server tosses.', demo:'fault-carry', when:c => c.contact !== 'catch'},
+  {id:'serve',   title:'Bad serve', text:'The serve went to the wrong square or did not bounce first.', demo:'fault-serve', when:c => c.serve !== 'any'},
+  {id:'back',    title:'Back to the server', text:'The receiver sent it straight back to 4 instead of to 1 or 3.', demo:'fault-back', when:c => c.next === 'picks'},
+  {id:'order',   title:'Out of order', text:'The ball skipped a square going around the world.', demo:'fault-order', when:c => c.next === 'world'},
+  {id:'full',    title:'Full (no own bounce)', text:'They hit it straight to another square without bouncing it in their own square first.', demo:'fault-full', when:c => c.bounce === 'own'},
+  {id:'poach',   title:'Poaching', text:'They hit a ball that bounced in someone else’s square.', demo:'fault-poach', when:() => true},
+  {id:'body',    title:'Wrong body part', text:c => c.contact === 'feet' ? 'They used hands in a feet-only game.' : 'They used a foot, knee or head instead of hands.', demo:'fault-body', when:() => true},
+  {id:'roll',    title:'Rolled ball', text:'The ball rolled along the ground instead of bouncing.', demo:'fault-roll', when:c => c.bounce !== 'none'},
+  {id:'word',    title:'Missed the count or word', text:'They said the wrong number or word (7-Up, Categories, Sentences).', demo:null, when:(c,a) => a.includes('sevenup') || a.includes('categories') || a.includes('sentences')},
+  {id:'other',   title:'Other', text:'Another fault the ref called.', demo:null, when:() => true}
+];
+const BASE = {serve:'across', next:'free', bounce:'one', contact:'hands', lines:'outer-in', faults:'1', rotate:'up', score:'hits'};
 const PRESETS = {
-  classic:  {name:'Classic', faultsOut:1, rules:['diag','one-bounce','hands','outer-in','rank','points']},
-  ourclass: {name:'Our PE Class (two faults)', faultsOut:2, rules:['diag','one-bounce','hands','outer-in','rank','points','ref','redo']},
-  beginner: {name:'Beginner (Blank Slate)', faultsOut:2, rules:['any','one-bounce','hands','inside-in','rank','redo']},
-  sevenup:  {name:'Mini: 7-Up', faultsOut:1, rules:['any','one-bounce','hands','outer-in','rank','7up']},
-  teamrally:{name:'Team Rally (3rd grade, count the rally)', faultsOut:1, rules:['across','team-rally','hands','rank']}
+  teamrally: {name:'Team Rally (3rd grade)', blurb:'Teams of about 5 work together for the longest rally. 4 serves across to 2, 2 picks 1 or 3.',
+              cfg:{serve:'across', next:'picks', bounce:'one', contact:'hands', lines:'outer-in', faults:'1', rotate:'all', score:'hits'}, addons:['redo','playon']},
+  classic:   {name:'Classic', blurb:'One bounce, open hands, one fault and you are out.', cfg:{...BASE, serve:'entry'}, addons:[]},
+  ourclass:  {name:'Our PE Class', blurb:'Classic with two faults, a ref from the line and do-overs.', cfg:{...BASE, serve:'entry', faults:'2'}, addons:['ref','redo']},
+  beginner:  {name:'Beginner (Blank Slate)', blurb:'Catch and bounce, two faults, everyone rotates so everyone serves.', cfg:{...BASE, serve:'any', contact:'catch', faults:'2', rotate:'all', lines:'redo'}, addons:['redo']},
+  competitive:{name:'Competitive', blurb:'League-style: no poaching, fewest outs wins.', cfg:{...BASE, serve:'entry', score:'outs'}, addons:['poach','ref','showdown']},
+  volley:    {name:'Volleyball Four Square', blurb:'No bounces. Keep it in the air.', cfg:{...BASE, serve:'any', bounce:'none'}, addons:['redo']},
+  downball:  {name:'Downball (Australia)', blurb:'Bounce it in your own square first, then to theirs.', cfg:{...BASE, serve:'entry', bounce:'own'}, addons:[]},
+  world:     {name:'Mini: Around the World', blurb:'Ball goes 1 → 4 → 3 → 2 in order. “Reverse!” flips it.', cfg:{...BASE, next:'world', rotate:'all'}, addons:['reverse','redo']},
+  sevenup:   {name:'Mini: 7-Up', blurb:'Count every hit, skip the sevens.', cfg:{...BASE, rotate:'all'}, addons:['sevenup','redo']},
+  categories:{name:'Mini: Categories', blurb:'Name something new in the category on every hit.', cfg:{...BASE, rotate:'all'}, addons:['categories','redo']}
 };
-
-const RULES = [
-  {id:'diag',cat:'Serve',title:'Diagonal serve',text:'Server bounces in Square 4 and sends the ball to Square 1.'},
-  {id:'any',cat:'Serve',title:'Any-square serve',text:'Server may send the ball to any other square.'},
-  {id:'one-bounce',cat:'Bounce',title:'One bounce',text:'Return after exactly one bounce in the target square.'},
-  {id:'two-bounce',cat:'Bounce',title:'Two bounces',text:'Let the ball bounce twice before returning.'},
-  {id:'no-bounce',cat:'Bounce',title:'No bounce (volley)',text:'Keep the ball in the air. A ground bounce is a fault.'},
-  {id:'hands',cat:'Contact',title:'Open hands only',text:'Hit with an open hand. No catching, holding or carrying.'},
-  {id:'catch',cat:'Contact',title:'Catch and bounce',text:'A short, safe catch is allowed before the bounce back.'},
-  {id:'feet',cat:'Contact',title:'Feet only (adaptation)',text:'Use controlled foot contact instead of hands.'},
-  {id:'outer-in',cat:'Lines',title:'Outside in, inside out',text:'Outer lines count as in. Dividing lines count as out.'},
-  {id:'all-out',cat:'Lines',title:'All lines out',text:'Any ball that lands on a marked line is out.'},
-  {id:'inside-in',cat:'Lines',title:'Inside in, outside out',text:'Dividing lines count as in. Outer lines are out.'},
-  {id:'rank',cat:'Rotation',title:'Team rotates after a fault',text:'The team that faults goes to the back of its square’s line. The next team steps on.'},
-  {id:'points',cat:'Scoring',title:'Points for rally wins',text:'The team in the square that wins a rally gets a point.'},
-  {id:'reverse',cat:'Direction',title:'Reverse call',text:'Call “Reverse” to change the passing direction.'},
-  {id:'across',cat:'Serve',title:'Serve across to Square 2',text:'Square 4 serves directly across to Square 2 only. Only the server tosses; the rest of the team hits, never catches.'},
-  {id:'team-rally',cat:'Team rally',title:'Team rally count',text:'Teams work together to build the longest rally. Square 2 picks the next receiver from Square 1 or Square 3. A fault ends the rally and the team rotates out. Best rally wins.'},
-  {id:'7up',cat:'Mini-games',title:'7-Up',text:'Count each hit and skip 7 and numbers ending in 7.'},
-  {id:'sentences',cat:'Mini-games',title:'Sentences',text:'Each return adds one word to a shared sentence.'},
-  {id:'ref',cat:'Judging',title:'Waiting-line referee',text:'The next team in line calls lines and faults.'},
-  {id:'redo',cat:'Judging',title:'Do-over',text:'Replay any unclear call with no penalty.'},
-  {id:'showdown',cat:'Judging',title:'Showdown',text:'Settle a tie with a two-square duel.'},
-  {id:'poach',cat:'Advanced',title:'No poaching',text:'Only the target square can return the ball.'},
-  {id:'bottle',cat:'House rules',title:'Bottle caps',text:'A called square is inactive until the next serve.'}
+const SOURCES = [
+  ['Squarefour.org official rules','https://squarefour.org/rules'],['Four Square World Championship rules','https://foursquareworldchampionship.org/rules.html'],
+  ['Playworks: Foursquare','https://www.playworks.org/game-library/foursquare/'],['Playworks: Blank Slate Four Square','https://www.playworks.org/game-library/blank-slate-four-square/'],
+  ['The PE Specialist: Four Square','https://www.thepespecialist.com/foursquare/'],['Squarefour.org house rules collection','https://squarefour.org/coolrules'],
+  ['Handball (schoolyard game)','https://en.wikipedia.org/wiki/Handball_(schoolyard_game)'],['Four square (overview)','https://en.wikipedia.org/wiki/Four_square']
 ];
 
+/* Court layouts copied from Court View: nums[quadrant] = position number. Quadrants: 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right. */
+const COURTS = [
+  {name:'Court 1', nums:[1,4,2,3], ball:'#e0342a'},
+  {name:'Court 2', nums:[1,4,2,3], ball:'#f0a040'},
+  {name:'Court 3', nums:[4,3,1,2], ball:'#f2ee44'},
+  {name:'Court 4', nums:[3,2,4,1], ball:'#3a9a2a'}
+];
+const WORLD = [1,4,3,2];          // clockwise order around the court
+const SERVER = 4, RECEIVER = 2;
+const TEAM_COLORS = ['#e8483f','#f29a2e','#e0c21f','#6fbf3f','#2fb06a','#2bb3c0','#3a7bd5','#8a5cd6','#e163b8','#7d8791'];
+const HANDOFF = 'lily-groups-handoff', CUR = 'lily-current-class', KEY = 'pg-foursquare-v2';
+
+/* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const center = i => ({x: SQ[i].x + SIZE/2, y: SQ[i].y + SIZE/2});
 const mname = m => typeof m === 'string' ? m : (m && m.name) || '';
-const initials = m => {
-  const w = mname(m).trim().split(/\s+/).filter(Boolean);
-  return ((w[0] || '')[0] || '') + (w.length > 1 ? w[w.length-1][0] : '');
-};
+const shortName = n => { const p = mname(n).trim().split(/\s+/).filter(Boolean); return p.length > 1 ? p[0] + ' ' + p[p.length-1][0] + '.' : (p[0] || ''); };
+const initials = n => { const p = mname(n).trim().split(/\s+/).filter(Boolean); return p.length > 1 ? (p[0][0] + p[p.length-1][0]).toUpperCase() : (p[0] || '').slice(0,2).toUpperCase(); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const lightColor = c => { const m = /^#?(..)(..)(..)$/.exec(c || ''); if (!m) return false; const [r,g,b] = m.slice(1).map(h => parseInt(h,16)); return (r*299 + g*587 + b*114) / 1000 > 165; };
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2600); }
 
-/* ---------- State ---------- */
-let S = load();
-let TRACK = [];          // ball paths drawn on the court (memory only)
-let ballAt = SERVER;     // square the ball is in right now
-let busy = false;
+/* ---------------- State ---------------- */
+function fresh(){ return {teams:[], courts:[[],[],[],[]], nCourts:4, game:'teamrally', cfg:{...PRESETS.teamrally.cfg}, addons:[...PRESETS.teamrally.addons], saved:{}, log:[], sound:false}; }
+let S = (() => { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.cfg && v.courts) return Object.assign(fresh(), v); } catch (e) {} return fresh(); })();
+const UNDO = [];
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function snapshot(){ UNDO.push(JSON.stringify(S)); if (UNDO.length > 30) UNDO.shift(); }
+function log(m){ const t = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); S.log.push(t + ' · ' + m); if (S.log.length > 300) S.log.shift(); }
+const team = id => S.teams.find(t => t.id === id);
+const optOf = (g, v) => GROUPS.find(x => x.id === g).opts.find(o => o.v === v);
+const gameName = () => PRESETS[S.game] ? PRESETS[S.game].name : S.game.startsWith('saved:') ? S.game.slice(6) : 'Custom game';
 
-function fresh(){
-  return {teams:[], squares:[[],[],[],[]], cfg:{game:'classic', faultsOut:1, rules:[...PRESETS.classic.rules]}, saved:{}, log:[]};
+/* Live rally state per court (not saved). phase: ready | live | busy */
+const RT = [0,1,2,3].map(() => ({phase:'ready', at:SERVER, prev:null, dir:1, sel:null, faultOpen:false, who:null}));
+
+/* ---------------- Court geometry (SVG 300 × 344: court + bench strip) ---------------- */
+const QX = [30,150,30,150], QY = [30,30,150,150], QS = 120;
+function geo(court){
+  const q = p => court.nums.indexOf(p);
+  const c = p => ({x: QX[q(p)] + 60, y: QY[q(p)] + 60});
+  return {
+    q, c,
+    land: (p, jitter = 0) => { const k = c(p); return {x: k.x + (150 - k.x) * .22 + jitter, y: k.y + (150 - k.y) * .22 - jitter}; },
+    player: p => { const k = c(p); return {x: k.x + (k.x - 150) * .3, y: k.y + (k.y - 150) * .3}; },
+    innerLine: (p, r) => { const a = c(p), b = c(r); return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}; },
+    outerLine: p => { const k = c(p); return {x: k.x < 150 ? 30 : 270, y: k.y}; },
+    outside: p => { const k = c(p); return {x: k.x < 150 ? 10 : 290, y: k.y + (k.y < 150 ? -20 : 20)}; },
+    air: (a, b, t = .5, h = 46) => ({x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, h})
+  };
 }
-function load(){
-  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.squares) return v; } catch (e) {}
-  return fresh();
-}
-function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
-function teamById(id){ return S.teams.find(t => t.id === id); }
-function log(msg){ S.log.push(msg); if (S.log.length > 200) S.log.shift(); }
-function status(msg){ $('#status').textContent = msg; }
 
-/* ---------- Animations ----------
-   Placeholder animations. Replace these functions later with nicer ones; keep the names and the
-   Promise return so the rest of the app keeps working. */
+/* Draws one court. who = array of names by position [p1,p2,p3,p4], bench = waiting names. */
+function courtSVG(pfx, court, who, bench, color, tappable){
+  const g = geo(court);
+  let s = `<svg viewBox="0 0 300 344" id="${pfx}-svg" role="img" aria-label="${esc(court.name)}">`;
+  s += `<rect x="18" y="18" width="264" height="264" rx="10" fill="#8f949a"/>`;
+  for (let q = 0; q < 4; q++){
+    const p = court.nums[q];
+    s += `<rect class="${tappable ? 'quad' : ''}" ${tappable ? `data-act="tap" data-c="${pfx.slice(1)}" data-p="${p}"` : ''} x="${QX[q]}" y="${QY[q]}" width="${QS}" height="${QS}" fill="${p === SERVER ? '#fff4d1' : '#eef1f6'}" id="${pfx}-q${p}"/>`;
+    s += `<text x="${QX[q] + 7}" y="${QY[q] + 22}" font-size="20" font-weight="800" fill="#1c2220" pointer-events="none">${p}</text>`;
+    if (p === SERVER) s += `<text x="${QX[q] + QS - 7}" y="${QY[q] + 18}" text-anchor="end" font-size="10" font-weight="700" fill="#8a5a00" pointer-events="none">SERVES</text>`;
+  }
+  s += `<rect x="30" y="30" width="240" height="240" fill="none" stroke="#1010ee" stroke-width="5"/>`;
+  s += `<line x1="150" y1="30" x2="150" y2="270" stroke="#e0342a" stroke-width="4"/><line x1="30" y1="150" x2="270" y2="150" stroke="#e0342a" stroke-width="4"/>`;
+  s += `<g id="${pfx}-trail" pointer-events="none"></g>`;
+  // players
+  const txt = lightColor(color) ? '#1c2220' : '#fff';
+  [1,2,3,4].forEach(p => {
+    const n = who && who[p-1]; if (!n) return;
+    const k = g.player(p);
+    s += `<g class="pmove" data-name="${esc(mname(n))}" pointer-events="none"><circle cx="${k.x}" cy="${k.y}" r="16" fill="${color}" stroke="#111" stroke-width="1.5"/>
+      <text x="${k.x}" y="${k.y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="${txt}">${esc(initials(n))}</text>
+      <text x="${k.x}" y="${k.y + 28}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1c2220">${esc(shortName(n))}</text></g>`;
+  });
+  // bench
+  s += `<text x="20" y="314" font-size="11" font-weight="700" fill="#8a919a">WAITING</text>`;
+  (bench || []).slice(0, 6).forEach((n, i) => {
+    const x = 92 + i * 36;
+    s += `<g class="pmove" data-name="${esc(mname(n))}" pointer-events="none"><circle cx="${x}" cy="310" r="14" fill="${color}" stroke="#111" stroke-width="1.2" opacity=".85"/>
+      <text x="${x}" y="314" text-anchor="middle" font-size="10" font-weight="800" fill="${txt}">${esc(initials(n))}</text>
+      <text x="${x}" y="336" text-anchor="middle" font-size="8.5" fill="#8a919a">${esc(shortName(n))}</text></g>`;
+  });
+  s += `<g id="${pfx}-fx" pointer-events="none"></g>`;
+  const b = g.player(SERVER);
+  s += `<ellipse id="${pfx}-sh" cx="${b.x + 20}" cy="${b.y + 14}" rx="8" ry="3" fill="#000" opacity=".25" pointer-events="none"/>`;
+  s += `<circle id="${pfx}-ball" cx="${b.x + 20}" cy="${b.y + 6}" r="8" fill="${court.ball}" stroke="#222" stroke-width="1.5" pointer-events="none"/>`;
+  return s + '</svg>';
+}
+
+/* =====================================================================
+   ANIMATIONS — simple placeholders. Replace any part of this block later
+   (keep ANIM.run(pfx, steps) returning a Promise and the step names).
+   Step types:
+     fly    {a, b, h, ms, kind}  ball arcs from a to b, path drawn
+     bounce {p, n}               bounce ring at p
+     roll   {a, b, ms}           ball rolls along the ground (dotted path)
+     hold   {p, ms, label}       ball stops in someone's hands
+     hit    {p, label}           small burst where a player hits
+     mark   {p, ok, label}       ✓ or ✗ with a label
+     say    {text}               caption under the court
+     clear  {}                   wipe paths and marks
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
 const ANIM = {
-  ball(from, to, opts = {}){
-    return new Promise(res => {
-      const a = center(from), b = center(to), ms = opts.ms || 900, arc = opts.arc || 60;
-      const ball = document.getElementById('ball');
-      const pts = [];
-      const t0 = performance.now();
-      function step(now){
-        const t = Math.min(1, (now - t0) / ms);
-        const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t - arc * Math.sin(Math.PI * t);
-        if (ball) { ball.setAttribute('cx', x); ball.setAttribute('cy', y); }
-        pts.push([x, y]);
-        if (t < 1) requestAnimationFrame(step);
-        else {
-          TRACK.push({pts, kind: opts.kind || 'rally', land: [b.x, b.y]});
-          ballAt = to;
-          res();
-        }
-      }
-      requestAnimationFrame(step);
-    });
+  speed: 1,
+  el(pfx, id){ return document.getElementById(pfx + '-' + id); },
+  add(pfx, layer, tag, attrs, text){
+    const g = ANIM.el(pfx, layer); if (!g) return null;
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    g.appendChild(e); return e;
   },
-  flash(sq, color, ms = 700){
-    return new Promise(res => {
-      const r = document.getElementById('sq' + sq);
-      if (!r) return res();
-      const old = r.getAttribute('fill');
-      r.setAttribute('fill', color); r.setAttribute('fill-opacity', '0.45');
-      setTimeout(() => { r.setAttribute('fill', old); r.removeAttribute('fill-opacity'); res(); }, ms);
-    });
+  place(pfx, x, y, h = 0){
+    const b = ANIM.el(pfx, 'ball'), sh = ANIM.el(pfx, 'sh');
+    if (b){ b.setAttribute('cx', x); b.setAttribute('cy', y - h); b.setAttribute('r', 8 + h / 14); }
+    if (sh){ sh.setAttribute('cx', x); sh.setAttribute('cy', y + 4); sh.setAttribute('rx', Math.max(3, 8 - h / 10)); }
+    ANIM.pos[pfx] = {x, y};
   },
-  fault(sq, kind){ return ANIM.flash(sq, kind === 'out' ? '#d63c3c' : '#f29a2e', 800); },
-  point(sq){ return ANIM.flash(sq, '#2e9e5b', 700); }
+  pos: {},
+  frames(ms, fn){ return new Promise(res => { const t0 = performance.now(); const go = now => { const t = Math.min(1, (now - t0) / (ms / ANIM.speed)); fn(t); t < 1 ? requestAnimationFrame(go) : res(); }; requestAnimationFrame(go); }); },
+  steps: {
+    async fly(pfx, s){
+      const a = s.a || ANIM.pos[pfx] || s.b, b = s.b, H = s.h ?? 42, pts = [];
+      const line = ANIM.add(pfx, 'trail', 'polyline', {fill:'none', stroke: s.kind === 'bad' ? '#e0483f' : '#1d2430', 'stroke-width': 2.5, 'stroke-dasharray': s.kind === 'bad' ? '5 4' : 'none', opacity:.8, 'stroke-linecap':'round'});
+      await ANIM.frames(s.ms || 650, t => {
+        const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, h = H * 4 * t * (1 - t);
+        ANIM.place(pfx, x, y, h); pts.push(x.toFixed(1) + ',' + (y - h).toFixed(1));
+        if (line) line.setAttribute('points', pts.join(' '));
+      });
+      // draw the whole arc at the end, so the path is complete even if frames were skipped
+      if (line) line.setAttribute('points', Array.from({length:25}, (_, i) => { const t = i / 24, h = H * 4 * t * (1 - t); return (a.x + (b.x - a.x) * t).toFixed(1) + ',' + (a.y + (b.y - a.y) * t - h).toFixed(1); }).join(' '));
+    },
+    async bounce(pfx, s){
+      const p = s.p || ANIM.pos[pfx]; ANIM.place(pfx, p.x, p.y, 0); sound('bounce');
+      ANIM.add(pfx, 'trail', 'circle', {cx:p.x, cy:p.y, r:3.5, fill: s.bad ? '#e0483f' : '#1d2430'});
+      const ring = ANIM.add(pfx, 'fx', 'circle', {cx:p.x, cy:p.y, r:4, fill:'none', stroke:'#1d2430', 'stroke-width':2});
+      await ANIM.frames(260, t => { if (ring){ ring.setAttribute('r', 4 + t * 14); ring.setAttribute('opacity', 1 - t); } });
+      ring && ring.remove();
+    },
+    async roll(pfx, s){
+      const a = s.a || ANIM.pos[pfx], b = s.b, pts = [];
+      const line = ANIM.add(pfx, 'trail', 'polyline', {fill:'none', stroke:'#e0483f', 'stroke-width':2.5, 'stroke-dasharray':'1 5', 'stroke-linecap':'round'});
+      await ANIM.frames(s.ms || 800, t => { const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t; ANIM.place(pfx, x, y, 0); pts.push(x + ',' + y); line && line.setAttribute('points', pts.join(' ')); });
+      line && line.setAttribute('points', a.x + ',' + a.y + ' ' + b.x + ',' + b.y);
+    },
+    async hold(pfx, s){
+      const p = s.p || ANIM.pos[pfx]; ANIM.place(pfx, p.x, p.y, 10);
+      const lab = s.label ? ANIM.add(pfx, 'fx', 'text', {x:p.x, y:p.y - 24, 'text-anchor':'middle', 'font-size':12, 'font-weight':800, fill:'#1d2430', stroke:'#fff', 'stroke-width':3, 'paint-order':'stroke'}, s.label) : null;
+      await sleep((s.ms || 700) / ANIM.speed); lab && !s.keep && lab.remove();
+    },
+    async hit(pfx, s){
+      const p = s.p || ANIM.pos[pfx]; sound('tap');
+      const star = ANIM.add(pfx, 'fx', 'text', {x:p.x, y:p.y - 14, 'text-anchor':'middle', 'font-size':16}, s.icon || '✋');
+      const lab = s.label ? ANIM.add(pfx, 'fx', 'text', {x:p.x, y:p.y - 30, 'text-anchor':'middle', 'font-size':11, 'font-weight':800, fill:'#1d2430', stroke:'#fff', 'stroke-width':3, 'paint-order':'stroke'}, s.label) : null;
+      await sleep(260 / ANIM.speed); star && star.remove(); if (lab && !s.keep) setTimeout(() => lab.remove(), 500);
+    },
+    async mark(pfx, s){
+      const p = s.p || ANIM.pos[pfx]; if (!s.ok) sound('bad');
+      ANIM.add(pfx, 'fx', 'text', {x:p.x, y:p.y + 9, 'text-anchor':'middle', 'font-size':30, 'font-weight':900, fill: s.ok ? '#1f9d55' : '#e0483f', stroke:'#fff', 'stroke-width':2, 'paint-order':'stroke'}, s.ok ? '✓' : '✗');
+      if (s.label) ANIM.add(pfx, 'fx', 'text', {x:Math.min(240, Math.max(60, p.x)), y:p.y + 30, 'text-anchor':'middle', 'font-size':12, 'font-weight':800, fill: s.ok ? '#1f9d55' : '#c0392b', stroke:'#fff', 'stroke-width':3, 'paint-order':'stroke'}, s.label);
+      await sleep(450 / ANIM.speed);
+    },
+    async say(pfx, s){ const c = ANIM.caps[pfx]; if (c) c.textContent = s.text; },
+    async clear(pfx){ ['trail','fx'].forEach(l => { const g = ANIM.el(pfx, l); if (g) g.innerHTML = ''; }); },
+    async wait(pfx, s){ await sleep((s.ms || 400) / ANIM.speed); }
+  },
+  caps: {},
+  token: {},
+  async run(pfx, steps){
+    const my = (ANIM.token[pfx] = (ANIM.token[pfx] || 0) + 1);
+    for (const s of steps){ if (ANIM.token[pfx] !== my) return false; await ANIM.steps[s.t](pfx, s); }
+    return true;
+  }
 };
 
-/* ---------- Teams ---------- */
-function setTeams(list, source){
-  S.teams = list.map((g, i) => ({
-    id: 't' + (i + 1), name: g.name || ('Team ' + (i + 1)), color: g.color || TEAM_COLORS[i % TEAM_COLORS.length],
-    members: g.members || [], points: 0, faults: 0
-  }));
-  // Deal teams round-robin to the four squares, like Court View. First team in each square is on court.
-  S.squares = [[],[],[],[]];
-  S.teams.forEach((t, i) => S.squares[i % 4].push(t.id));
-  ballAt = SERVER; TRACK = [];
-  log(`Loaded ${S.teams.length} teams from ${source}.`);
-  save(); render();
+/* Demo scripts. Each builds steps for any court layout. */
+function DEMO(name, court){
+  const g = geo(court), L = (p, j) => g.land(p, j || 0), P = g.player, IN = g.innerLine;
+  const serveStart = [{t:'clear'}, {t:'hold', p:P(4), label:'toss', ms:500}, {t:'bounce', p:L(4)}, {t:'hit', p:P(4)}];
+  const D = {
+    'serve-across': [...serveStart, {t:'say', text:'4 serves across the middle to 2.'}, {t:'fly', b:L(2)}, {t:'bounce', p:L(2)}, {t:'mark', p:L(2), ok:true, label:'Good serve'}],
+    'serve-entry':  [...serveStart, {t:'say', text:'4 serves to 1, the entry square.'}, {t:'fly', b:L(1)}, {t:'bounce', p:L(1)}, {t:'mark', p:L(1), ok:true, label:'Good serve'}],
+    'serve-any':    [...serveStart, {t:'say', text:'4 may serve to any other square. Here, to 3.'}, {t:'fly', b:L(3)}, {t:'bounce', p:L(3)}, {t:'mark', p:L(3), ok:true}],
+    'next-picks':   [...serveStart, {t:'say', text:'4 → 2. Now 2 picks 1 or 3.'}, {t:'fly', b:L(2)}, {t:'bounce', p:L(2)}, {t:'hit', p:P(2), label:'2 picks'}, {t:'fly', b:L(1)}, {t:'bounce', p:L(1)}, {t:'mark', p:L(1), ok:true, label:'1 is OK'},
+                     {t:'say', text:'3 would be OK too. Straight back to 4 is a fault.'}, {t:'mark', p:L(3), ok:true}, {t:'mark', p:L(4), ok:false, label:'not back to 4'}],
+    'next-free':    [{t:'clear'}, {t:'say', text:'Any square except your own.'}, {t:'hit', p:P(1)}, {t:'fly', a:L(1), b:L(3)}, {t:'bounce'}, {t:'hit', p:P(3)}, {t:'fly', b:L(4)}, {t:'bounce'}, {t:'hit', p:P(4)}, {t:'fly', b:L(2)}, {t:'bounce'}, {t:'mark', p:L(2), ok:true}],
+    'next-world':   [{t:'clear'}, {t:'say', text:'Around the world, clockwise: 1 → 4 → 3 → 2.'}, {t:'hit', p:P(1)}, {t:'fly', a:L(1), b:L(4)}, {t:'bounce'}, {t:'hit', p:P(4)}, {t:'fly', b:L(3)}, {t:'bounce'}, {t:'hit', p:P(3)}, {t:'fly', b:L(2)}, {t:'bounce'}, {t:'hit', p:P(2)}, {t:'fly', b:L(1)}, {t:'bounce'}, {t:'mark', p:L(1), ok:true, label:'all the way around'}],
+    'reverse':      [{t:'clear'}, {t:'say', text:'1 → 4 → 3, then 3 calls “Reverse!” and it goes back to 4.'}, {t:'hit', p:P(1)}, {t:'fly', a:L(1), b:L(4)}, {t:'bounce'}, {t:'hit', p:P(4)}, {t:'fly', b:L(3)}, {t:'bounce'}, {t:'hit', p:P(3), label:'REVERSE!', icon:'📣'}, {t:'fly', b:L(4)}, {t:'bounce'}, {t:'mark', p:L(4), ok:true}],
+    'bounce-one':   [{t:'clear'}, {t:'say', text:'One bounce in your square, then hit.'}, {t:'hit', p:P(1)}, {t:'fly', a:L(1), b:L(3)}, {t:'bounce', p:L(3)}, {t:'fly', b:P(3), h:16, ms:300}, {t:'hit', p:P(3), label:'1 bounce'}, {t:'fly', b:L(2)}, {t:'bounce'}, {t:'mark', p:L(2), ok:true}],
+    'bounce-two':   [{t:'clear'}, {t:'say', text:'Two bounces, then hit.'}, {t:'hit', p:P(1)}, {t:'fly', a:L(1), b:L(3)}, {t:'bounce', p:L(3)}, {t:'fly', b:L(3, 14), h:18, ms:350}, {t:'bounce'}, {t:'fly', b:P(3), h:10, ms:250}, {t:'hit', p:P(3), label:'2 bounces'}, {t:'fly', b:L(2)}, {t:'bounce'}, {t:'mark', p:L(2), ok:true}],
+    'bounce-none':  [{t:'clear'}, {t:'say', text:'No bounces: hit it before it lands.'}, {t:'hit', p:P(1)}, {t:'fly', a:L(1), b:P(3), h:60}, {t:'hit', p:P(3), label:'in the air'}, {t:'fly', b:P(2), h:60}, {t:'hit', p:P(2), label:'in the air'}, {t:'mark', p:P(2), ok:true}],
+    'bounce-own':   [{t:'clear'}, {t:'say', text:'Downball: hit it into your own square first.'}, {t:'hit', p:P(1)}, {t:'fly', a:P(1), b:L(1), h:8, ms:300}, {t:'bounce', p:L(1)}, {t:'fly', b:L(3)}, {t:'bounce', p:L(3)}, {t:'mark', p:L(3), ok:true, label:'own square, then 3'}],
+    'contact-hands':[{t:'clear'}, {t:'say', text:'Only the server tosses. Everyone else: open-hand hits.'}, {t:'hold', p:P(4), label:'server tosses', ms:700}, {t:'bounce', p:L(4)}, {t:'hit', p:P(4)}, {t:'fly', b:L(2)}, {t:'bounce'}, {t:'hit', p:P(2), label:'open hand ✋'}, {t:'fly', b:L(3)}, {t:'bounce'}, {t:'mark', p:L(3), ok:true}],
+    'contact-catch':[{t:'clear'}, {t:'say', text:'Catch it, then bounce it to the next square.'}, {t:'hit', p:P(1)}, {t:'fly', a:L(1), b:L(3)}, {t:'bounce'}, {t:'fly', b:P(3), h:14, ms:280}, {t:'hold', p:P(3), label:'catch', ms:600}, {t:'fly', b:L(2)}, {t:'bounce'}, {t:'mark', p:L(2), ok:true}],
+    'contact-feet': [{t:'clear'}, {t:'say', text:'Feet only after the serve.'}, {t:'hit', p:P(1), icon:'🦶'}, {t:'roll', a:P(1), b:L(3), ms:600}, {t:'hit', p:L(3), icon:'🦶'}, {t:'roll', b:L(2), ms:600}, {t:'mark', p:L(2), ok:true}],
+    'lines-outer-in': [{t:'clear'}, {t:'say', text:'Outside line = IN.'}, {t:'fly', a:P(1), b:g.outerLine(3)}, {t:'bounce'}, {t:'mark', p:g.outerLine(3), ok:true, label:'IN'}, {t:'say', text:'Middle line = OUT.'}, {t:'fly', a:P(2), b:IN(1, 4), kind:'bad'}, {t:'bounce', bad:true}, {t:'mark', p:IN(1, 4), ok:false, label:'OUT'}],
+    'lines-all-out':  [{t:'clear'}, {t:'say', text:'Every line is OUT.'}, {t:'fly', a:P(1), b:g.outerLine(3), kind:'bad'}, {t:'bounce', bad:true}, {t:'mark', p:g.outerLine(3), ok:false, label:'OUT'}, {t:'fly', a:P(2), b:IN(1, 4), kind:'bad'}, {t:'bounce', bad:true}, {t:'mark', p:IN(1, 4), ok:false, label:'OUT'}],
+    'lines-inside-in':[{t:'clear'}, {t:'say', text:'Middle line = IN. Outside line = OUT.'}, {t:'fly', a:P(2), b:IN(1, 4)}, {t:'bounce'}, {t:'mark', p:IN(1, 4), ok:true, label:'IN'}, {t:'fly', a:P(1), b:g.outerLine(3), kind:'bad'}, {t:'bounce', bad:true}, {t:'mark', p:g.outerLine(3), ok:false, label:'OUT'}],
+    'lines-redo':     [{t:'clear'}, {t:'say', text:'Any line ball: do it over.'}, {t:'fly', a:P(2), b:IN(1, 4)}, {t:'bounce'}, {t:'hold', p:IN(1, 4), label:'DO-OVER ↻', ms:900}],
+    'rotate-all':   [{t:'clear'}, {t:'say', text:'After a fault, everyone moves up: 1→2→3→4. The server steps off, the waiting player comes in at 1.'}],
+    'rotate-up':    [{t:'clear'}, {t:'say', text:'The player who faulted goes to the back of the line. Players below them move up.'}],
+    'fault-double': [{t:'clear'}, {t:'say', text:'Fault: the ball bounced twice.'}, {t:'fly', a:P(1), b:L(3)}, {t:'bounce'}, {t:'fly', b:L(3, 18), h:16, ms:320}, {t:'bounce', bad:true}, {t:'mark', ok:false, label:'2 bounces'}],
+    'fault-three':  [{t:'clear'}, {t:'say', text:'Fault: three bounces.'}, {t:'fly', a:P(1), b:L(3)}, {t:'bounce'}, {t:'fly', b:L(3, 12), h:14, ms:280}, {t:'bounce'}, {t:'fly', b:L(3, 24), h:8, ms:220}, {t:'bounce', bad:true}, {t:'mark', ok:false, label:'3 bounces'}],
+    'fault-early':  [{t:'clear'}, {t:'say', text:'Fault: hit before it bounced.'}, {t:'fly', a:P(1), b:P(3), h:50, kind:'bad'}, {t:'hit', p:P(3), label:'too early'}, {t:'mark', p:P(3), ok:false, label:'no bounce'}],
+    'fault-drop':   [{t:'clear'}, {t:'say', text:'Fault: in a no-bounce game the ball touched the ground.'}, {t:'fly', a:P(1), b:L(3), kind:'bad'}, {t:'bounce', bad:true}, {t:'mark', ok:false, label:'it landed'}],
+    'fault-out':    [{t:'clear'}, {t:'say', text:'Fault: landed outside the court.'}, {t:'hit', p:P(1)}, {t:'fly', a:P(1), b:g.outside(3), kind:'bad', h:50}, {t:'bounce', bad:true}, {t:'mark', ok:false, label:'OUT'}],
+    'fault-line':   [{t:'clear'}, {t:'say', text:'Fault: landed on a line that is out.'}, {t:'hit', p:P(2)}, {t:'fly', a:P(2), b:IN(1, 4), kind:'bad'}, {t:'bounce', bad:true}, {t:'mark', ok:false, label:'line'}],
+    'fault-own':    [{t:'clear'}, {t:'say', text:'Fault: hit into their own square.'}, {t:'fly', a:P(1), b:L(3)}, {t:'bounce'}, {t:'hit', p:P(3)}, {t:'fly', b:L(3, 20), h:20, kind:'bad'}, {t:'bounce', bad:true}, {t:'mark', ok:false, label:'own square'}],
+    'fault-carry':  [{t:'clear'}, {t:'say', text:'Fault: caught or carried. Only the server tosses.'}, {t:'fly', a:P(1), b:L(3)}, {t:'bounce'}, {t:'fly', b:P(3), h:12, ms:260}, {t:'hold', p:P(3), label:'HOLD', ms:900, keep:true}, {t:'mark', p:P(3), ok:false, label:'carry'}],
+    'fault-serve':  [{t:'clear'}, {t:'say', text:'Fault: the serve went to the wrong square.'}, {t:'hold', p:P(4), label:'toss', ms:400}, {t:'bounce', p:L(4)}, {t:'hit', p:P(4)}, {t:'fly', b:L(3), kind:'bad'}, {t:'bounce', bad:true}, {t:'mark', ok:false, label:'wrong square'}],
+    'fault-back':   [{t:'clear'}, {t:'say', text:'Fault: 2 sent it straight back to the server.'}, {t:'hit', p:P(4)}, {t:'fly', a:P(4), b:L(2)}, {t:'bounce'}, {t:'hit', p:P(2)}, {t:'fly', b:L(4), kind:'bad'}, {t:'bounce', bad:true}, {t:'mark', ok:false, label:'pick 1 or 3'}],
+    'fault-order':  [{t:'clear'}, {t:'say', text:'Fault: skipped a square going around.'}, {t:'hit', p:P(1)}, {t:'fly', a:P(1), b:L(3), kind:'bad'}, {t:'bounce', bad:true}, {t:'mark', ok:false, label:'should go to 4'}],
+    'fault-full':   [{t:'clear'}, {t:'say', text:'Fault (Full): it went straight across without bouncing in their own square.'}, {t:'hit', p:P(1)}, {t:'fly', a:P(1), b:L(3), kind:'bad'}, {t:'bounce', bad:true}, {t:'mark', ok:false, label:'full'}],
+    'fault-poach':  [{t:'clear'}, {t:'say', text:'Fault: 2 hit a ball that bounced in 3’s square.'}, {t:'fly', a:P(1), b:IN(2, 3)}, {t:'bounce', p:L(3, -10)}, {t:'hit', p:P(2), label:'2 reaches in'}, {t:'mark', p:L(3, -10), ok:false, label:'poach'}],
+    'fault-body':   [{t:'clear'}, {t:'say', text:'Fault: wrong body part.'}, {t:'fly', a:P(1), b:L(3)}, {t:'bounce'}, {t:'hit', p:P(3), icon:'🦵', label:'kick'}, {t:'mark', p:P(3), ok:false, label:'wrong body part'}],
+    'fault-roll':   [{t:'clear'}, {t:'say', text:'Fault: the ball rolled instead of bouncing.'}, {t:'hit', p:P(1)}, {t:'roll', a:P(1), b:L(3), ms:900}, {t:'mark', ok:false, label:'roll'}]
+  };
+  return D[name] || [{t:'clear'}, {t:'say', text:'No animation for this one yet.'}];
 }
-function loadHandoff(){
-  let ho = {};
-  try { ho = JSON.parse(localStorage.getItem(HANDOFF) || '{}') || {}; } catch (e) {}
-  const cls = localStorage.getItem(CUR);
+
+/* ---------------- Sound ---------------- */
+let actx;
+function sound(kind){
+  if (!S.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const f = {bounce:[200,130], tap:[520], bad:[240,170,120], good:[520,780]}[kind] || [440];
+    f.forEach((hz, i) => { const o = actx.createOscillator(), gn = actx.createGain(), t = actx.currentTime + i * .07;
+      o.frequency.value = hz; gn.gain.setValueAtTime(.0001, t); gn.gain.exponentialRampToValueAtTime(.12, t + .01); gn.gain.exponentialRampToValueAtTime(.0001, t + .12);
+      o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + .14); });
+  } catch (e) {}
+}
+
+/* =====================================================================
+   PLAY
+   ===================================================================== */
+function onCourt(c){ return team(S.courts[c][0]); }
+function whoOf(t){ const o = (t && t.order) || []; return [o[0], o[1], o[2], o[3]]; }
+function benchOf(t){ return ((t && t.order) || []).slice(4); }
+
+function setTeams(list, source){
+  snapshot();
+  S.teams = list.filter(g => (g.members || []).length).map((g, i) => {
+    const members = (g.members || []).map(mname).filter(Boolean);
+    return {id:'t' + (i + 1) + '-' + Date.now().toString(36), name:g.name || ('Team ' + (i + 1)), color:g.color || nameColor(g.name) || TEAM_COLORS[i % TEAM_COLORS.length],
+            members, order:[...members], points:0, best:0, total:0, rallies:0, rally:0, outs:0, pf:{}};
+  });
+  dealCourts();
+  log(`Loaded ${S.teams.length} teams from ${source}.`);
+  save(); renderAll();
+}
+const COLOR_WORDS = {red:'#e8483f', orange:'#f29a2e', yellow:'#e0c21f', gold:'#e0b21f', green:'#2fb06a', lime:'#6fbf3f', teal:'#2bb3c0', blue:'#3a7bd5', purple:'#8a5cd6', pink:'#e163b8', gray:'#7d8791', grey:'#7d8791', black:'#333', white:'#c9ccd1', brown:'#8b5a2b'};
+function nameColor(n){ const w = String(n || '').toLowerCase().match(/[a-z]+/g) || []; for (const x of w) if (COLOR_WORDS[x]) return COLOR_WORDS[x]; return null; }
+function dealCourts(){
+  S.courts = [[],[],[],[]];
+  S.teams.forEach((t, i) => S.courts[i % S.nCourts].push(t.id));
+  RT.forEach(r => Object.assign(r, {phase:'ready', at:SERVER, prev:null, dir:1, faultOpen:false, who:null}));
+}
+function loadLL(){
+  let ho = {}; try { ho = JSON.parse(localStorage.getItem(HANDOFF) || '{}') || {}; } catch (e) {}
+  let cls = null; try { cls = localStorage.getItem(CUR); } catch (e) {}
   const rec = (ho.classes && (ho.classes[cls] || ho.classes[ho.last])) || null;
   const teams = (rec && rec.teams) || [];
-  if (!teams.length) { status('No groups found from Leader Locator yet. Paste them instead.'); return; }
-  setTeams(teams.map(t => ({name: t.name, color: t.color, members: t.members || []})), 'Leader Locator');
+  if (!teams.length){ toast('No groups from Leader Locator yet. Make or paste teams instead.'); return; }
+  setTeams(teams.map(t => ({name:t.name, color:t.color, members:t.members || []})), 'Leader Locator' + (cls ? ' (' + cls + ')' : ''));
+}
+function makeTeams(){
+  const names = $('#roster').value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+  const size = Math.max(2, Math.min(8, +$('#tsize').value || 5));
+  if (names.length < 2){ toast('Add at least two names.'); return; }
+  for (let i = names.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
+  const n = Math.max(1, Math.round(names.length / size)), teams = Array.from({length:n}, (_, i) => ({name:'Team ' + (i + 1), members:[]}));
+  names.forEach((nm, i) => teams[i % n].members.push(nm));
+  setTeams(teams, 'shuffled list');
 }
 function pasteTeams(){
-  const lines = $('#paste').value.split('\n').map(s => s.trim()).filter(Boolean);
-  if (!lines.length) { status('Paste at least one team first.'); return; }
-  setTeams(lines.map((l, i) => {
-    const hasName = l.includes(':');
-    const name = hasName ? l.split(':')[0].trim() : 'Team ' + (i + 1);
-    const rest = hasName ? l.split(':').slice(1).join(':') : l;
-    return {name, members: rest.split(',').map(s => s.trim()).filter(Boolean)};
-  }), 'pasted list');
+  const lines = $('#pasteTeams').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!lines.length){ toast('Paste at least one team.'); return; }
+  setTeams(lines.map((l, i) => { const has = l.includes(':'); return {name: has ? l.split(':')[0].trim() : 'Team ' + (i + 1), members:(has ? l.split(':').slice(1).join(':') : l).split(',').map(s => s.trim()).filter(Boolean)}; }), 'pasted list');
 }
 
-/* ---------- Actions ---------- */
-async function serve(){
-  if (busy) return;
-  if (!S.squares[SERVER].length) { status('Square 4 has no team. Load teams first.'); return; }
-  busy = true;
-  let target = +$('#target').value;
-  if (S.cfg.rules.includes('diag')) target = DIAG[SERVER];
-  if (S.cfg.rules.includes('across')) target = 1; // Square 2
-  log(`Serve from Square 4 to Square ${target + 1}.`);
-  await ANIM.ball(SERVER, target, {kind: 'serve'});
-  busy = false; save(); render();
-}
-async function send(){
-  if (busy) return;
-  busy = true;
-  const target = +$('#target').value;
-  log(`Ball sent from Square ${ballAt + 1} to Square ${target + 1}.`);
-  await ANIM.ball(ballAt, target, {kind: 'rally'});
-  busy = false; save(); render();
-}
-function point(i){
-  const t = teamById(S.squares[i][0]);
-  if (!t) return;
-  t.points += 1;
-  log(`${t.name} scores a point in Square ${i + 1}.`);
-  ANIM.point(i);
-  save(); render();
-}
-async function fault(i){
-  if (busy) return;
-  const arr = S.squares[i];
-  const t = teamById(arr[0]);
-  if (!t) return;
-  const type = $('#ftype').value;
-  t.faults = (t.faults || 0) + 1;
-  if (t.faults < S.cfg.faultsOut) {
-    log(`${t.name} fault in Square ${i + 1} (${type}). Warning: one more and they rotate.`);
-    busy = true; await ANIM.fault(i, 'warn'); busy = false;
-    save(); render(); return;
+/* Where may the ball go next? Returns '' if legal, otherwise the reason. */
+function illegal(c, from, to){
+  const r = RT[c], cfg = S.cfg;
+  if (to === from) return 'That is their own square.';
+  if (r.phase === 'ready'){
+    if (cfg.serve === 'across' && to !== RECEIVER) return 'The serve goes across to 2.';
+    if (cfg.serve === 'entry' && to !== 1) return 'The serve goes to 1.';
+    return '';
   }
-  t.faults = 0;
-  if (S.cfg.rules.includes('team-rally')) {
-    const n = t.rally || 0;
-    if (n > (S.best ? S.best.n : 0)) S.best = {n, team: t.name};
-    log(`${t.name} rally ends at ${n}.`);
-    t.rally = 0;
+  if (cfg.next === 'world'){
+    const i = WORLD.indexOf(from), want = WORLD[(i + r.dir + 4) % 4], back = WORLD[(i - r.dir + 4) % 4];
+    if (to === want) return '';
+    if (S.addons.includes('reverse') && to === back) return 'reverse';
+    return `Around the world: ${from} sends to ${want}.`;
   }
-  log(`${t.name} is out of Square ${i + 1} (${type}).`);
-  busy = true; await ANIM.fault(i, 'out'); busy = false;
-  if (arr.length > 1) arr.push(arr.shift()); // out team goes to the back; next team steps on
-  else log('No team is waiting, so they stay on.');
-  save(); render();
+  if (cfg.next === 'picks' && r.prev === SERVER && from === RECEIVER && to === SERVER) return '2 picks 1 or 3, not back to the server.';
+  return '';
 }
-function hit(i){
-  const t = teamById(S.squares[i][0]);
-  if (!t) return;
+
+async function tap(c, p){
+  const r = RT[c], t = onCourt(c);
+  if (!t || r.phase === 'busy') return;
+  const pfx = 'c' + c, court = COURTS[c], g = geo(court);
+  if (r.faultOpen){ r.who = p; renderCourtPanel(c); return; }
+  const from = r.phase === 'ready' ? SERVER : r.at;
+  let why = illegal(c, from, p);
+  if (why === 'reverse'){ r.dir = -r.dir; why = ''; log(`${t.name}: Reverse!`); }
+  if (why){ toast(why + ' Tap Fault if they did.'); return; }
+  snapshot();
+  const serving = r.phase === 'ready';
+  r.phase = 'busy'; renderCourtPanel(c);
+  let steps;
+  const bounce = S.cfg.bounce;
+  if (serving){
+    steps = [{t:'clear'}, {t:'hold', p:g.player(SERVER), label: S.cfg.contact === 'hands' ? 'toss' : '', ms:350}, {t:'bounce', p:g.land(SERVER)}, {t:'hit', p:g.player(SERVER)}];
+  } else {
+    steps = bounce === 'none' ? [{t:'hit', p:g.player(from)}] : [{t:'fly', b:g.player(from), h:14, ms:220}, {t:'hit', p:g.player(from)}];
+    if (bounce === 'own') steps.push({t:'fly', b:g.land(from, 8), h:6, ms:200}, {t:'bounce'});
+  }
+  const jit = (Math.random() - .5) * 26;
+  if (bounce === 'none') steps.push({t:'fly', b:g.air(g.land(p, jit), g.land(p, jit)), h:56});
+  else { steps.push({t:'fly', b:g.land(p, jit)}, {t:'bounce'}); if (bounce === 'two') steps.push({t:'fly', b:g.land(p, jit + 12), h:14, ms:260}, {t:'bounce'}); }
+  // keep only the last few paths so the court stays readable
+  const tr = ANIM.el(pfx, 'trail'); if (tr) while (tr.childNodes.length > 14) tr.removeChild(tr.firstChild);
+  await ANIM.run(pfx, steps);
   t.rally = (t.rally || 0) + 1;
-  save(); render();
+  if (S.cfg.score === 'hits') t.points += 1;
+  if (t.rally > (t.best || 0)) t.best = t.rally;
+  r.prev = from; r.at = p; r.phase = 'live';
+  save(); renderCourtPanel(c); renderBoard();
 }
-function adjust(id, d){
-  const t = teamById(id); if (!t) return;
-  t.points = Math.max(0, t.points + d);
-  save(); render();
-}
-function applyGame(key){
-  if (PRESETS[key]) S.cfg = {game: key, faultsOut: PRESETS[key].faultsOut, rules: [...PRESETS[key].rules]};
-  else if (key.startsWith('saved:') && S.saved[key.slice(6)]) {
-    const g = S.saved[key.slice(6)];
-    S.cfg = {game: key, faultsOut: g.faultsOut, rules: [...g.rules]};
-  } else S.cfg.game = 'custom';
-  log(`Game set to ${gameLabel(S.cfg.game)}.`);
-  save(); render();
-}
-function gameLabel(k){
-  if (PRESETS[k]) return PRESETS[k].name;
-  if (k.startsWith('saved:')) return k.slice(6);
-  return 'Custom';
-}
-function saveGame(){
-  const name = $('#newName').value.trim();
-  if (!name) { status('Type a name for the game first.'); return; }
-  S.saved[name] = {faultsOut: S.cfg.faultsOut, rules: [...S.cfg.rules]};
-  S.cfg.game = 'saved:' + name;
-  log(`Saved game “${name}”.`);
-  save(); render();
-}
-function toggleRule(id, on){
-  const set = new Set(S.cfg.rules);
-  on ? set.add(id) : set.delete(id);
-  S.cfg.rules = [...set];
-  S.cfg.game = 'custom';
-  save(); render();
+function quickHit(c){
+  const t = onCourt(c), r = RT[c]; if (!t || r.phase === 'busy') return;
+  snapshot();
+  t.rally = (t.rally || 0) + 1; if (S.cfg.score === 'hits') t.points += 1; if (t.rally > (t.best || 0)) t.best = t.rally;
+  if (r.phase === 'ready'){ r.phase = 'live'; r.prev = SERVER; r.at = S.cfg.serve === 'entry' ? 1 : RECEIVER; }
+  save(); renderCourtPanel(c); renderBoard();
 }
 
-/* ---------- Drawing ---------- */
-function courtSVG(){
-  let s = '<svg viewBox="0 0 400 400" width="100%" id="courtsvg" role="img" aria-label="Four square court">';
-  SQ.forEach((p, i) => {
-    const arr = S.squares[i];
-    const t = teamById(arr[0]);
-    const fill = i === SERVER ? '#fff3d6' : '#eef3fb';
-    s += `<rect id="sq${i}" x="${p.x}" y="${p.y}" width="${SIZE}" height="${SIZE}" fill="${fill}" stroke="#1d2430" stroke-width="3"/>`;
-    s += `<text x="${p.x + 8}" y="${p.y + 18}" font-size="13" font-weight="700">Square ${i + 1}${i === SERVER ? ' (server)' : i === 0 ? ' (entry)' : ''}</text>`;
-    if (t) {
-      const light = ['#f2d43a','#8bd14f','#9aa3ad'].includes(t.color);
-      s += `<rect x="${p.x + 8}" y="${p.y + 26}" width="${SIZE - 16}" height="20" rx="4" fill="${t.color}"/>`;
-      s += `<text x="${p.x + SIZE/2}" y="${p.y + 40}" text-anchor="middle" font-size="13" font-weight="700" fill="${light ? '#1d2430' : '#fff'}">${esc(t.name)}</text>`;
-      (t.members || []).slice(0, 8).forEach((m, k) => {
-        const cx = p.x + 26 + (k % 4) * 40, cy = p.y + 80 + Math.floor(k / 4) * 42;
-        s += `<circle cx="${cx}" cy="${cy}" r="16" fill="${t.color}"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${light ? '#1d2430' : '#fff'}">${esc(initials(m))}</text>`;
-      });
-      const waiting = arr.slice(1).map(id => teamById(id)?.name).filter(Boolean);
-      if (waiting.length) s += `<text x="${p.x + 8}" y="${p.y + SIZE - 10}" font-size="11" fill="#444">Waiting: ${esc(waiting.join(', '))}</text>`;
-    } else {
-      s += `<text x="${p.x + SIZE/2}" y="${p.y + SIZE/2}" text-anchor="middle" font-size="13" fill="#777">Empty</text>`;
-    }
-  });
-  s += '<g id="track">';
-  TRACK.forEach(tr => {
-    const dashed = tr.kind === 'fault' ? '4 4' : 'none';
-    s += `<polyline points="${tr.pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="#1d2430" stroke-width="2" stroke-dasharray="${dashed}" opacity=".7"/>`;
-    s += `<circle cx="${tr.land[0]}" cy="${tr.land[1]}" r="4" fill="#d63c3c"/>`;
-  });
-  s += '</g>';
-  const c = center(ballAt);
-  s += `<circle id="ball" cx="${c.x}" cy="${c.y}" r="9" fill="#ffd400" stroke="#1d2430" stroke-width="2"/></svg>`;
-  return s;
+function openFault(c){ const r = RT[c]; if (!onCourt(c) || r.phase === 'busy') return; r.faultOpen = !r.faultOpen; r.who = r.phase === 'ready' ? SERVER : r.at; renderCourtPanel(c); }
+function rotateOrder(order, p, how){
+  const on = order.slice(0, 4), wait = order.slice(4);
+  if (how === 'none' || on.length < 2) return order;
+  if (how === 'all'){ const out = on[Math.min(3, on.length - 1)]; const q = [...wait, out]; const enter = q.shift(); return [enter, ...on.slice(0, Math.min(3, on.length - 1)), ...q]; }
+  const idx = Math.min(p, on.length) - 1, faulter = on[idx], rest = on.filter((_, i) => i !== idx), q = [...wait, faulter], enter = q.shift();
+  return [enter, ...rest, ...q];
+}
+async function fault(c, fid){
+  const r = RT[c], t = onCourt(c); if (!t) return;
+  const F = FAULTS.find(f => f.id === fid), p = r.who || r.at || SERVER, pfx = 'c' + c, court = COURTS[c];
+  const name = (t.order[p - 1]) || ('position ' + p);
+  snapshot();
+  r.faultOpen = false; r.phase = 'busy'; renderCourtPanel(c);
+  // Show the fault. Demos are drawn for square 3; swap numbers so it plays in the square that faulted.
+  const vc = {...court, nums: court.nums.map(n => n === 3 ? p : n === p ? 3 : n)};
+  if (F.demo) await ANIM.run(pfx, [{t:'clear'}, ...DEMO(F.demo, F.id === 'serve' || F.id === 'back' ? court : vc).filter(s => s.t !== 'clear')]);
+  else await ANIM.run(pfx, [{t:'mark', p:geo(court).player(p), ok:false, label:F.title}]);
+  const allowed = +S.cfg.faults;
+  t.pf = t.pf || {}; t.pf[name] = (t.pf[name] || 0) + 1;
+  t.outs = (t.outs || 0) + 1;
+  if (t.pf[name] < allowed){
+    log(`${t.name}: ${shortName(name)} (${p}) – ${F.title}. Warning ${t.pf[name]} of ${allowed - 1}.`);
+    toast(`Warning for ${shortName(name)}. Keep going.`);
+    r.phase = r.at && r.prev ? 'live' : 'ready'; save(); renderCourtPanel(c); renderBoard(); return;
+  }
+  t.pf[name] = 0;
+  const n = t.rally || 0;
+  if (n > 0){ t.rallies = (t.rallies || 0) + 1; t.total = (t.total || 0) + n; t.best = Math.max(t.best || 0, n); }
+  log(`${t.name}: rally of ${n} ended. ${shortName(name)} (${p}) – ${F.title}.`);
+  t.rally = 0;
+  // Rotation with a simple slide animation (FLIP): remember where each circle was, re-draw, slide from old to new.
+  const svg = document.getElementById(pfx + '-svg'), before = {};
+  await sleep(500);
+  svg && svg.querySelectorAll('g.pmove').forEach(el => { const cc = el.querySelector('circle'); before[el.dataset.name] = {x:+cc.getAttribute('cx'), y:+cc.getAttribute('cy')}; });
+  t.order = rotateOrder(t.order, p, S.cfg.rotate);
+  Object.assign(r, {phase:'ready', at:SERVER, prev:null, dir:1, who:null});
+  save(); renderCourtPanel(c, before); renderBoard();
+}
+function nextGroup(c){
+  const q = S.courts[c]; if (q.length < 2) { toast('No other team is waiting at this court.'); return; }
+  snapshot(); q.push(q.shift());
+  const t = onCourt(c); Object.assign(RT[c], {phase:'ready', at:SERVER, prev:null, dir:1, faultOpen:false});
+  log(`${t.name} steps onto ${COURTS[c].name}.`); save(); renderCourtPanel(c); renderBoard();
+}
+function adjust(id, d){ const t = team(id); if (!t) return; snapshot(); t.points = Math.max(0, t.points + d); log(`${t.name} ${d > 0 ? '+' : ''}${d} point.`); save(); renderBoard(); }
+function undo(){ if (!UNDO.length){ toast('Nothing to undo.'); return; } S = JSON.parse(UNDO.pop()); RT.forEach(r => Object.assign(r, {phase:'ready', at:SERVER, prev:null, faultOpen:false})); save(); renderAll(); toast('Undone.'); }
+
+/* ---------- Play rendering ---------- */
+function courtCard(c){ return `<section class="card court" id="court${c}"></section>`; }
+function renderCourts(){
+  $('#courts').innerHTML = [...Array(S.nCourts).keys()].map(courtCard).join('');
+  for (let c = 0; c < S.nCourts; c++) renderCourtPanel(c);
+}
+function renderCourtPanel(c, before){
+  const box = $('#court' + c); if (!box) return;
+  const t = onCourt(c), r = RT[c], court = COURTS[c], pfx = 'c' + c;
+  const big = box.classList.contains('big');
+  const waitTeams = S.courts[c].slice(1).map(team).filter(Boolean);
+  const keepTrail = ANIM.el(pfx, 'trail') ? ANIM.el(pfx, 'trail').innerHTML : '';
+  const fl = FAULTS.filter(f => f.when(S.cfg, S.addons));
+  const msg = !t ? '' : r.phase === 'ready' ? (S.cfg.serve === 'across' ? 'Ready: 4 serves across to 2. Tap square 2.' : S.cfg.serve === 'entry' ? 'Ready: 4 serves to 1. Tap square 1.' : 'Ready: tap where 4 serves.')
+    : r.phase === 'busy' ? '…' : `Ball is in square ${r.at}.` + (S.cfg.next === 'picks' && r.prev === SERVER && r.at === RECEIVER ? ' 2 picks 1 or 3.' : '');
+  box.innerHTML = `<h2><span>${esc(court.name)}</span>${t ? `<span class="chip" style="border-color:${t.color};color:${t.color}">${esc(t.name)}</span>` : ''}<span class="sp"></span>
+      <button class="sm" data-act="bigger" data-c="${c}">${big ? '⤡ Smaller' : '⤢ Bigger'}</button></h2>
+    ${t ? courtSVG(pfx, court, whoOf(t), benchOf(t), t.color, true) : courtSVG(pfx, court, [], [], '#888', false) + '<p class="muted">No team on this court.</p>'}
+    <div class="cap" id="${pfx}-cap">${esc(msg)}</div>
+    ${t ? `<div class="stat"><div>Rally<span class="rally" style="display:block">${t.rally || 0}</span></div><div>Best<b>${t.best || 0}</b></div><div>Points<b>${t.points}</b></div><div>Outs<b>${t.outs || 0}</b></div></div>
+    <div class="row"><button class="pri" data-act="quick" data-c="${c}" ${r.phase === 'busy' ? 'disabled' : ''}>+1 hit (no animation)</button>
+      <button class="red" data-act="fault" data-c="${c}" ${r.phase === 'busy' ? 'disabled' : ''}>${r.faultOpen ? 'Cancel' : 'Fault'}</button>
+      ${waitTeams.length ? `<button data-act="next-group" data-c="${c}">Next team up</button>` : ''}</div>
+    ${r.faultOpen ? `<div class="faultbox"><div class="row"><b>Who?</b>${[1,2,3,4].map(p => `<button class="sm ${r.who === p ? 'sel' : ''}" data-act="who" data-c="${c}" data-p="${p}">${p}${t.order[p - 1] ? ' · ' + esc(shortName(t.order[p - 1])) : ''}</button>`).join('')}</div>
+      <div class="row"><b>What?</b>${fl.map(f => `<button class="sm red" data-act="fault-type" data-c="${c}" data-f="${f.id}">${esc(f.title)}</button>`).join('')}</div></div>` : ''}` : ''}
+    ${waitTeams.length ? `<h3>Waiting at this court</h3>${waitTeams.map((w, k) => `<div><span class="chip" style="border-color:${w.color}">${k + 1}. ${esc(w.name)}</span> <span class="muted">${esc(w.order.map(shortName).join(', '))}</span></div>`).join('')}` : ''}`;
+  ANIM.caps[pfx] = document.getElementById(pfx + '-cap');
+  const tr = ANIM.el(pfx, 'trail'); if (tr && keepTrail && r.phase !== 'ready') tr.innerHTML = keepTrail;
+  if (r.phase !== 'ready' && ANIM.pos[pfx]) ANIM.place(pfx, ANIM.pos[pfx].x, ANIM.pos[pfx].y, 0);
+  if (before){ // slide players from their old spots
+    const svg = document.getElementById(pfx + '-svg');
+    svg && svg.querySelectorAll('g.pmove').forEach(el => {
+      const b = before[el.dataset.name], cc = el.querySelector('circle'); if (!b) return;
+      const dx = b.x - +cc.getAttribute('cx'), dy = b.y - +cc.getAttribute('cy');
+      el.style.transition = 'none'; el.style.transform = `translate(${dx}px,${dy}px)`;
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; el.style.transform = 'translate(0,0)'; }));
+    });
+    const cap = ANIM.caps[pfx]; if (cap) cap.textContent = S.cfg.rotate === 'none' ? 'Serve again.' : 'Rotate! ' + (S.cfg.rotate === 'all' ? 'Everyone moves up one square.' : 'Faulter to the line, others move up.');
+  }
+}
+function renderBoard(){
+  const by = {hits:(a, b) => b.points - a.points, best:(a, b) => b.best - a.best, outs:(a, b) => a.outs - b.outs, manual:(a, b) => b.points - a.points}[S.cfg.score];
+  const list = [...S.teams].sort(by);
+  $('#board').innerHTML = list.length ? list.map((t, i) => {
+    const c = S.courts.findIndex(q => q.includes(t.id)), onIt = c >= 0 && S.courts[c][0] === t.id;
+    return `<div class="team" style="border-left-color:${t.color}"><span class="pts" style="min-width:26px;font-size:16px">${i + 1}</span>
+      <div class="nm">${esc(t.name)} <span class="chip">${c >= 0 ? COURTS[c].name + (onIt ? ' · playing' : ' · waiting') : 'no court'}</span>
+        <div class="mem">${esc(t.order.map(shortName).join(', '))}</div>
+        <div class="mem">Best rally <b>${t.best || 0}</b> · total hits ${(t.total || 0) + (t.rally || 0)} · rallies ${t.rallies || 0} · outs ${t.outs || 0}</div></div>
+      <button data-act="pts" data-t="${t.id}" data-d="-1">−1</button><span class="pts">${t.points}</span><button class="grn" data-act="pts" data-t="${t.id}" data-d="1">+1</button></div>`;
+  }).join('') : '<p class="muted">No teams yet. Load groups from Leader Locator, or make teams.</p>';
+  renderLog();
+}
+function renderPlayHead(){
+  $('#playTitle').textContent = gameName();
+  const chips = GROUPS.map(g => `<span class="chip">${esc(g.title)}: ${esc(optOf(g.id, S.cfg[g.id]).title)}</span>`).join('') +
+    S.addons.map(id => ADDONS.find(a => a.id === id)).filter(Boolean).map(a => `<span class="chip ${a.review ? 'warn' : ''}">+ ${esc(a.title)}</span>`).join('');
+  $('#playChips').innerHTML = chips;
+}
+function renderLog(){ $('#log').innerHTML = S.log.slice(-80).reverse().map(x => `<div>${esc(x)}</div>`).join('') || '<div class="muted">Nothing yet.</div>'; }
+
+/* =====================================================================
+   BUILD (custom rule sets)
+   ===================================================================== */
+const PREV = {court:COURTS[0], pfx:'pv'};
+function previewSVG(id, pfx){ $(id).innerHTML = courtSVG(pfx, COURTS[0], [], [], '#888', false); ANIM.caps[pfx] = null; }
+function showDemo(pfx, capId, demo){
+  ANIM.caps[pfx] = document.getElementById(capId);
+  if (demo === 'rotate-all' || demo === 'rotate-up') return rotationDemo(pfx, demo === 'rotate-all' ? 'all' : 'up');
+  ANIM.run(pfx, DEMO(demo, COURTS[0]));
+}
+async function rotationDemo(pfx, how){
+  const box = document.getElementById(pfx + '-svg').parentNode, names = ['Ava S.', 'Ben T.', 'Cam U.', 'Dee V.', 'Eli W.'];
+  let order = [...names];
+  const draw = before => {
+    box.innerHTML = courtSVG(pfx, COURTS[0], order.slice(0, 4), order.slice(4), '#3a7bd5', false);
+    if (before) box.querySelectorAll('g.pmove').forEach(el => { const b = before[el.dataset.name], cc = el.querySelector('circle'); if (!b) return;
+      el.style.transition = 'none'; el.style.transform = `translate(${b.x - cc.getAttribute('cx')}px,${b.y - cc.getAttribute('cy')}px)`;
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; el.style.transform = 'translate(0,0)'; })); });
+  };
+  const snap = () => { const m = {}; box.querySelectorAll('g.pmove').forEach(el => { const cc = el.querySelector('circle'); m[el.dataset.name] = {x:+cc.getAttribute('cx'), y:+cc.getAttribute('cy')}; }); return m; };
+  draw();
+  const cap = ANIM.caps[pfx];
+  const faulter = how === 'all' ? 2 : 2;
+  if (cap) cap.textContent = how === 'all' ? 'Fault! Rally over…' : `Fault by square ${faulter}…`;
+  await ANIM.run(pfx, [{t:'mark', p:geo(COURTS[0]).player(faulter), ok:false, label:'fault'}]);
+  await sleep(500);
+  const before = snap(); order = rotateOrder(order, faulter, how); draw(before);
+  if (cap) cap.textContent = how === 'all' ? 'Everyone moves up one. 4 steps off, the waiting player comes in at 1.' : 'Square 2 goes to the line. Square 1 moves up to 2. The waiting player comes in at 1.';
+}
+function conflicts(){
+  const n = [];
+  if (S.addons.includes('reverse') && S.cfg.next !== 'world') n.push('Reverse only works with “Around the world”.');
+  if (S.cfg.bounce === 'none' && S.cfg.contact === 'feet') n.push('No-bounce with feet only is very hard. Try one bounce.');
+  if (S.cfg.next === 'picks' && S.cfg.serve !== 'across') n.push('“Receiver picks 1 or 3” is made for the serve across to 2.');
+  if (S.addons.includes('air')) n.push('Air balls is an adult-league rule. Check that it is safe for your class.');
+  if (S.addons.includes('bottle')) n.push('Bottle caps: no forced squats; just mark the square as paused.');
+  if (S.cfg.contact === 'catch' && S.cfg.bounce === 'none') n.push('Catch with no bounce turns into a passing game. That is OK if you mean it.');
+  return n;
+}
+function renderBuild(){
+  $('#presets').innerHTML = Object.entries(PRESETS).map(([k, p]) => `<button class="${S.game === k ? 'sel pri' : ''}" data-act="preset" data-k="${k}"><span>${esc(p.name)}</span><small>${esc(p.blurb)}</small></button>`).join('') +
+    Object.keys(S.saved).map(n => `<button class="${S.game === 'saved:' + n ? 'sel pri' : ''}" data-act="preset" data-k="saved:${esc(n)}"><span>⭐ ${esc(n)}</span><small>Your saved game</small></button>`).join('');
+  $('#groups').innerHTML = GROUPS.map(g => `<div class="grp"><h3>${esc(g.title)}</h3><div class="opts">${g.opts.map(o =>
+      `<span class="opt ${S.cfg[g.id] === o.v ? 'on' : ''}"><button data-act="pick" data-g="${g.id}" data-v="${o.v}" title="${esc(o.text)}">${esc(o.title)}</button>${o.demo ? `<button data-act="demo" data-demo="${o.demo}" title="Show it">▶</button>` : ''}</span>`).join('')}</div>
+      <div class="muted" style="margin-top:4px">${esc(optOf(g.id, S.cfg[g.id]).text)}</div></div>`).join('');
+  const cats = [...new Set(ADDONS.map(a => a.cat))];
+  $('#addons').innerHTML = cats.map(cat => `<h3>${esc(cat)}</h3><div class="opts" style="display:flex;flex-wrap:wrap;gap:6px">${ADDONS.filter(a => a.cat === cat).map(a =>
+      `<span class="opt ${S.addons.includes(a.id) ? 'on' : ''}"><button data-act="addon" data-id="${a.id}" title="${esc(a.text)}">${S.addons.includes(a.id) ? '✓ ' : '+ '}${esc(a.title)}${a.review ? ' ⚠' : ''}</button>${a.demo ? `<button data-act="demo" data-demo="${a.demo}">▶</button>` : ''}</span>`).join('')}</div>`).join('');
+  const notes = conflicts();
+  $('#buildNotes').innerHTML = notes.map(n => `<div class="note">${esc(n)}</div>`).join('');
+  $('#buildSummary').innerHTML = `<p><b>${esc(gameName())}</b></p><ol>` + GROUPS.map(g => `<li><b>${esc(g.title)}:</b> ${esc(optOf(g.id, S.cfg[g.id]).text)}</li>`).join('') +
+    S.addons.map(id => ADDONS.find(a => a.id === id)).filter(Boolean).map(a => `<li><b>${esc(a.title)}:</b> ${esc(a.text)}</li>`).join('') + '</ol>';
+  $('#savedList').innerHTML = Object.keys(S.saved).map(n => `<span class="chip">⭐ ${esc(n)} <button class="sm" data-act="del-saved" data-n="${esc(n)}" title="Delete">✕</button></span>`).join('');
+}
+function applyGame(k){
+  if (PRESETS[k]){ S.cfg = {...PRESETS[k].cfg}; S.addons = [...PRESETS[k].addons]; }
+  else if (k.startsWith('saved:') && S.saved[k.slice(6)]){ const g = S.saved[k.slice(6)]; S.cfg = {...BASE, ...g.cfg}; S.addons = [...g.addons]; }
+  S.game = k;
+  RT.forEach(r => Object.assign(r, {phase:'ready', at:SERVER, prev:null, dir:1, faultOpen:false}));
+  log(`Game: ${gameName()}.`); teachI = 0; save(); renderAll();
 }
 
-function renderTeams(){
-  $('#teams').innerHTML = S.teams.length
-    ? S.teams.map(t => `<div class="team" style="border-left-color:${t.color}">
-        <div class="nm">${esc(t.name)}<div class="mem">${esc((t.members || []).map(mname).join(', '))}</div></div>
-        <span class="pts">${t.points}</span>
-        <button data-act="pts" data-team="${esc(t.id)}" data-d="-1">−1</button>
-        <button data-act="pts" data-team="${esc(t.id)}" data-d="1" class="pri">+1</button>
-      </div>`).join('')
-    : '<p class="muted">No teams yet. Load groups from Leader Locator or paste them below.</p>';
+/* =====================================================================
+   TEACH (smartboard) and GUIDE
+   ===================================================================== */
+let teachI = 0, timerS = 0, timerId = null;
+function teachSteps(){
+  const st = [{title:`Today: ${gameName()}`, sub:'Find your team and your square. Position 4 serves first.', demo:null}];
+  GROUPS.forEach(g => { const o = optOf(g.id, S.cfg[g.id]); st.push({title:`${g.title}: ${o.title}`, sub:o.text, demo:o.demo}); });
+  S.addons.map(id => ADDONS.find(a => a.id === id)).filter(Boolean).forEach(a => st.push({title:a.title, sub:a.text, demo:a.demo}));
+  st.push({title:'Faults in this game', sub:FAULTS.filter(f => f.when(S.cfg, S.addons) && f.id !== 'other').map(f => f.title).join(' · '), demo:null});
+  return st;
 }
-function renderBest(){
-  $('#best').innerHTML = S.cfg.rules.includes('team-rally')
-    ? (S.best ? `<p><b>Best rally so far:</b> ${S.best.n} (${esc(S.best.team)})</p>` : '<p class="muted">Best rally: none yet.</p>') : '';
+function renderTeach(play){
+  const st = teachSteps(); teachI = Math.max(0, Math.min(teachI, st.length - 1));
+  const s = st[teachI];
+  $('#teachCount').textContent = `STEP ${teachI + 1} / ${st.length}`;
+  $('#teachStep').textContent = s.title; $('#teachSub').textContent = s.sub;
+  if (!document.getElementById('tc-svg')) previewSVG('#teachCourt', 'tc');
+  if (play && s.demo) showDemo('tc', 'teachCap', s.demo); else if (play){ ANIM.run('tc', [{t:'clear'}]); $('#teachCap').textContent = ''; }
 }
-function renderSquares(){
-  $('#squares').innerHTML = [0,1,2,3].map(i => {
-    const arr = S.squares[i];
-    const t = teamById(arr[0]);
-    const info = t
-      ? `<b>${esc(t.name)}</b> on court · faults ${t.faults || 0}/${S.cfg.faultsOut}` + (S.cfg.rules.includes('team-rally') ? ` · <b>rally ${t.rally || 0}</b>` : '') + (arr.length > 1 ? `<div class="muted">Waiting: ${esc(arr.slice(1).map(id => teamById(id)?.name).join(', '))}</div>` : '')
-      : '<span class="muted">Empty</span>';
-    return `<div class="row sq"><b>Sq ${i + 1}</b><span class="grow">${info}</span>
-      ${S.cfg.rules.includes('team-rally') ? `<button data-act="hit" data-i="${i}" class="pri">+1 hit</button>` : ''}
-      <button data-act="point" data-i="${i}" class="grn">Point</button>
-      <button data-act="fault" data-i="${i}" class="red">Fault</button></div>`;
-  }).join('');
-}
-function renderRules(){
-  const cats = [...new Set(RULES.map(r => r.cat))];
-  $('#rules').innerHTML = cats.map(c => `<h3 class="cat">${esc(c)}</h3>` + RULES.filter(r => r.cat === c).map(r =>
-    `<label class="chk"><input type="checkbox" data-rule="${r.id}" ${S.cfg.rules.includes(r.id) ? 'checked' : ''}> ${esc(r.title)}</label>`).join('')).join('');
-  const on = S.cfg.rules.map(id => RULES.find(r => r.id === id)).filter(Boolean);
-  $('#summary').innerHTML = `<p><b>Faults before rotating:</b> ${S.cfg.faultsOut}</p><ul>` +
-    (on.map(r => `<li><b>${esc(r.title)}:</b> ${esc(r.text)}</li>`).join('') || '<li>No rules selected.</li>') + '</ul>';
-  $('#faultsOut').value = String(S.cfg.faultsOut);
-}
-function renderGameSelect(){
-  const opts = [
-    ...Object.keys(PRESETS).map(k => [k, PRESETS[k].name]),
-    ...Object.keys(S.saved).map(n => ['saved:' + n, 'Saved: ' + n]),
-    ['custom', 'Custom (not saved)']
-  ];
-  $('#game').innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}" ${v === S.cfg.game ? 'selected' : ''}>${esc(l)}</option>`).join('');
-}
-function renderLog(){
-  $('#log').innerHTML = S.log.slice(-60).reverse().map(x => `<div>${esc(x)}</div>`).join('') || '<div class="muted">Nothing yet.</div>';
-}
-function render(){
-  $('#court').innerHTML = courtSVG();
-  renderTeams(); renderBest(); renderSquares(); renderRules(); renderGameSelect(); renderLog();
+function tick(){ $('#timer').textContent = String(Math.floor(timerS / 60)).padStart(2, '0') + ':' + String(timerS % 60).padStart(2, '0'); }
+function startTimer(s){ clearInterval(timerId); timerS = s; tick(); if (!s) return; timerId = setInterval(() => { timerS--; tick(); if (timerS <= 0){ clearInterval(timerId); sound('good'); toast('Time!'); } }, 1000); }
+function renderGuide(){
+  $('#faultList').innerHTML = FAULTS.filter(f => f.demo).map(f => { const on = f.when(S.cfg, S.addons), txt = typeof f.text === 'function' ? f.text(S.cfg) : f.text;
+    return `<div class="row" style="border-top:1px solid var(--line);padding-top:6px"><button class="sm ${on ? 'red' : ''}" data-act="gdemo" data-demo="${f.demo}">▶</button><span style="flex:1">${on ? '<b>' + esc(f.title) + '</b>' : esc(f.title)} <span class="muted">— ${esc(txt)}</span></span></div>`; }).join('');
+  $('#sources').innerHTML = SOURCES.map(([n, u]) => `<div><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a></div>`).join('') + '<p class="muted">Rules differ from school to school. Agree on lines, serve and rotation before the first serve.</p>';
+  if (!document.getElementById('gd-svg')) previewSVG('#guideCourt', 'gd');
 }
 
-/* ---------- Events ---------- */
+/* =====================================================================
+   Render + events
+   ===================================================================== */
+function renderGameSel(){
+  $('#gameSel').innerHTML = [...Object.entries(PRESETS).map(([k, p]) => [k, p.name]), ...Object.keys(S.saved).map(n => ['saved:' + n, '⭐ ' + n]), ...(PRESETS[S.game] || S.game.startsWith('saved:') ? [] : [['custom', 'Custom game']])]
+    .map(([v, l]) => `<option value="${esc(v)}" ${v === S.game ? 'selected' : ''}>${esc(l)}</option>`).join('');
+}
+function renderAll(){
+  $('#nCourts').value = String(S.nCourts);
+  $('#soundBtn').textContent = S.sound ? '🔊' : '🔇';
+  renderGameSel(); renderPlayHead(); renderCourts(); renderBoard(); renderLog(); renderBuild(); renderTeach(false); renderGuide();
+  if (!document.getElementById('pv-svg')) previewSVG('#prevCourt', 'pv');
+}
+
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-act]');
-  if (!b) return;
-  const act = b.dataset.act;
-  if (act === 'load-handoff') loadHandoff();
-  else if (act === 'paste-teams') pasteTeams();
-  else if (act === 'serve') serve();
-  else if (act === 'send') send();
-  else if (act === 'clear-track') { TRACK = []; save(); render(); }
-  else if (act === 'point') point(+b.dataset.i);
-  else if (act === 'hit') hit(+b.dataset.i);
-  else if (act === 'fault') fault(+b.dataset.i);
-  else if (act === 'pts') adjust(b.dataset.team, +b.dataset.d);
-  else if (act === 'reset-points') { S.teams.forEach(t => { t.points = 0; t.faults = 0; t.rally = 0; }); S.best = null; log('Points reset.'); save(); render(); }
-  else if (act === 'save-game') saveGame();
-  else if (act === 'reset-all') { if (confirm('Clear all teams, points and saved games?')) { S = fresh(); TRACK = []; ballAt = SERVER; save(); render(); } }
+  const b = e.target.closest('[data-act],[data-tab]'); if (!b) return;
+  if (b.dataset.tab){
+    document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('show', v.id === 'v-' + b.dataset.tab));
+    if (b.dataset.tab === 'teach') renderTeach(true);
+    return;
+  }
+  const a = b.dataset.act, c = +b.dataset.c;
+  switch (a){
+    case 'tap': tap(c, +b.dataset.p); break;
+    case 'quick': quickHit(c); break;
+    case 'fault': openFault(c); break;
+    case 'who': RT[c].who = +b.dataset.p; renderCourtPanel(c); break;
+    case 'fault-type': fault(c, b.dataset.f); break;
+    case 'next-group': nextGroup(c); break;
+    case 'bigger': $('#court' + c).classList.toggle('big'); renderCourtPanel(c); break;
+    case 'pts': adjust(b.dataset.t, +b.dataset.d); break;
+    case 'reset-scores': if (confirm('Reset points, rallies and outs for every team?')){ snapshot(); S.teams.forEach(t => Object.assign(t, {points:0, best:0, total:0, rallies:0, rally:0, outs:0, pf:{}})); log('Scores reset.'); save(); renderAll(); } break;
+    case 'load-ll': loadLL(); break;
+    case 'open-make': $('#makeDlg').showModal(); break;
+    case 'preset': applyGame(b.dataset.k); break;
+    case 'pick': S.cfg[b.dataset.g] = b.dataset.v; S.game = 'custom'; save(); renderAll(); break;
+    case 'addon': { const i = S.addons.indexOf(b.dataset.id); i >= 0 ? S.addons.splice(i, 1) : S.addons.push(b.dataset.id); S.game = 'custom'; save(); renderAll(); break; }
+    case 'demo': showDemo('pv', 'prevCap', b.dataset.demo); break;
+    case 'gdemo': showDemo('gd', 'guideCap', b.dataset.demo); break;
+    case 'save-game': { const n = $('#saveName').value.trim(); if (!n){ toast('Type a name first.'); break; }
+      S.saved[n] = {cfg:{...S.cfg}, addons:[...S.addons]}; S.game = 'saved:' + n; log(`Saved game “${n}”.`); save(); renderAll(); toast('Saved.'); break; }
+    case 'del-saved': if (confirm('Delete this saved game?')){ delete S.saved[b.dataset.n]; if (S.game === 'saved:' + b.dataset.n) S.game = 'custom'; save(); renderAll(); } break;
+    case 'teach': teachI += +b.dataset.d; renderTeach(true); break;
+    case 'teach-replay': renderTeach(true); break;
+    case 'fullscreen': (document.fullscreenElement ? document.exitFullscreen() : $('#v-teach').requestFullscreen?.())?.catch?.(() => {}); break;
+    case 'timer': startTimer(+b.dataset.s); break;
+  }
 });
 document.addEventListener('change', e => {
-  if (e.target.id === 'game') applyGame(e.target.value);
-  else if (e.target.id === 'faultsOut') { S.cfg.faultsOut = +e.target.value; S.cfg.game = 'custom'; log(`Faults before rotating set to ${S.cfg.faultsOut}.`); save(); render(); }
-  else if (e.target.dataset.rule) toggleRule(e.target.dataset.rule, e.target.checked);
+  if (e.target.id === 'gameSel' && e.target.value !== 'custom') applyGame(e.target.value);
+  if (e.target.id === 'nCourts'){ snapshot(); S.nCourts = +e.target.value; dealCourts(); save(); renderAll(); }
 });
+$('#makeDlg').addEventListener('close', () => { const v = $('#makeDlg').returnValue; if (v === 'make') makeTeams(); else if (v === 'paste') pasteTeams(); });
+$('#undoBtn').onclick = undo;
+$('#soundBtn').onclick = () => { S.sound = !S.sound; save(); $('#soundBtn').textContent = S.sound ? '🔊' : '🔇'; if (S.sound) sound('good'); };
+document.addEventListener('keydown', e => { if ($('#v-teach').classList.contains('show') && !e.target.closest('input,textarea,select')){ if (e.key === 'ArrowRight'){ teachI++; renderTeach(true); } if (e.key === 'ArrowLeft'){ teachI--; renderTeach(true); } } });
 
-render();
+renderAll();
 </script>
 </body>
 </html>

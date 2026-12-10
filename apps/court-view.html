@@ -84,6 +84,28 @@ body.show{padding:0}
 body.show .top,body.show .ctl,body.show #cards{display:none}
 body.show #exit{display:block}
 body.show #stage{max-width:none;border-radius:0}
+.mini{min-height:32px;padding:2px 10px;border-radius:10px;font-size:14px;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.kid,.tmh{display:flex;align-items:center;gap:6px;margin:3px 0}
+.kid .sp,.tmh .sp{flex:1}
+.tm{border-top:1px solid #e3ebe3;padding-top:6px;margin-top:6px}
+.tm:first-child{border-top:0;margin-top:0;padding-top:0}
+.card select{font:inherit;font-size:14px;min-height:32px;border-radius:10px;border:2px solid #c8d6c8}
+.small{font-size:14px}
+#board{position:absolute;inset:0;display:none;background:rgba(20,34,26,.98);color:#fff;padding:3% 5%;overflow:auto;z-index:2}
+#board.on{display:block}
+#board h2{margin:0 0 10px;font-size:clamp(22px,3.4vw,50px);color:#ffd23f}
+#board .bl{font-size:clamp(15px,2vw,30px);font-weight:800;margin:6px 0;line-height:1.3}
+#board .bl small{display:block;font-weight:600;color:#cfe8d0;font-size:.72em}
+#board .x{position:absolute;right:14px;top:12px}
+.gr{border-top:1px solid #e3ebe3;padding:6px 0;display:flex;gap:8px;align-items:flex-start}
+.gr .tx{flex:1}
+.gr .tx b{display:block}
+.gr .tx span{color:#5b6b60;font-size:14px}
+.gr input[type=text],.gr textarea,#newRule input,#newRule textarea{font:inherit;font-size:15px;width:100%;padding:6px 8px;border-radius:10px;border:2px solid #c8d6c8}
+.gr input[type=checkbox]{width:24px;height:24px;margin-top:4px}
+.ctl select,.ctl input[type=color]{font:inherit;font-weight:800;min-height:40px;border-radius:10px;border:2px solid #c8d6c8;padding:0 6px}
+details.rl summary{cursor:pointer;font-weight:900;padding:6px 0}
+.preset.sel{outline:4px solid #1c2a22}
 dialog{border:0;border-radius:16px;padding:16px;max-width:560px;width:92%}
 dialog textarea{width:100%;min-height:150px;font:15px/1.4 system-ui;padding:8px;border-radius:10px;border:2px solid #c8d6c8}
 dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 0 0}
@@ -121,6 +143,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   </div>
   <div id="banner"></div>
   <div id="caption"></div>
+  <div id="board"></div>
   <button id="exit" type="button">✕ Exit show mode</button>
 </div>
 
@@ -138,6 +161,30 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     <button class="b bad" data-demo="hold">Held the ball</button>
     <button class="b bad" data-demo="own">Own square</button>
   </div>
+  <div class="row"><span class="lbl">Game rules</span>
+    <button class="preset" data-preset="kinder">🐣 Kinder</button>
+    <button class="preset" data-preset="third">⭐ 3rd grade</button>
+    <button class="preset" data-preset="classic">🏫 Classic</button>
+    <button class="preset" data-preset="rally">🤝 Team Rally</button>
+    <button id="btnBoard">📋 Show today's rules</button>
+  </div>
+  <div class="row"><span class="lbl">Serve</span>
+    <select id="selServe" aria-label="How the server serves"></select>
+    <span class="lbl" style="min-width:0">Ball</span>
+    <select id="selBall" aria-label="Ball type"></select>
+    <input type="color" id="ballColor" aria-label="Ball color" value="#e53935">
+    <button class="b good" data-demo="serve">▶ Show the serve</button>
+    <button class="b good" data-demo="catch">▶ Bounce-catch-bounce</button>
+  </div>
+  <details class="rl" id="ruleBox"><summary id="ruleSum">All rules</summary>
+    <div class="muted small">Turn rules on or off. ✏️ edits any rule (even the built-in ones), 🗑 deletes it.</div>
+    <div id="ruleList"></div>
+    <div id="newRule" style="margin-top:8px"><b>Add your own rule</b>
+      <input type="text" id="nrTitle" placeholder="Rule name, like Bus Stop">
+      <textarea id="nrText" rows="2" placeholder="What the kids do"></textarea>
+      <div class="row"><button class="b good" id="nrAdd">+ Add rule</button><span class="sp"></span><button id="rulesRestore">Bring back the built-in rules</button></div>
+    </div>
+  </details>
   <div class="row"><span class="lbl">Team</span>
     <button class="chip" data-court="0" style="background:#e84545">1</button>
     <button class="chip" data-court="1" style="background:#2f80d4">2</button>
@@ -250,13 +297,40 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   function setup() {
     var r = loadGroups(), g = r.groups, demo = false;
     if (!g.length) { demo = true; g = DEMO.map(function (d, i) { return { name: d.name, color: PALETTE[[0, 6, 2, 4][i]], members: d.members }; }); }
+    g = g.map(function (x) { return { name: x.name, color: x.color, members: x.members.slice() }; });
     allGroups = g;
     source = demo ? 'Demo teams. Load groups from Leader Locator to use your class.' : (r.source ? 'Class: ' + r.source : '');
+    /* Your own order (kids in a group, groups on each court) is saved per class and kept when Leader Locator changes. */
+    ordKey = demo ? 'demo' : (r.source || 'groups');
+    var o = (readJSON(ORDK, {}) || {})[ordKey] || {};
+    g.forEach(function (grp) {
+      var want = o.teams && o.teams[grp.name]; if (!want) return;
+      var next = want.filter(function (m) { return grp.members.indexOf(m) >= 0; });   // absent kids drop out
+      grp.members.forEach(function (m) { if (next.indexOf(m) < 0) next.push(m); });  // new kids join at the end
+      grp.members = next;
+    });
     queues = [[], [], [], []];
-    g.forEach(function (grp, i) { queues[i % 4].push(grp); });
-    for (var k = 0; k < rot; k++) { var nq = [[], [], [], []]; for (var c = 0; c < 4; c++) nq[NEXT[c]] = queues[c]; queues = nq; }
+    if (o.courts) {
+      var left = g.slice();
+      o.courts.forEach(function (names, c) {
+        if (c > 3) return;
+        (names || []).forEach(function (nm) { for (var k = 0; k < left.length; k++) if (left[k].name === nm) { queues[c].push(left.splice(k, 1)[0]); return; } });
+      });
+      left.forEach(function (grp) { var c = 0; for (var i = 1; i < 4; i++) if (queues[i].length < queues[c].length) c = i; queues[c].push(grp); });
+    } else {
+      g.forEach(function (grp, i) { queues[i % 4].push(grp); });
+      for (var k = 0; k < rot; k++) { var nq = [[], [], [], []]; for (var c = 0; c < 4; c++) nq[NEXT[c]] = queues[c]; queues = nq; }
+    }
     buildDupes();
     $('#sub').textContent = source + (source ? ' · ' : '') + '4 serves to 2 · updates live from Leader Locator';
+  }
+
+  var ORDK = 'court-view-order', ordKey = '';
+  function saveOrder() {
+    var all = readJSON(ORDK, {}) || {}, t = {};
+    queues.forEach(function (q) { q.forEach(function (grp) { t[grp.name] = grp.members.slice(); }); });
+    all[ordKey] = { teams: t, courts: queues.map(function (q) { return q.map(function (grp) { return grp.name; }); }) };
+    try { localStorage.setItem(ORDK, JSON.stringify(all)); } catch (e) {}
   }
 
   /* ---------- Drawing ---------- */
@@ -343,21 +417,25 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     document.querySelectorAll('.chip').forEach(function (ch) { ch.classList.toggle('sel', +ch.dataset.court === sel); });
   }
 
+  function mini(act, c, t, i, label, off) { return '<button class="mini" data-act="' + act + '" data-c="' + c + '" data-t="' + t + '" data-i="' + i + '"' + (off ? ' disabled' : '') + '>' + label + '</button>'; }
   function drawCards() {
     $('#cards').innerHTML = [0, 1, 2, 3].map(function (c) {
-      var q = queues[c], on = q[0], h = '<section class="card"><h3 style="background:' + FLOOR[c] + (c === 2 ? ';color:#1c2a22' : '') + '">Court ' + (c + 1) + '</h3><div class="in">';
-      if (on) {
-        h += '<div><span class="dot" style="background:' + hex(on.color) + '"></span><b>On court: ' + esc(on.name) + '</b></div>';
-        [1, 2, 3, 4].forEach(function (p) { h += '<div>' + (p === 4 ? '👑 ' : '') + 'Position ' + p + (p === 4 ? ' (serves first)' : '') + ': <b>' + esc(disp(on.members[p - 1]) || '—') + '</b></div>'; });
-      } else h += '<div class="muted">No group on this court.</div>';
-      if (q.length > 1) {
-        h += '<div style="margin-top:8px"><b>Line, in order</b></div>';
-        q.slice(1).forEach(function (g, k) { h += '<div><span class="dot" style="background:' + hex(g.color) + '"></span>' + (k + 1) + '. ' + esc(g.name) + ': ' + g.members.map(function (m) { return esc(disp(m)); }).join(', ') + '</div>'; });
-      }
+      var q = queues[c], h = '<section class="card"><h3 style="background:' + FLOOR[c] + (c === 2 ? ';color:#1c2a22' : '') + '">Court ' + (c + 1) + '</h3><div class="in">';
+      if (!q.length) h += '<div class="muted">No group on this court.</div>';
+      q.forEach(function (grp, t) {
+        h += '<div class="tm"><div class="tmh"><span class="dot" style="background:' + hex(grp.color) + '"></span><b>' + (t === 0 ? 'On court: ' : 'Next up ' + t + ': ') + esc(grp.name) + '</b><span class="sp"></span>' +
+          mini('tup', c, t, 0, '▲', t === 0) + mini('tdn', c, t, 0, '▼', t === q.length - 1) +
+          '<select data-act="tmv" data-c="' + c + '" data-t="' + t + '" aria-label="Move this group to another court"><option value="">Move…</option>' +
+          [0, 1, 2, 3].filter(function (x) { return x !== c; }).map(function (x) { return '<option value="' + x + '">Court ' + (x + 1) + '</option>'; }).join('') + '</select></div>';
+        grp.members.forEach(function (m, i) {
+          var where = i < 4 ? (i === 3 ? '👑 Square 4' : 'Square ' + (i + 1)) : 'Line ' + (i - 3);
+          h += '<div class="kid small"><span>' + where + ': <b>' + esc(disp(m)) + '</b></span><span class="sp"></span>' + mini('kup', c, t, i, '▲', i === 0) + mini('kdn', c, t, i, '▼', i === grp.members.length - 1) + '</div>';
+        });
+      });
       return h + '</div></section>';
     }).join('');
   }
-  function render() { drawArena(); drawCards(); if (rulesOn) drawRules(); if (view === 'rally') renderRally(); }
+  function render() { drawArena(); drawCards(); if (rulesOn) drawRules(); if (view === 'rally') renderRally(); if (typeof styleBalls === 'function' && GR) styleBalls(); }
 
   /* ---------- Animation (simple on purpose; replace these helpers later with fancier art) ---------- */
   var HOME = { x: 800, y: 475 };
@@ -489,6 +567,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
       '<circle cx="-11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="-9.5" cy="-4.6" r="1.6" fill="#fff"/><circle cx="12.5" cy="-4.6" r="1.6" fill="#fff"/>' +
       '<path d="M-12 9 Q0 22 12 9" stroke="#3a1010" stroke-width="4" fill="none" stroke-linecap="round"/></g></g>';
     $('#rules').innerHTML = s;
+    if (typeof styleBalls === 'function' && GR) styleBalls();
     var layer = $('#rtoks');
     [1, 2, 3, 4].forEach(function (p) { var pl = R.court[p]; if (!pl) return; var at = P(p); pl.x = at.x; pl.y = at.y; pl.s = RS_COURT; makeTok(pl, layer); });
     R.line.forEach(function (pl, i) { var at = lineXY(i, R.line.length); pl.x = at.x; pl.y = at.y; pl.s = RS_LINE; makeTok(pl, layer); });
@@ -573,10 +652,22 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   async function opening() {
     clearFx(); caption('');
     document.body.classList.add('flying');
-    var S = P(4), R2 = P(2);
+    var S = P(4), R2 = P(2), sv = GR.serve, own = { x: S.x - 70, y: S.y + 70 };
     await fly(HOME, S, 600, 80);
-    ripple(S, '#fff'); await fly(S, S, 380, 38);
-    await fly(S, R2, 820, 130); ripple(R2, '#fff'); popText(R2, '1'); jump(T(2));
+    if (sv === 'overhead') {          // hold it over your head, throw it down into your own square, it bounces up into 2
+      await fly(S, { x: S.x, y: S.y - 70 }, 500, 0); popText(S, '🙌', '#fff');
+      await fly({ x: S.x, y: S.y - 70 }, own, 260, 0); ripple(own, '#fff');
+      await fly(own, R2, 900, 190);
+    } else if (sv === 'underhand' || sv === 'kick') {
+      if (sv === 'kick') popText(S, '🦶', '#fff');
+      await fly(S, R2, 780, sv === 'kick' ? 70 : 100);
+    } else if (sv === 'toss') {
+      popText(S, '🙌', '#fff'); await fly(S, R2, 950, 170);
+    } else {                          // drop serve: bounce once, then hit it
+      ripple(S, '#fff'); await fly(S, S, 380, 38);
+      await fly(S, R2, 820, 130);
+    }
+    ripple(R2, '#fff'); popText(R2, '1'); jump(T(2));
     return R2;
   }
   async function toPos(from, pos, n, ms) {
@@ -634,6 +725,22 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
       await fault(mine, 1);
     }
   };
+  DEMOS.serve = async function () {
+    await opening();
+    caption(SERVES[GR.serve].name + ': ' + SERVES[GR.serve].text);
+    await sleep(2200); await ballHome(P(2)); capT = setTimeout(function () { caption(''); }, 1500);
+  };
+  /* Kinder: bounce, catch, bounce it in your own square, then send it. Two bounces in a row is the fault. */
+  DEMOS.catch = async function () {
+    var at = await opening(), me = P(2), own = { x: me.x + 70, y: me.y - 70 };
+    caption('Kinder: bounce → catch → bounce in your square → send it');
+    await fly(at, { x: me.x + 30, y: me.y - 40 }, 380, 40); popText(me, 'catch!', '#8ef08e'); jump(T(2), 20);
+    await sleep(600);
+    await fly({ x: me.x + 30, y: me.y - 40 }, own, 360, 20); ripple(own, '#fff'); popText(own, 'bounce', '#fff6b8');
+    at = await toPos(own, 3, 2, 760);
+    await sleep(500); caption('✅ Bounce-catch-bounce is OK. Two bounces in a row is a fault.');
+    await sleep(2200); await ballHome(at); capT = setTimeout(function () { caption(''); }, 1500);
+  };
   var ORDER = ['good', 'double', 'out', 'line', 'hold', 'own'], nextDemo = 0;
   async function run(name) {
     if (busy || !DEMOS[name]) return;
@@ -655,7 +762,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     rot = (rot + 1) % 4;
     var old = queues.slice(), nq = [[], [], [], []];
     for (var i = 0; i < 4; i++) nq[NEXT[i]] = old[i];
-    queues = nq; render();
+    queues = nq; saveOrder(); render();
     for (var j = 0; j < 4; j++) {
       var from = NEXT.indexOf(j), g = document.getElementById('team-' + j);
       var dx = BLOCKS[from].x - BLOCKS[j].x, dy = BLOCKS[from].y - BLOCKS[j].y;
@@ -817,6 +924,167 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     });
     renderRally();
   }
+
+  /* ---------- Reorder by hand: kids in a group (sets their squares), groups on a court ---------- */
+  $('#cards').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]'); if (!b || busy) return;
+    var c = +b.dataset.c, t = +b.dataset.t, i = +b.dataset.i, q = queues[c], act = b.dataset.act;
+    var sw = function (arr, a, z) { if (z < 0 || z >= arr.length) return; var x = arr[a]; arr[a] = arr[z]; arr[z] = x; };
+    if (act === 'tup') sw(q, t, t - 1); else if (act === 'tdn') sw(q, t, t + 1);
+    else if (act === 'kup') sw(q[t].members, i, i - 1); else if (act === 'kdn') sw(q[t].members, i, i + 1);
+    else return;
+    saveOrder(); R.team = null; render();
+  });
+  $('#cards').addEventListener('change', function (e) {
+    var s = e.target.closest('select[data-act="tmv"]'); if (!s || s.value === '' || busy) return;
+    var c = +s.dataset.c, t = +s.dataset.t;
+    queues[+s.value].push(queues[c].splice(t, 1)[0]);
+    saveOrder(); R.team = null; render();
+  });
+
+  /* ---------- Game rules: presets, server style, ball, and your own rule list ---------- */
+  var GRK = 'court-view-gamerules';
+  var SERVES = {
+    drop: { name: 'Drop serve', text: 'Bounce it once in your square, then hit it across to square 2.' },
+    overhead: { name: 'Overhead bounce serve', text: 'Hold the ball over your head, throw it down into your own square, and let it bounce into square 2.' },
+    toss: { name: 'Two-hand toss', text: 'Toss it with two hands so it bounces in square 2 first.' },
+    underhand: { name: 'Underhand serve', text: 'Swing from below the waist. It must bounce in square 2 first.' },
+    kick: { name: 'Kick serve', text: 'Drop it and kick it so it bounces in square 2 first.' }
+  };
+  var BALLS = {
+    playground: { name: 'Playground ball', color: '#e53935' }, basketball: { name: 'Basketball', color: '#e8701a' },
+    volleyball: { name: 'Volleyball', color: '#f4f1e6' }, kickball: { name: 'Kickball', color: '#d63a2f' },
+    soccer: { name: 'Soccer ball', color: '#f7f7f7' }, beach: { name: 'Beach ball', color: '#2f80d4' },
+    foam: { name: 'Foam / gator ball', color: '#f2c12e' }, tennis: { name: 'Tennis ball', color: '#c8e03a' }
+  };
+  var RULES0 = [
+    ['across', 'Serve across', 'Square 4 serves to square 2.'],
+    ['picks', '2 picks 1 or 3', 'After the serve, square 2 sends it to square 1 or square 3, not back to 4.'],
+    ['kcatch', 'Catch is OK (Kinder)', 'Let it bounce, catch it, bounce it in your own square, then send it. Bounce-catch-bounce is OK.'],
+    ['twob', 'Two bounces = fault', 'If the ball bounces twice in a row with no catch or hit, that is a fault.'],
+    ['nocatch', 'No catching', 'Only the server holds the ball. Everyone else hits it.'],
+    ['selfb', 'Bounce it first', 'You may bounce it once in your own square before you send it.'],
+    ['onehand', 'One hand only', 'Hit with one open hand. Two hands is a fault.'],
+    ['twohand', 'Two hands OK', 'You may push the ball with both hands.'],
+    ['open', 'Open hands', 'Flat, open hands. No fists.'],
+    ['hold', 'No holding', 'No catching, carrying, or holding the ball (except the server).'],
+    ['outerin', 'Outside lines are IN', 'A ball on the outside line counts as in.'],
+    ['midout', 'Middle lines are OUT', 'A ball on a middle line is a fault.'],
+    ['redo', 'Line ball = do-over', 'Any ball on a line: just play it again.'],
+    ['poach', 'No poaching', 'Only hit balls that bounce in your own square.'],
+    ['feet', 'Feet stay home', 'Keep your feet in or right behind your own square.'],
+    ['nosmash', 'No smashes', 'No hard spikes straight down. Keep it friendly.'],
+    ['under', 'Underhand only', 'Every hit swings up from below the waist.'],
+    ['rainbow', 'Rainbow hits', 'The ball must go up in an arc, higher than your head.'],
+    ['callname', 'Call a name', 'Say the name of the friend you are sending it to.'],
+    ['count', 'Count out loud', 'The whole team counts every touch out loud.'],
+    ['skip2', 'Skip count by 2s', 'Each hit says the next number: 2, 4, 6, 8…'],
+    ['make20', 'Make 20', 'The hitter says a number. The next hitter says what makes 20.'],
+    ['spell', 'Spell it', 'Each hit says the next letter of a spelling word.'],
+    ['cats', 'Categories', 'Each hit names something new in a category, like animals or colors.'],
+    ['world', 'Around the world', 'The ball goes in order: 1 → 2 → 3 → 4 → 1.'],
+    ['reverse', 'Reverse!', 'Call "Reverse!" and the order flips the other way.'],
+    ['twotouch', 'Two touches', 'One touch to control it, the second touch to send it.'],
+    ['weak', 'Other hand round', 'Use your other hand for the whole round.'],
+    ['silent', 'Silent round', 'No talking. Point to who gets it next.'],
+    ['freeze', 'Whistle freeze', 'When the whistle blows, everyone freezes like a statue.'],
+    ['ref', 'Line ref', 'The first kid in line is the ref and calls faults.'],
+    ['highfive', 'High five reset', 'After every fault, high five and get back in ready position.'],
+    ['ready', 'Ready position', 'Knees bent, hands up, eyes on the ball before every serve.'],
+    ['doubles', 'Doubles', 'Two kids share each square and take turns.'],
+    ['feetonly', 'Feet only', 'After the serve, play it with your feet like soccer.']
+  ];
+  var PRESETS = {
+    kinder: { serve: 'toss', ball: 'beach', on: ['across', 'picks', 'kcatch', 'twob', 'twohand', 'outerin', 'redo', 'callname', 'ready'] },
+    third: { serve: 'overhead', ball: 'playground', on: ['across', 'picks', 'nocatch', 'selfb', 'onehand', 'twob', 'hold', 'outerin', 'midout', 'count', 'ready'] },
+    classic: { serve: 'drop', ball: 'playground', on: ['across', 'nocatch', 'twob', 'open', 'hold', 'outerin', 'midout', 'poach', 'nosmash'] },
+    rally: { serve: 'drop', ball: 'playground', on: ['across', 'picks', 'nocatch', 'twob', 'open', 'count', 'skip2', 'redo'] }
+  };
+  function freshRules() { return RULES0.map(function (r) { return { id: r[0], title: r[1], text: r[2], on: false }; }); }
+  var GR = Object.assign({ serve: 'drop', ball: 'playground', color: '', preset: '', rules: null }, readJSON(GRK, {}) || {});
+  if (!GR.rules) { GR.rules = freshRules(); applyPreset('rally', true); }
+  function saveGR() { try { localStorage.setItem(GRK, JSON.stringify(GR)); } catch (e) {} }
+  function applyPreset(k, quiet) {
+    var pr = PRESETS[k]; if (!pr) return;
+    GR.preset = k; GR.serve = pr.serve; GR.ball = pr.ball; GR.color = '';
+    GR.rules.forEach(function (r) { r.on = pr.on.indexOf(r.id) >= 0; });
+    saveGR(); if (!quiet) { drawRuleUI(); styleBalls(); }
+  }
+  /* Ball color + a simple pattern for each ball type. Easy to swap for real art later. */
+  function styleBalls() {
+    var col = GR.color || BALLS[GR.ball].color;
+    ['bg', 'rbg'].forEach(function (id) {
+      var g = document.getElementById(id); if (!g) return;
+      var st = g.querySelectorAll('stop'); if (st.length < 3) return;
+      st[0].setAttribute('stop-color', shade(col, 0.45)); st[1].setAttribute('stop-color', col); st[2].setAttribute('stop-color', shade(col, -0.35));
+    });
+    ['ball', 'rball'].forEach(function (id) {
+      var b = document.getElementById(id); if (!b) return;
+      var bob = b.querySelector('.bob'), main = bob && bob.querySelector('circle'); if (!main) return;
+      main.setAttribute('stroke', shade(col, -0.5));
+      var old = bob.querySelector('.pat'); if (old) old.remove();
+      var pat = el('g', { 'class': 'pat', fill: 'none', 'stroke-linecap': 'round' }), t = GR.ball, d = '';
+      if (t === 'basketball') d = '<path d="M-36 0H36M0-36V36" stroke="#2b1a10" stroke-width="2.5"/><path d="M-25-26Q-8 0-25 26M25-26Q8 0 25 26" stroke="#2b1a10" stroke-width="2.5"/>';
+      else if (t === 'volleyball') d = '<path d="M0-36Q-6 0 18 31M-33-14Q0-8 30-20M-28 22Q-4 6-6-35" stroke="#6b88c9" stroke-width="3"/>';
+      else if (t === 'tennis') d = '<path d="M-30-20Q-6 0-30 20M30-20Q6 0 30 20" stroke="#fff" stroke-width="3"/>';
+      else if (t === 'soccer') d = '<polygon points="0,-11 10,-3 6,9 -6,9 -10,-3" fill="#222"/><path d="M0-11V-34M10-3L31-10M6 9L19 28M-6 9L-19 28M-10-3L-31-10" stroke="#222" stroke-width="2"/>';
+      else if (t === 'beach') d = '<path d="M-36 0A36 36 0 0 1 0-36V0Z" fill="#ffd23f" opacity=".85"/><path d="M0 36A36 36 0 0 1-36 0H0Z" fill="#fff" opacity=".85"/><path d="M36 0A36 36 0 0 1 0 36V0Z" fill="#34b35a" opacity=".85"/>';
+      else if (t === 'kickball') d = '<path d="M-34-8Q0-16 34-8M-34 8Q0 16 34 8" stroke="' + shade(col, -0.35) + '" stroke-width="2.5"/>';
+      else if (t === 'foam') d = '<circle r="30" stroke="#fff" stroke-width="2" stroke-dasharray="2 6" opacity=".7"/>';
+      pat.innerHTML = d; main.after(pat);
+    });
+  }
+  function ruleRow(r, i) {
+    if (r.editing) return '<div class="gr"><div class="tx"><input type="text" data-ed-title="' + i + '" value="' + esc(r.title) + '"><textarea rows="2" data-ed-text="' + i + '">' + esc(r.text) + '</textarea></div>' +
+      '<button class="mini b good" data-rsave="' + i + '">Save</button><button class="mini" data-rcancel="' + i + '">Cancel</button></div>';
+    return '<div class="gr"><input type="checkbox" data-ron="' + i + '"' + (r.on ? ' checked' : '') + ' aria-label="Use this rule"><div class="tx"><b>' + esc(r.title) + '</b><span>' + esc(r.text) + '</span></div>' +
+      '<button class="mini" data-redit="' + i + '" title="Edit">✏️</button><button class="mini" data-rdel="' + i + '" title="Delete">🗑</button></div>';
+  }
+  function drawRuleUI() {
+    $('#selServe').innerHTML = Object.keys(SERVES).map(function (k) { return '<option value="' + k + '"' + (k === GR.serve ? ' selected' : '') + '>' + SERVES[k].name + '</option>'; }).join('');
+    $('#selBall').innerHTML = Object.keys(BALLS).map(function (k) { return '<option value="' + k + '"' + (k === GR.ball ? ' selected' : '') + '>' + BALLS[k].name + '</option>'; }).join('');
+    $('#ballColor').value = GR.color || BALLS[GR.ball].color;
+    document.querySelectorAll('[data-preset]').forEach(function (b) { b.classList.toggle('sel', b.dataset.preset === GR.preset); });
+    $('#ruleList').innerHTML = GR.rules.map(ruleRow).join('') || '<div class="muted">No rules yet. Add one below.</div>';
+    $('#ruleSum').textContent = 'All rules (' + GR.rules.filter(function (r) { return r.on; }).length + ' on, ' + GR.rules.length + ' total)';
+  }
+  function showBoard(on) {
+    var b = $('#board');
+    if (!on) { b.className = ''; return; }
+    var act = GR.rules.filter(function (r) { return r.on; });
+    b.innerHTML = '<button class="x" id="boardX">✕ Close</button><h2>Today\'s Four Square rules</h2>' +
+      '<div class="bl">🏐 Serve: ' + esc(SERVES[GR.serve].name) + '<small>' + esc(SERVES[GR.serve].text) + '</small></div>' +
+      '<div class="bl">⚽ Ball: ' + esc(BALLS[GR.ball].name) + '</div>' +
+      act.map(function (r, i) { return '<div class="bl">' + (i + 1) + '. ' + esc(r.title) + '<small>' + esc(r.text) + '</small></div>'; }).join('');
+    b.className = 'on';
+    $('#boardX').onclick = function (e) { e.stopPropagation(); showBoard(false); };
+  }
+  document.querySelectorAll('[data-preset]').forEach(function (b) { b.onclick = function () { applyPreset(b.dataset.preset); banner('Rules set for ' + b.textContent.trim(), 'good'); }; });
+  $('#selServe').onchange = function () { GR.serve = this.value; GR.preset = ''; saveGR(); drawRuleUI(); };
+  $('#selBall').onchange = function () { GR.ball = this.value; GR.color = ''; saveGR(); drawRuleUI(); styleBalls(); };
+  $('#ballColor').oninput = function () { GR.color = this.value; saveGR(); styleBalls(); };
+  $('#btnBoard').onclick = function () { showBoard(true); };
+  $('#ruleList').addEventListener('change', function (e) { var i = e.target.dataset.ron; if (i == null) return; GR.rules[+i].on = e.target.checked; GR.preset = ''; saveGR(); drawRuleUI(); });
+  $('#ruleList').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var d = b.dataset, r;
+    if (d.redit != null) { GR.rules[+d.redit].editing = true; }
+    else if (d.rcancel != null) { delete GR.rules[+d.rcancel].editing; }
+    else if (d.rsave != null) { r = GR.rules[+d.rsave]; var t = $('[data-ed-title="' + d.rsave + '"]').value.trim(), x = $('[data-ed-text="' + d.rsave + '"]').value.trim(); if (t) { r.title = t; r.text = x; } delete r.editing; }
+    else if (d.rdel != null) { r = GR.rules[+d.rdel]; GR.rules.splice(+d.rdel, 1); banner('Deleted: ' + r.title, 'bad'); }
+    else return;
+    saveGR(); drawRuleUI();
+  });
+  $('#nrAdd').onclick = function () {
+    var t = $('#nrTitle').value.trim(), x = $('#nrText').value.trim(); if (!t) { $('#nrTitle').focus(); return; }
+    GR.rules.push({ id: 'my' + Date.now().toString(36), title: t, text: x, on: true, mine: true });
+    $('#nrTitle').value = ''; $('#nrText').value = ''; GR.preset = ''; saveGR(); drawRuleUI();
+  };
+  $('#rulesRestore').onclick = function () {
+    var have = {}; GR.rules.forEach(function (r) { have[r.id] = 1; });
+    freshRules().forEach(function (r) { if (!have[r.id]) GR.rules.push(r); });
+    saveGR(); drawRuleUI(); banner('Built-in rules are back', 'good');
+  };
+  drawRuleUI();
 
   /* ---------- Events ---------- */
   document.querySelectorAll('[data-demo]').forEach(function (b) { b.onclick = function () { run(b.dataset.demo); }; });

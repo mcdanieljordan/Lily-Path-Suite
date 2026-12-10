@@ -13,7 +13,14 @@ body{padding:12px 14px 30px}
 h1{margin:0;font-size:30px;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.18);letter-spacing:.5px}
 #sub{color:#effbe9;font-weight:700;font-size:15px}
 #stage{position:relative;width:100%;max-width:1500px;margin:0 auto;border-radius:20px;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.14)}
-#arena{display:block;width:100%;height:auto;background:#5db95f}
+#arena,#rules{display:block;width:100%;height:auto;background:#5db95f}
+body.rv #arena{display:none}
+body:not(.rv) #rules{display:none}
+#caption{position:absolute;left:50%;top:3%;transform:translateX(-50%);max-width:94%;background:rgba(20,34,26,.9);color:#fff;font-weight:900;font-size:clamp(14px,2.3vw,32px);padding:10px 26px;border-radius:999px;opacity:0;transition:opacity .25s;white-space:nowrap;pointer-events:none;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+#caption.on{opacity:1}
+.go{animation:dash .55s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-30}}
+.vbtn.sel{outline:4px solid #1c2a22}
 #banner{position:absolute;left:50%;top:3%;transform:translateX(-50%) scale(.6);opacity:0;pointer-events:none;padding:12px 28px;border-radius:999px;font-size:clamp(18px,3.2vw,40px);font-weight:900;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25);text-align:center;white-space:nowrap}
 #banner.good{background:#1fa64a}
 #banner.bad{background:#e03a3a}
@@ -52,11 +59,17 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
 <div class="top"><h1>Four Square Arena</h1><div id="sub"></div></div>
 <div id="stage">
   <svg id="arena" viewBox="0 0 1600 900" role="img" aria-label="Four square arena"></svg>
+  <svg id="rules" viewBox="0 0 1600 900" role="img" aria-label="Four square rules court"></svg>
   <div id="banner"></div>
+  <div id="caption"></div>
   <button id="exit" type="button">✕ Exit show mode</button>
 </div>
 
 <div class="ctl">
+  <div class="row"><span class="lbl">View</span>
+    <button class="vbtn" id="vRules" type="button">🎾 Rules court</button>
+    <button class="vbtn" id="vArena" type="button">🏟 All 4 courts</button>
+  </div>
   <div class="row"><span class="lbl">Show me</span>
     <button class="b good" data-demo="good">🎉 Good rally</button>
     <button class="b bad" data-demo="double">Double bounce</button>
@@ -65,7 +78,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     <button class="b bad" data-demo="hold">Held the ball</button>
     <button class="b bad" data-demo="own">Own square</button>
   </div>
-  <div class="row"><span class="lbl">On court</span>
+  <div class="row"><span class="lbl">Team</span>
     <button class="chip" data-court="0" style="background:#e84545">1</button>
     <button class="chip" data-court="1" style="background:#2f80d4">2</button>
     <button class="chip" data-court="2" style="background:#d9a900">3</button>
@@ -255,7 +268,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
       '<circle cx="-11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="-9.5" cy="-4.6" r="1.6" fill="#fff"/><circle cx="12.5" cy="-4.6" r="1.6" fill="#fff"/>' +
       '<path d="M-12 9 Q0 22 12 9" stroke="#3a1010" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="-21" cy="8" r="5" fill="#ff9a9a" opacity=".6"/><circle cx="21" cy="8" r="5" fill="#ff9a9a" opacity=".6"/></g></g>';
     arena.innerHTML = s;
-    ball = $('#ball'); shadow = $('#shadow'); fx = $('#fx');
+    if (!rulesOn) useArenaBall();
     moveRing();
   }
   function moveRing() {
@@ -278,7 +291,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
       return h + '</div></section>';
     }).join('');
   }
-  function render() { drawArena(); drawCards(); }
+  function render() { drawArena(); drawCards(); if (rulesOn) drawRules(); }
 
   /* ---------- Animation (simple on purpose; replace these helpers later with fancier art) ---------- */
   var HOME = { x: 800, y: 475 };
@@ -334,83 +347,233 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     var b = $('#banner'); b.className = ''; void b.offsetWidth; b.textContent = text; b.className = 'show ' + kind;
     clearTimeout(bannerT); bannerT = setTimeout(function () { b.className = ''; }, 3600);
   }
-  function clearFx() { fx.innerHTML = ''; document.querySelectorAll('[id^=lv-],[id^=lh-]').forEach(function (l) { l.setAttribute('stroke', '#fff'); l.setAttribute('stroke-opacity', '.5'); }); }
+  function clearFx() { fx.innerHTML = ''; document.querySelectorAll('[id^=lv-],[id^=lh-],[data-line]').forEach(function (l) { l.setAttribute('stroke', '#fff'); l.setAttribute('stroke-opacity', '.5'); }); }
   function flash(line) { line.setAttribute('stroke', '#ff2b2b'); line.setAttribute('stroke-opacity', '1'); anim(line, [{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }, { opacity: .2 }, { opacity: 1 }], { duration: 900 }); }
 
-  /* Every demo starts with the serve: the server bounces once, then sends it diagonal to position 1. */
-  async function opening(c) {
-    clearFx();
+  /* ---------- Rules court: one big court, the waiting line, and real rotation after every fault ---------- */
+  var RC = { x: 500, y: 60, s: 780 }, CX = RC.x + RC.s / 2, CY = RC.y + RC.s / 2;
+  var RQ = [1, 4, 2, 3];                     // quadrant layout: TL = 1, TR = 4 (server), BL = 2, BR = 3
+  var RS_COURT = 1.15, RS_LINE = 0.8, LINE_X = 250, LINE_TOP = 175;
+  var R = { team: null, sel: -1, court: {}, line: [] }, rulesOn = false;
+  var arenaBall = null;
+
+  function P(pos) { var q = RQ.indexOf(pos); return { x: RC.x + (q % 2 ? RC.s * 0.75 : RC.s * 0.25), y: RC.y + (q < 2 ? RC.s * 0.25 : RC.s * 0.75) }; }
+  function lineXY(i, n) { var sp = n > 1 ? Math.min(150, 600 / (n - 1)) : 150; return { x: LINE_X, y: LINE_TOP + i * sp }; }
+  function T(pos) { return R.court[pos] ? R.court[pos].inner : null; }
+
+  function buildRules() {
+    var grp = queues[sel][0];
+    R = { team: grp, sel: sel, court: { 1: null, 2: null, 3: null, 4: null }, line: [] };
+    if (!grp) return;
+    grp.members.forEach(function (m, i) {
+      var pl = { name: disp(m), col: hex(grp.color), k: i, x: 0, y: 0, s: 1 };
+      if (i < 4) R.court[i + 1] = pl; else R.line.push(pl);
+    });
+  }
+  function setTok(pl) { pl.node.setAttribute('transform', 'translate(' + pl.x.toFixed(1) + ' ' + pl.y.toFixed(1) + ') scale(' + pl.s.toFixed(3) + ')'); }
+  function makeTok(pl, layer) {
+    pl.node = el('g'); pl.inner = el('g');
+    pl.inner.innerHTML = token(0, 0, pl.col, pl.k) + plate(0, 56, pl.name);
+    pl.node.appendChild(pl.inner); layer.appendChild(pl.node); setTok(pl);
+  }
+  function rArrow(id, d) { return '<path id="' + id + '" d="' + d + '" fill="none" stroke="#fff6b8" stroke-width="9" stroke-linecap="round" stroke-dasharray="16 14" marker-end="url(#rah)" opacity=".4"/>'; }
+  function drawRules() {
+    if (!R.team || R.sel !== sel || R.team !== queues[sel][0]) buildRules();
+    var s = '<defs><radialGradient id="rbg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff8a80"/><stop offset=".55" stop-color="#e53935"/><stop offset="1" stop-color="#b71c1c"/></radialGradient>' +
+      '<marker id="rah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#fff6b8"/></marker>' +
+      '<marker id="rahR" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#ff6b6b"/></marker></defs>' +
+      '<rect width="1600" height="900" fill="#5db95f"/>';
+    [[60, 120, 5], [90, 760, 4], [1560, 60, 5], [1515, 850, 4], [420, 870, 4], [1300, 22, 5]].forEach(function (d) { s += '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="' + d[2] + '" fill="#fff" opacity=".35"/>'; });
+    /* the waiting line */
+    s += '<rect x="' + (LINE_X - 105) + '" y="60" width="210" height="780" rx="26" fill="rgba(20,34,26,.18)" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-dasharray="14 12"/>' +
+      '<text x="' + LINE_X + '" y="108" text-anchor="middle" font-size="40" font-weight="900" fill="#fff" stroke="rgba(0,0,0,.2)" stroke-width="3" paint-order="stroke">LINE</text>';
+    if (!R.line.length) s += '<text x="' + LINE_X + '" y="300" text-anchor="middle" font-size="24" font-weight="800" fill="#fff" opacity=".8">(empty)</text>';
+    /* the court */
+    s += '<rect x="' + (RC.x - 14) + '" y="' + (RC.y - 14) + '" width="' + (RC.s + 28) + '" height="' + (RC.s + 28) + '" rx="22" fill="#fff"/>';
+    for (var q = 0; q < 4; q++) {
+      var pos = RQ[q], qx = RC.x + (q % 2) * RC.s / 2, qy = RC.y + (q < 2 ? 0 : RC.s / 2);
+      s += '<rect x="' + qx + '" y="' + qy + '" width="' + RC.s / 2 + '" height="' + RC.s / 2 + '" fill="' + FLOOR[pos - 1] + '"/>';
+      var nx = q % 2 ? qx + RC.s / 2 - 22 : qx + 22, ny = q < 2 ? qy + 96 : qy + RC.s / 2 - 22;
+      s += '<text x="' + nx + '" y="' + ny + '" text-anchor="' + (q % 2 ? 'end' : 'start') + '" font-size="92" font-weight="900" fill="#fff" stroke="rgba(0,0,0,.2)" stroke-width="3" paint-order="stroke">' + pos + '</text>';
+      if (pos === 4) s += svgStar(nx - 110, ny - 32, 26);
+    }
+    s += '<line data-line="1" id="rlv" x1="' + CX + '" y1="' + RC.y + '" x2="' + CX + '" y2="' + (RC.y + RC.s) + '" stroke="#fff" stroke-opacity=".9" stroke-width="12"/>' +
+      '<line data-line="1" id="rlh" x1="' + RC.x + '" y1="' + CY + '" x2="' + (RC.x + RC.s) + '" y2="' + CY + '" stroke="#fff" stroke-opacity=".9" stroke-width="12"/>';
+    /* which way everyone moves */
+    s += rArrow('ra1', 'M ' + (RC.x + 52) + ' ' + (CY - 120) + ' Q ' + (RC.x + 22) + ' ' + CY + ' ' + (RC.x + 52) + ' ' + (CY + 120)) +
+      rArrow('ra2', 'M ' + (CX - 120) + ' ' + (RC.y + RC.s - 40) + ' Q ' + CX + ' ' + (RC.y + RC.s - 12) + ' ' + (CX + 120) + ' ' + (RC.y + RC.s - 40)) +
+      rArrow('ra3', 'M ' + (RC.x + RC.s - 52) + ' ' + (CY + 120) + ' Q ' + (RC.x + RC.s - 22) + ' ' + CY + ' ' + (RC.x + RC.s - 52) + ' ' + (CY - 120)) +
+      rArrow('raL', 'M ' + (LINE_X + 70) + ' ' + (LINE_TOP - 40) + ' Q ' + 450 + ' ' + 95 + ' ' + (P(1).x - 90) + ' ' + (P(1).y - 60));
+    /* how-we-move card */
+    s += '<rect x="1318" y="150" width="268" height="600" rx="22" fill="rgba(20,34,26,.85)"/>' +
+      '<text x="1452" y="205" text-anchor="middle" font-size="30" font-weight="900" fill="#ffd23f">HOW WE MOVE</text>';
+    [['Out? Go to the', '#fff'], ['END of the line', '#ff8f8f'], ['', ''], ['Everyone below', '#fff'], ['moves UP', '#8ef08e'], ['1 → 2 → 3 → 4', '#fff6b8'], ['', ''], ['Next in line', '#fff'], ['steps into 1', '#7fd3ff'], ['', ''], ['Square 4 serves', '#ffd23f']].forEach(function (t, i) {
+      if (t[0]) s += '<text x="1452" y="' + (262 + i * 44) + '" text-anchor="middle" font-size="27" font-weight="900" fill="' + t[1] + '">' + t[0] + '</text>';
+    });
+    /* team name */
+    if (R.team) {
+      var nameW = Math.min(420, R.team.name.length * 17 + 70);
+      s += '<rect x="' + (CX - nameW / 2) + '" y="6" width="' + nameW + '" height="44" rx="22" fill="rgba(20,34,26,.85)"/>' +
+        '<circle cx="' + (CX - nameW / 2 + 24) + '" cy="28" r="11" fill="' + hex(R.team.color) + '" stroke="#fff" stroke-width="3"/>' +
+        '<text x="' + (CX + 12) + '" y="38" text-anchor="middle" font-size="26" font-weight="900" fill="#fff">' + esc(R.team.name) + '</text>';
+    } else s += '<text x="' + CX + '" y="' + CY + '" text-anchor="middle" font-size="44" font-weight="900" fill="#1c2a22">No team on this court</text>';
+    s += '<g id="rtoks"></g><g id="rfx"></g><ellipse id="rshadow" cx="' + CX + '" cy="' + (CY + 46) + '" rx="34" ry="10" fill="rgba(0,0,0,.25)"/>' +
+      '<g id="rball" transform="translate(' + CX + ' ' + CY + ')"><g class="bob"><circle r="36" fill="url(#rbg)" stroke="#a31515" stroke-width="3"/>' +
+      '<ellipse cx="-12" cy="-17" rx="11" ry="6.5" fill="#fff" opacity=".55" transform="rotate(-30 -12 -17)"/>' +
+      '<circle cx="-11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="-9.5" cy="-4.6" r="1.6" fill="#fff"/><circle cx="12.5" cy="-4.6" r="1.6" fill="#fff"/>' +
+      '<path d="M-12 9 Q0 22 12 9" stroke="#3a1010" stroke-width="4" fill="none" stroke-linecap="round"/></g></g>';
+    $('#rules').innerHTML = s;
+    var layer = $('#rtoks');
+    [1, 2, 3, 4].forEach(function (p) { var pl = R.court[p]; if (!pl) return; var at = P(p); pl.x = at.x; pl.y = at.y; pl.s = RS_COURT; makeTok(pl, layer); });
+    R.line.forEach(function (pl, i) { var at = lineXY(i, R.line.length); pl.x = at.x; pl.y = at.y; pl.s = RS_LINE; makeTok(pl, layer); });
+    if (rulesOn) useRulesBall();
+  }
+  function useRulesBall() { ball = $('#rball'); shadow = $('#rshadow'); fx = $('#rfx'); HOME = { x: CX, y: CY }; }
+  function useArenaBall() { ball = $('#ball'); shadow = $('#shadow'); fx = $('#fx'); HOME = { x: 800, y: 475 }; }
+  function setView(rules) {
+    rulesOn = rules; document.body.classList.toggle('rv', rules);
+    $('#vRules').classList.toggle('sel', rules); $('#vArena').classList.toggle('sel', !rules);
+    if (rules) { drawRules(); useRulesBall(); } else useArenaBall();
+  }
+
+  /* Smooth walk with a little hop, so the kids can see each bubble travel. */
+  function moveTok(pl, to, ms, hop, scale) {
+    var a = { x: pl.x, y: pl.y, s: pl.s }, sc = scale == null ? pl.s : scale;
+    pl.node.parentNode.appendChild(pl.node);          // the mover goes on top
+    return new Promise(function (res) {
+      var t0 = performance.now();
+      (function step(now) {
+        var t = Math.min(1, (now - t0) / ms), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        pl.x = a.x + (to.x - a.x) * e; pl.y = a.y + (to.y - a.y) * e - (hop || 0) * Math.sin(Math.PI * t); pl.s = a.s + (sc - a.s) * e;
+        setTok(pl);
+        if (t < 1) requestAnimationFrame(step); else res();
+      })(t0);
+    });
+  }
+  var capT;
+  function caption(text) { var c = $('#caption'); clearTimeout(capT); if (!text) { c.className = ''; return; } clearTimeout(bannerT); $('#banner').className = ''; c.textContent = text; c.className = 'on'; }
+  function lit(ids, on) { ids.forEach(function (id) { var a = document.getElementById(id); if (!a) return; a.setAttribute('opacity', on ? '1' : '.4'); a.classList.toggle('go', !!on); }); }
+  function pathTo(a, b, bend) {
+    var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - (bend || 120);
+    var p = el('path', { d: 'M ' + a.x + ' ' + a.y + ' Q ' + mx + ' ' + my + ' ' + b.x + ' ' + b.y, fill: 'none', stroke: '#ff6b6b', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-dasharray': '16 14', 'marker-end': 'url(#rahR)' });
+    p.classList.add('go'); fx.appendChild(p); return p;
+  }
+
+  /* After a fault: out player → end of the line, everyone below moves up one, next in line → square 1. */
+  async function rotateOut(f) {
+    var out = R.court[f];
+    if (!out) return;
+    var emptyTxt = $('#rules').querySelector('text[y="300"]'); if (emptyTxt && emptyTxt.textContent === '(empty)') emptyTxt.remove();
+    caption('① ' + out.name + ' is out ➜ end of the line');
+    var n = R.line.length, back = lineXY(n, n + 1);
+    var arr = pathTo(P(f), back, f === 1 ? 60 : 160);
+    R.line.forEach(function (pl, i) { moveTok(pl, lineXY(i, n + 1), 500, 0); });
+    await moveTok(out, back, 1400, 90, RS_LINE);
+    arr.remove(); R.court[f] = null; R.line.push(out);
+    await sleep(450);
+    if (f > 1) {
+      var ids = [], moves = [];
+      for (var p = f - 1; p >= 1; p--) ids.push('ra' + p);
+      caption('② Everyone below square ' + f + ' moves UP one square');
+      lit(ids, true); await sleep(500);
+      for (p = f - 1; p >= 1; p--) {
+        var pl = R.court[p]; R.court[p + 1] = pl; R.court[p] = null;
+        if (pl) moves.push(moveTok(pl, P(p + 1), 1200, 50));
+      }
+      await Promise.all(moves);
+      [2, 3, 4].forEach(function (q) { if (q <= f && R.court[q]) popText(P(q), String(q)); });
+      await sleep(700); lit(ids, false);
+    }
+    var nx = R.line.shift();
+    caption('③ ' + nx.name + ' steps in from the line to square 1');
+    lit(['raL'], true); await sleep(400);
+    var ms = [moveTok(nx, P(1), 1300, 70, RS_COURT)];
+    R.line.forEach(function (pl, i) { ms.push(moveTok(pl, lineXY(i, R.line.length), 800, 20)); });
+    await Promise.all(ms); R.court[1] = nx; popText(P(1), '1');
+    await sleep(500); lit(['raL'], false);
+    var king = R.court[4];
+    caption(king ? (f === 4 ? '👑 ' + king.name + ' moved up to serve!' : '👑 ' + king.name + ' serves. Play on!') : 'Play on!');
+    if (king) { jump(king.inner, 40); popText(P(4), '👑'); }
+    capT = setTimeout(function () { caption(''); }, 2600);
+  }
+
+  /* Every demo starts with the serve: square 4 bounces once, then sends it diagonal to square 1. */
+  async function opening() {
+    clearFx(); caption('');
     document.body.classList.add('flying');
-    var S = pt(c, qOfPos(c, 4)), R = pt(c, qOfPos(c, 1));
+    var S = P(4), R1 = P(1);
     await fly(HOME, S, 600, 80);
     ripple(S, '#fff'); await fly(S, S, 380, 38);
-    await fly(S, R, 760, 120); ripple(R, '#fff'); popText(R, '1'); jump(tokenOf(c, 1));
-    return R;
+    await fly(S, R1, 760, 120); ripple(R1, '#fff'); popText(R1, '1'); jump(T(1));
+    return R1;
   }
-  async function toPos(c, from, pos, n, ms) {
-    var to = pt(c, qOfPos(c, pos));
-    await fly(from, to, ms || 680, 115); ripple(to, '#fff'); popText(to, String(n)); jump(tokenOf(c, pos));
+  async function toPos(from, pos, n, ms) {
+    var to = P(pos);
+    await fly(from, to, ms || 680, 115); ripple(to, '#fff'); popText(to, String(n)); jump(T(pos));
     return to;
   }
-  async function goHome(from) {
-    await sleep(1500);
-    await fly(from, HOME, 700, 90);
+  async function ballHome(from) {
+    await fly(from, HOME, 650, 90);
     place(HOME.x, HOME.y, 0);
     document.body.classList.remove('flying');
   }
+  async function fault(at, f) { await sleep(1300); clearFx(); await ballHome(at); await rotateOut(f); }
   var DEMOS = {
-    good: async function (c) {
-      var at = await opening(c), seq = [3, 2, 4, 2, 1, 3, 2], n = 1;
-      for (var i = 0; i < seq.length; i++) { n++; at = await toPos(c, at, seq[i], n, 600 - i * 25); }
+    good: async function () {
+      var at = await opening(), seq = [3, 2, 4, 2, 1, 3, 2], n = 1;
+      for (var i = 0; i < seq.length; i++) { n++; at = await toPos(at, seq[i], n, 600 - i * 25); }
       banner('🎉 Great rally! ' + n + ' hits in a row!', 'good'); confetti(at);
-      [1, 2, 3, 4].forEach(function (p, k) { setTimeout(function () { jump(tokenOf(c, p), 34); }, k * 110); });
-      await goHome(at);
+      [1, 2, 3, 4].forEach(function (p, k) { setTimeout(function () { jump(T(p), 34); }, k * 110); });
+      caption('No fault, so nobody moves. Keep it going!');
+      await sleep(1500); await ballHome(at);
+      capT = setTimeout(function () { caption(''); }, 1800);
     },
-    double: async function (c) {
-      var at = await opening(c); at = await toPos(c, at, 3, 2);
+    double: async function () {
+      var at = await opening(); at = await toPos(at, 3, 2);
       await sleep(250); await fly(at, at, 420, 46); ripple(at, '#ff6b6b'); popText(at, 'bounce 2!', '#ffd23f');
-      markX(at); shake(tokenOf(c, 3)); banner('🙈 Double bounce! That’s a fault', 'bad');
-      await goHome(at);
+      markX(at); shake(T(3)); banner('🙈 Double bounce! Square 3 is out', 'bad');
+      await fault(at, 3);
     },
-    out: async function (c) {
-      var at = await opening(c); at = await toPos(c, at, 3, 2);
-      var b = BLOCKS[c], out = { x: c % 2 === 0 ? 92 : 1508, y: b.y + (c < 2 ? 70 : 300) };
-      await fly(at, out, 800, 150); ripple(out, '#ff6b6b'); markX(out); shake(tokenOf(c, 3));
-      banner('🚫 Out of bounds! Keep it inside', 'bad');
-      await goHome(out);
+    out: async function () {
+      var at = await opening(); at = await toPos(at, 2, 2);
+      var out = { x: P(2).x + 40, y: 884 };
+      await fly(at, out, 800, 150); ripple(out, '#ff6b6b'); markX(out); shake(T(2));
+      banner('🚫 Out of bounds! Square 2 is out', 'bad');
+      await fault(out, 2);
     },
-    line: async function (c) {
-      var at = await opening(c), b = BLOCKS[c], q = qOfPos(c, 3);
-      var onLine = q < 2 ? { x: b.x + 300, y: b.y + 150 } : { x: b.x + 300, y: b.y + 270 };
+    line: async function () {
+      var at = await opening(), onLine = { x: CX, y: P(1).y };
       await fly(at, onLine, 760, 130); ripple(onLine, '#ff6b6b');
-      flash($('#lv-' + c)); markX(onLine); banner('📏 Hit the line! Inside lines are out', 'bad');
-      await goHome(onLine);
+      flash($('#rlv')); markX(onLine); shake(T(1)); banner('📏 Hit the line! Square 1 is out', 'bad');
+      await fault(onLine, 1);
     },
-    hold: async function (c) {
-      var at = await opening(c); at = await toPos(c, at, 3, 2);
+    hold: async function () {
+      var at = await opening(); at = await toPos(at, 4, 2);
       for (var i = 0; i < 3; i++) { await fly(at, at, 160, 6); }
-      markX(at); shake(tokenOf(c, 3)); banner('✋ No holding! Hit it, don’t catch it', 'bad');
-      await goHome(at);
+      markX(at); shake(T(4)); banner('✋ Held the ball! The server is out', 'bad');
+      await fault(at, 4);
     },
-    own: async function (c) {
-      var at = await opening(c), q = qOfPos(c, 1), b = pt(c, q), mine = { x: b.x + (q % 2 ? -70 : 70), y: b.y + (q < 2 ? 60 : -60) };
-      await fly(at, mine, 560, 90); ripple(mine, '#ff6b6b'); markX(mine); shake(tokenOf(c, 1));
-      banner('↩️ Hit your own square! That’s a fault', 'bad');
-      await goHome(mine);
+    own: async function () {
+      var at = await opening(), b = P(1), mine = { x: b.x - 80, y: b.y + 110 };
+      await fly(at, mine, 560, 90); ripple(mine, '#ff6b6b'); markX(mine); shake(T(1));
+      banner('↩️ Hit your own square! Square 1 is out', 'bad');
+      await fault(mine, 1);
     }
   };
   var ORDER = ['good', 'double', 'out', 'line', 'hold', 'own'], nextDemo = 0;
   async function run(name) {
     if (busy || !DEMOS[name]) return;
+    if (!rulesOn) setView(true);
     busy = true; setButtons(true);
-    try { await DEMOS[name](sel); } catch (e) { console.error(e); document.body.classList.remove('flying'); }
+    try { await DEMOS[name](); } catch (e) { console.error(e); document.body.classList.remove('flying'); }
     busy = false; setButtons(false);
   }
-  function setButtons(off) { document.querySelectorAll('[data-demo],#btnRot').forEach(function (b) { b.disabled = off; }); }
+  function setButtons(off) { document.querySelectorAll('[data-demo],#btnRot,.chip,.vbtn').forEach(function (b) { b.disabled = off; }); }
 
   /* ---------- Rotation: teams hop clockwise 1 → 2 → 4 → 3 → 1 ---------- */
   async function rotate() {
     if (busy) return;
+    if (rulesOn) setView(false);
     busy = true; setButtons(true);
     var old = queues.slice(), nq = [[], [], [], []];
     for (var i = 0; i < 4; i++) nq[NEXT[i]] = old[i];
@@ -426,9 +589,11 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
 
   /* ---------- Events ---------- */
   document.querySelectorAll('[data-demo]').forEach(function (b) { b.onclick = function () { run(b.dataset.demo); }; });
-  document.querySelectorAll('.chip').forEach(function (b) { b.onclick = function () { sel = +b.dataset.court; moveRing(); }; });
+  document.querySelectorAll('.chip').forEach(function (b) { b.onclick = function () { sel = +b.dataset.court; moveRing(); if (rulesOn) { caption(''); drawRules(); } }; });
+  $('#vRules').onclick = function () { setView(true); };
+  $('#vArena').onclick = function () { caption(''); setView(false); };
   $('#btnRot').onclick = rotate;
-  $('#btnReload').onclick = function () { setup(); render(); };
+  $('#btnReload').onclick = function () { setup(); R.team = null; render(); };
   $('#btnClear').onclick = function () { try { localStorage.removeItem(MANUAL); } catch (e) {} setup(); render(); };
   var dlg = $('#dlg');
   $('#btnPaste').onclick = function () { dlg.showModal(); };
@@ -443,6 +608,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     try { localStorage.setItem(MANUAL, JSON.stringify(groups)); } catch (e) {}
     setup(); render();
   });
+  $('#rules').addEventListener('click', function () { if (document.body.classList.contains('show')) run(ORDER[nextDemo++ % ORDER.length]); });
   arena.addEventListener('click', function (e) {
     var t = e.target.closest('.tok'), blk = e.target.closest('[data-c]');
     if (document.body.classList.contains('show')) { run(ORDER[nextDemo++ % ORDER.length]); return; }
@@ -458,7 +624,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') showMode(false); });
   window.addEventListener('storage', function (e) { if (!busy && (e.key === KEY || e.key === CUR)) { setup(); render(); } });
 
-  setup(); render();
+  setup(); render(); setView(false);
 })();
 </script>
 </body>

@@ -115,6 +115,13 @@ body.show{padding:0}
 body.show .top,body.show .ctl,body.show #cards{display:none}
 body.show #exit{display:block}
 body.show #stage{max-width:none;border-radius:0}
+.mini{min-height:32px;padding:2px 10px;border-radius:10px;font-size:14px;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.kid,.tmh{display:flex;align-items:center;gap:6px;margin:3px 0}
+.kid .sp,.tmh .sp{flex:1}
+.tm{border-top:1px solid #e3ebe3;padding-top:6px;margin-top:6px}
+.tm:first-child{border-top:0;margin-top:0;padding-top:0}
+.card select{font:inherit;font-size:14px;min-height:32px;border-radius:10px;border:2px solid #c8d6c8}
+.small{font-size:14px}
 dialog{border:0;border-radius:16px;padding:16px;max-width:560px;width:92%}
 dialog textarea{width:100%;min-height:150px;font:15px/1.4 system-ui;padding:8px;border-radius:10px;border:2px solid #c8d6c8}
 dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 0 0}
@@ -283,13 +290,40 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   function setup() {
     var r = loadGroups(), g = r.groups, demo = false;
     if (!g.length) { demo = true; g = DEMO.map(function (d, i) { return { name: d.name, color: PALETTE[[0, 6, 2, 4][i]], members: d.members }; }); }
+    g = g.map(function (x) { return { name: x.name, color: x.color, members: x.members.slice() }; });
     allGroups = g;
     source = demo ? 'Demo teams. Load groups from Leader Locator to use your class.' : (r.source ? 'Class: ' + r.source : '');
+    /* Your own order (kids in a group, groups on each court) is saved per class and kept when Leader Locator changes. */
+    ordKey = demo ? 'demo' : (r.source || 'groups');
+    var o = (readJSON(ORDK, {}) || {})[ordKey] || {};
+    g.forEach(function (grp) {
+      var want = o.teams && o.teams[grp.name]; if (!want) return;
+      var next = want.filter(function (m) { return grp.members.indexOf(m) >= 0; });   // absent kids drop out
+      grp.members.forEach(function (m) { if (next.indexOf(m) < 0) next.push(m); });  // new kids join at the end
+      grp.members = next;
+    });
     queues = [[], [], [], []];
-    g.forEach(function (grp, i) { queues[i % 4].push(grp); });
-    for (var k = 0; k < rot; k++) { var nq = [[], [], [], []]; for (var c = 0; c < 4; c++) nq[NEXT[c]] = queues[c]; queues = nq; }
+    if (o.courts) {
+      var left = g.slice();
+      o.courts.forEach(function (names, c) {
+        if (c > 3) return;
+        (names || []).forEach(function (nm) { for (var k = 0; k < left.length; k++) if (left[k].name === nm) { queues[c].push(left.splice(k, 1)[0]); return; } });
+      });
+      left.forEach(function (grp) { var c = 0; for (var i = 1; i < 4; i++) if (queues[i].length < queues[c].length) c = i; queues[c].push(grp); });
+    } else {
+      g.forEach(function (grp, i) { queues[i % 4].push(grp); });
+      for (var k = 0; k < rot; k++) { var nq = [[], [], [], []]; for (var c = 0; c < 4; c++) nq[NEXT[c]] = queues[c]; queues = nq; }
+    }
     buildDupes();
     $('#sub').textContent = source + (source ? ' · ' : '') + '4 serves to 2 · updates live from Leader Locator';
+  }
+
+  var ORDK = 'court-view-order', ordKey = '';
+  function saveOrder() {
+    var all = readJSON(ORDK, {}) || {}, t = {};
+    queues.forEach(function (q) { q.forEach(function (grp) { t[grp.name] = grp.members.slice(); }); });
+    all[ordKey] = { teams: t, courts: queues.map(function (q) { return q.map(function (grp) { return grp.name; }); }) };
+    try { localStorage.setItem(ORDK, JSON.stringify(all)); } catch (e) {}
   }
 
   /* ---------- Drawing ---------- */
@@ -373,17 +407,21 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     document.querySelectorAll('.chip').forEach(function (ch) { ch.classList.toggle('sel', +ch.dataset.court === sel); });
   }
 
+  function mini(act, c, t, i, label, off) { return '<button class="mini" data-act="' + act + '" data-c="' + c + '" data-t="' + t + '" data-i="' + i + '"' + (off ? ' disabled' : '') + '>' + label + '</button>'; }
   function drawCards() {
     $('#cards').innerHTML = [0, 1, 2, 3].map(function (c) {
-      var q = queues[c], on = q[0], h = '<section class="card"><h3 style="background:' + FLOOR[c] + (c === 2 ? ';color:#1c2a22' : '') + '">Court ' + (c + 1) + '</h3><div class="in">';
-      if (on) {
-        h += '<div><span class="dot" style="background:' + hex(on.color) + '"></span><b>On court: ' + esc(on.name) + '</b></div>';
-        [1, 2, 3, 4].forEach(function (p) { h += '<div>' + (p === 4 ? '👑 ' : '') + 'Position ' + p + (p === 4 ? ' (serves first)' : '') + ': <b>' + esc(disp(on.members[p - 1]) || '—') + '</b></div>'; });
-      } else h += '<div class="muted">No group on this court.</div>';
-      if (q.length > 1) {
-        h += '<div style="margin-top:8px"><b>Line, in order</b></div>';
-        q.slice(1).forEach(function (g, k) { h += '<div><span class="dot" style="background:' + hex(g.color) + '"></span>' + (k + 1) + '. ' + esc(g.name) + ': ' + g.members.map(function (m) { return esc(disp(m)); }).join(', ') + '</div>'; });
-      }
+      var q = queues[c], h = '<section class="card"><h3 style="background:' + FLOOR[c] + (c === 2 ? ';color:#1c2a22' : '') + '">Court ' + (c + 1) + '</h3><div class="in">';
+      if (!q.length) h += '<div class="muted">No group on this court.</div>';
+      q.forEach(function (grp, t) {
+        h += '<div class="tm"><div class="tmh"><span class="dot" style="background:' + hex(grp.color) + '"></span><b>' + (t === 0 ? 'On court: ' : 'Next up ' + t + ': ') + esc(grp.name) + '</b><span class="sp"></span>' +
+          mini('tup', c, t, 0, '▲', t === 0) + mini('tdn', c, t, 0, '▼', t === q.length - 1) +
+          '<select data-act="tmv" data-c="' + c + '" data-t="' + t + '" aria-label="Move this group to another court"><option value="">Move…</option>' +
+          [0, 1, 2, 3].filter(function (x) { return x !== c; }).map(function (x) { return '<option value="' + x + '">Court ' + (x + 1) + '</option>'; }).join('') + '</select></div>';
+        grp.members.forEach(function (m, i) {
+          var where = i < 4 ? (i === 3 ? '👑 Square 4' : 'Square ' + (i + 1)) : 'Line ' + (i - 3);
+          h += '<div class="kid small"><span>' + where + ': <b>' + esc(disp(m)) + '</b></span><span class="sp"></span>' + mini('kup', c, t, i, '▲', i === 0) + mini('kdn', c, t, i, '▼', i === grp.members.length - 1) + '</div>';
+        });
+      });
       return h + '</div></section>';
     }).join('');
   }
@@ -735,7 +773,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     rot = (rot + 1) % 4;
     var old = queues.slice(), nq = [[], [], [], []];
     for (var i = 0; i < 4; i++) nq[NEXT[i]] = old[i];
-    queues = nq; render();
+    queues = nq; saveOrder(); render();
     for (var j = 0; j < 4; j++) {
       var from = NEXT.indexOf(j), g = document.getElementById('team-' + j);
       var dx = BLOCKS[from].x - BLOCKS[j].x, dy = BLOCKS[from].y - BLOCKS[j].y;
@@ -1060,6 +1098,23 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     });
     renderRally();
   }
+
+  /* ---------- Reorder by hand: kids in a group (sets their squares), groups on a court ---------- */
+  $('#cards').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]'); if (!b || busy) return;
+    var c = +b.dataset.c, t = +b.dataset.t, i = +b.dataset.i, q = queues[c], act = b.dataset.act;
+    var sw = function (arr, a, z) { if (z < 0 || z >= arr.length) return; var x = arr[a]; arr[a] = arr[z]; arr[z] = x; };
+    if (act === 'tup') sw(q, t, t - 1); else if (act === 'tdn') sw(q, t, t + 1);
+    else if (act === 'kup') sw(q[t].members, i, i - 1); else if (act === 'kdn') sw(q[t].members, i, i + 1);
+    else return;
+    saveOrder(); R.team = null; render();
+  });
+  $('#cards').addEventListener('change', function (e) {
+    var s = e.target.closest('select[data-act="tmv"]'); if (!s || s.value === '' || busy) return;
+    var c = +s.dataset.c, t = +s.dataset.t;
+    queues[+s.value].push(queues[c].splice(t, 1)[0]);
+    saveOrder(); R.team = null; render();
+  });
 
   /* ---------- Events ---------- */
   $('#btnRules').onclick = function () { editing = null; drawBook(); $('#rkDlg').showModal(); };

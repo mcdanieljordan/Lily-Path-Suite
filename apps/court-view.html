@@ -55,6 +55,37 @@ body.show.rl #rally{min-height:100vh}
 #rset .snd button{min-height:36px;padding:6px 10px;font-size:14px}
 #rset small{color:#5b6b60;font-weight:700}
 .nextup{font-size:14px}
+#rboard{display:none;position:absolute;inset:3% 4%;z-index:5;background:rgba(255,255,255,.97);border-radius:24px;padding:18px 24px;overflow:auto;box-shadow:0 10px 0 rgba(0,0,0,.2)}
+#rboard.on{display:block}
+#rboard .rbh{display:flex;align-items:center;justify-content:space-between;font-weight:900;font-size:clamp(22px,3.4vw,46px);color:#1c2a22}
+#rboard .rbh button{min-height:44px}
+#rboard .rbs{font-size:clamp(14px,1.8vw,24px);background:#fff6b8;border-radius:14px;padding:8px 14px;margin:8px 0}
+#rboard .rbl{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+#rboard .rbi{display:flex;gap:12px;align-items:flex-start;background:#eef7ee;border-radius:16px;padding:10px 14px;font-size:clamp(13px,1.5vw,20px)}
+#rboard .rbi .e{font-size:clamp(26px,3vw,42px);line-height:1}
+#rboard .rbi b{font-size:clamp(16px,1.9vw,26px)}
+#rkDlg{max-width:860px;width:95%;max-height:90vh}
+#rkBody .rk-presets button,#rkBody .rk-btns button,#rkBody .rk-foot button{min-height:40px;padding:6px 12px;margin:3px}
+#rkBody .rk-presets button.sel{outline:4px solid #1c2a22}
+#rkBody .rk-sec{margin:12px 0;padding-top:8px;border-top:2px solid #e3ebe3}
+#rkBody .rk-opt{display:flex;gap:10px;align-items:flex-start;margin:6px 0;cursor:pointer}
+#rkBody .rk-opt input{margin-top:5px;width:20px;height:20px}
+#rkBody select,#rkBody input:not([type]),#rkBody textarea{font:inherit;padding:6px 8px;border-radius:10px;border:2px solid #c8d6c8}
+#rkBody .rk-row{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:12px;margin:4px 0;background:#f6f8f6}
+#rkBody .rk-row.on{background:#e3f6e5}
+#rkBody .rk-row.ed{background:#fff6d6}
+#rkBody .rk-chk input{width:24px;height:24px;margin-top:4px}
+#rkBody .rk-e{font-size:24px;width:44px;text-align:center;flex:none}
+#rkBody .rk-f{flex:1;min-width:0}
+#rkBody .rk-f input,#rkBody .rk-f textarea{width:100%;margin:2px 0}
+#rkBody .rk-f textarea{min-height:60px}
+#rkBody .rk-btns{display:flex;flex:none}
+#rkBody .tag{background:#2f80d4;color:#fff;border-radius:999px;padding:1px 8px;font-weight:800}
+#rkBody .tag.mine{background:#8a5cd6}
+#rkBody .rk-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#rkBody .rk-add .grow{flex:1 1 220px}
+#rkBody .rk-foot{display:flex;align-items:center;gap:8px}
+#rkBody .rk-foot .sp{flex:1}
 #banner{position:absolute;left:50%;top:3%;transform:translateX(-50%) scale(.6);opacity:0;pointer-events:none;padding:12px 28px;border-radius:999px;font-size:clamp(18px,3.2vw,40px);font-weight:900;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25);text-align:center;white-space:nowrap}
 #banner.good{background:#1fa64a}
 #banner.bad{background:#e03a3a}
@@ -119,6 +150,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
       <div style="text-align:right;margin-top:8px"><button type="button" id="rSetClose" class="b good">Done</button></div>
     </div>
   </div>
+  <div id="rboard"></div>
   <div id="banner"></div>
   <div id="caption"></div>
   <button id="exit" type="button">✕ Exit show mode</button>
@@ -131,12 +163,12 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     <button class="vbtn" id="vRally" type="button">🤝 Team Rally</button>
   </div>
   <div class="row"><span class="lbl">Show me</span>
-    <button class="b good" data-demo="good">🎉 Good rally</button>
-    <button class="b bad" data-demo="double">Double bounce</button>
-    <button class="b bad" data-demo="out">Out of bounds</button>
-    <button class="b bad" data-demo="line">Hit the line</button>
-    <button class="b bad" data-demo="hold">Held the ball</button>
-    <button class="b bad" data-demo="own">Own square</button>
+    <span id="demoBtns"></span>
+  </div>
+  <div class="row"><span class="lbl">Rules</span>
+    <button id="btnRules" type="button">📋 Rules, serve &amp; ball…</button>
+    <button id="btnBoard" type="button">🪧 Show rules on screen</button>
+    <span id="ruleSum" class="muted"></span>
   </div>
   <div class="row"><span class="lbl">Team</span>
     <button class="chip" data-court="0" style="background:#e84545">1</button>
@@ -154,6 +186,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
 </div>
 <div id="cards"></div>
 
+<dialog id="rkDlg"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:22px">📋 Rule book</b><form method="dialog" style="margin:0"><button value="x">✕</button></form></div><div id="rkBody"></div></dialog>
 <dialog id="dlg">
   <form method="dialog">
     <b>Paste groups</b>
@@ -329,10 +362,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     s += arrow('M 695 162 Q 800 122 905 162') + arrow('M 1398 300 Q 1432 435 1398 570') + arrow('M 905 746 Q 800 790 695 746') + arrow('M 202 570 Q 168 435 202 300');
     s += svgStar(1392, 735, 24);
     s += '<g id="fx"></g><ellipse id="shadow" cx="800" cy="520" rx="34" ry="10" fill="rgba(0,0,0,.25)"/>' +
-      '<g id="ball" transform="translate(800 475)"><g class="bob"><circle r="36" fill="url(#bg)" stroke="#a31515" stroke-width="3"/>' +
-      '<ellipse cx="-12" cy="-17" rx="11" ry="6.5" fill="#fff" opacity=".55" transform="rotate(-30 -12 -17)"/>' +
-      '<circle cx="-11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="-9.5" cy="-4.6" r="1.6" fill="#fff"/><circle cx="12.5" cy="-4.6" r="1.6" fill="#fff"/>' +
-      '<path d="M-12 9 Q0 22 12 9" stroke="#3a1010" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="-21" cy="8" r="5" fill="#ff9a9a" opacity=".6"/><circle cx="21" cy="8" r="5" fill="#ff9a9a" opacity=".6"/></g></g>';
+      ballSvg('ball', 'translate(800 475)');
     arena.innerHTML = s;
     if (!rulesOn) useArenaBall();
     moveRing();
@@ -367,12 +397,13 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     shadow.setAttribute('cx', x.toFixed(1)); shadow.setAttribute('cy', (y + 46).toFixed(1));
     shadow.setAttribute('rx', (34 * k).toFixed(1)); shadow.setAttribute('ry', (10 * k).toFixed(1));
   }
-  function fly(a, b, ms, arc) {
+  function fly(a, b, ms, arc, h0, h1) {
+    h0 = h0 || 0; h1 = h1 || 0;
     return new Promise(function (res) {
       var t0 = performance.now();
       (function step(now) {
         var t = Math.min(1, (now - t0) / ms), x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
-        place(x, y, arc * Math.sin(Math.PI * t));
+        place(x, y, h0 + (h1 - h0) * t + arc * Math.sin(Math.PI * t));
         if (t < 1) requestAnimationFrame(step); else res();
       })(t0);
     });
@@ -484,10 +515,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
         '<text x="' + (CX + 12) + '" y="38" text-anchor="middle" font-size="26" font-weight="900" fill="#fff">' + esc(R.team.name) + '</text>';
     } else s += '<text x="' + CX + '" y="' + CY + '" text-anchor="middle" font-size="44" font-weight="900" fill="#1c2a22">No team on this court</text>';
     s += '<g id="rtoks"></g><g id="rfx"></g><ellipse id="rshadow" cx="' + CX + '" cy="' + (CY + 46) + '" rx="34" ry="10" fill="rgba(0,0,0,.25)"/>' +
-      '<g id="rball" transform="translate(' + CX + ' ' + CY + ')"><g class="bob"><circle r="36" fill="url(#rbg)" stroke="#a31515" stroke-width="3"/>' +
-      '<ellipse cx="-12" cy="-17" rx="11" ry="6.5" fill="#fff" opacity=".55" transform="rotate(-30 -12 -17)"/>' +
-      '<circle cx="-11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="-9.5" cy="-4.6" r="1.6" fill="#fff"/><circle cx="12.5" cy="-4.6" r="1.6" fill="#fff"/>' +
-      '<path d="M-12 9 Q0 22 12 9" stroke="#3a1010" stroke-width="4" fill="none" stroke-linecap="round"/></g></g>';
+      ballSvg('rball', 'translate(' + CX + ' ' + CY + ')');
     $('#rules').innerHTML = s;
     var layer = $('#rtoks');
     [1, 2, 3, 4].forEach(function (p) { var pl = R.court[p]; if (!pl) return; var at = P(p); pl.x = at.x; pl.y = at.y; pl.s = RS_COURT; makeTok(pl, layer); });
@@ -573,10 +601,28 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   async function opening() {
     clearFx(); caption('');
     document.body.classList.add('flying');
-    var S = P(4), R2 = P(2);
+    var S = P(4), R2 = P(2), sv = book.serve;
     await fly(HOME, S, 600, 80);
-    ripple(S, '#fff'); await fly(S, S, 380, 38);
-    await fly(S, R2, 820, 130); ripple(R2, '#fff'); popText(R2, '1'); jump(T(2));
+    if (sv === 'slam') {
+      caption('🙌 Ball over your head… throw it DOWN in your own square');
+      jump(T(4), 18); await fly(S, S, 450, 0, 0, 120); await sleep(350);
+      var own = { x: S.x - 70, y: S.y + 80 };
+      await fly(S, own, 260, 0, 120, 0); ripple(own, '#fff'); popText(own, 'bounce!', '#fff6b8');
+      await fly(own, R2, 1000, 210);
+    } else if (sv === 'drop') {
+      caption('Drop it, then push it with two hands');
+      ripple(S, '#fff'); await fly(S, S, 420, 40); jump(T(4), 18);
+      await fly(S, R2, 950, 140);
+    } else if (sv === 'underhand') {
+      caption('Toss it up and hit it underhand');
+      await fly(S, S, 500, 70);
+      await fly(S, R2, 760, 120);
+    } else {
+      ripple(S, '#fff'); await fly(S, S, 380, 38);
+      await fly(S, R2, 820, 130);
+    }
+    ripple(R2, '#fff'); popText(R2, '1'); jump(T(2));
+    if (sv !== 'bounce') caption('');
     return R2;
   }
   async function toPos(from, pos, n, ms) {
@@ -589,7 +635,11 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     place(HOME.x, HOME.y, 0);
     document.body.classList.remove('flying');
   }
-  async function fault(at, f) { await sleep(1300); clearFx(); await ballHome(at); await rotateOut(f); }
+  async function fault(at, f) {
+    await sleep(1300); clearFx(); await ballHome(at);
+    if (isOn('practice')) { caption('🎈 Practice: no outs. Everyone stays and tries again!'); capT = setTimeout(function () { caption(''); }, 2600); return; }
+    await rotateOut(f);
+  }
   var DEMOS = {
     good: async function () {
       var first = Math.random() < 0.5 ? 1 : 3, seq = first === 1 ? [1, 4, 3, 2, 1, 3, 4] : [3, 4, 1, 2, 3, 1, 4], at = await opening(), n = 1;
@@ -626,6 +676,36 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
       markX(at); shake(T(4)); banner('✋ Held the ball! The server is out', 'bad');
       await fault(at, 4);
     },
+    catchok: async function () {
+      var at = await opening();
+      caption('🤲 Square 2 CATCHES it…'); await fly(at, at, 300, 10); popText(at, 'catch!', '#fff6b8'); jump(T(2), 30); await sleep(700);
+      var own = { x: at.x + 60, y: at.y - 70 };
+      caption('…bounces it in their OWN square…'); await fly(at, own, 380, 30); ripple(own, '#fff'); popText(own, 'bounce', '#fff');
+      caption('…and it bounces on to square 3. Bounce · catch · bounce = OK ✅');
+      var to = P(3); await fly(own, to, 900, 150); ripple(to, '#fff'); jump(T(3));
+      await fly(to, to, 300, 10); popText(to, 'catch!', '#fff6b8'); await sleep(500);
+      var own3 = { x: to.x - 60, y: to.y - 70 }; await fly(to, own3, 380, 30); ripple(own3, '#fff');
+      var to4 = P(4); await fly(own3, to4, 900, 150); ripple(to4, '#fff'); jump(T(4));
+      banner('✅ Catch & bounce is OK!', 'good'); confetti(to4);
+      await sleep(1600); await ballHome(to4); capT = setTimeout(function () { caption(''); }, 2400);
+    },
+    ownbounce: async function () {
+      var at = await opening(), seq = [1, 4, 3], n = 1;
+      caption('⤵️ Hit it DOWN in your own square, it bounces to the next one');
+      for (var i = 0; i < seq.length; i++) {
+        var own = { x: at.x + (P(seq[i]).x - at.x) * 0.28, y: at.y + (P(seq[i]).y - at.y) * 0.28 };
+        await fly(at, own, 300, 20); ripple(own, '#fff'); popText(own, '⤵️');
+        n++; var to = P(seq[i]); await fly(own, to, 820, 150); ripple(to, '#fff'); popText(to, String(n)); jump(T(seq[i])); at = to;
+      }
+      banner('✅ Bounce it down: that’s allowed!', 'good'); confetti(at);
+      await sleep(1500); await ballHome(at); capT = setTimeout(function () { caption(''); }, 2000);
+    },
+    onehand: async function () {
+      var at = await opening(); at = await toPos(at, 3, 2);
+      popText(at, '🙌 two hands!', '#ffd23f'); markX(at); shake(T(3));
+      banner('☝️ One hand only! Square 3 is out', 'bad');
+      await fault(at, 3);
+    },
     own: async function () {
       var at = await opening(), b = P(1), mine = { x: b.x - 80, y: b.y + 110 };
       at = await toPos(at, 1, 2);
@@ -634,7 +714,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
       await fault(mine, 1);
     }
   };
-  var ORDER = ['good', 'double', 'out', 'line', 'hold', 'own'], nextDemo = 0;
+  var nextDemo = 0;
   async function run(name) {
     if (busy || !DEMOS[name]) return;
     if (!rulesOn) setView(true);
@@ -664,6 +744,169 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     await sleep(950);
     busy = false; setButtons(false);
     if (pendingSync) syncNow();
+  }
+
+  /* ---------- Rule book: built-in rules (edit / delete / add your own), presets, serve style, ball ---------- */
+  var RB_KEY = 'cv-rulebook-v1';
+  var BUILT_IN = [
+    { id: 'onebounce', e: '🏀', n: 'One bounce', d: 'Let the ball bounce once in your square, then hit it. Two bounces in a row is a fault.', demo: 'double' },
+    { id: 'outside', e: '🚫', n: 'Out of bounds', d: 'A ball that lands outside the court is out. The last player who hit it is out.', demo: 'out' },
+    { id: 'linesout', e: '📏', n: 'Middle lines are out', d: 'A ball that lands on a line between squares is out.', demo: 'line' },
+    { id: 'outerin', e: '✅', n: 'Outside line is in', d: 'A ball that lands on the outside edge line still counts.' },
+    { id: 'redo', e: '🔁', n: 'Line ball do-over', d: 'Any ball on a line is played again. Nobody is out.' },
+    { id: 'nocatch', e: '✋', n: 'No catching or holding', d: 'Hit the ball. Do not catch, hold or carry it.', demo: 'hold' },
+    { id: 'noown', e: '↩️', n: 'Not into your own square', d: 'Send the ball to another square, never into your own.', demo: 'own' },
+    { id: 'nopoach', e: '🙅', n: 'No poaching', d: 'Once the ball bounces in a square, only that player may hit it.' },
+    { id: 'underhand', e: '👐', n: 'Underhand only', d: 'Hit the ball with an underhand swing. No overhead hits.' },
+    { id: 'nospike', e: '⬇️', n: 'No spikes', d: 'No slamming the ball down hard on a return.' },
+    { id: 'onehand', e: '☝️', n: 'One hand only', d: 'Hit the ball with one hand. Two hands is a fault.', demo: 'onehand' },
+    { id: 'twohands', e: '🙌', n: 'Two hands OK', d: 'You may hit the ball with one or two hands.' },
+    { id: 'catch', e: '🤲', n: 'Catch & bounce (Kinder)', d: 'You may catch the ball, then bounce it in your own square to send it on. Bounce-catch-bounce is OK. Two bounces in a row is a fault.', demo: 'catchok' },
+    { id: 'ownbounce', e: '⤵️', n: 'Bounce it down (3rd)', d: 'No catching, but you may hit the ball down into your own square so it bounces into the next square.', demo: 'ownbounce' },
+    { id: 'practice', e: '🎈', n: 'Practice: no outs', d: 'Nobody leaves the court. Just count good hits.' },
+    { id: 'callname', e: '🗣️', n: 'Call a name', d: 'Say the name of the player you are sending it to.' },
+    { id: 'goodsport', e: '🤝', n: 'Good sport', d: 'When someone is out, say “nice try!” and give a high five on the way to the line.' },
+    { id: 'world', e: '🌍', n: 'Around the world', d: 'The ball must go around in order: 1 → 2 → 3 → 4 → 1.' },
+    { id: 'reverse', e: '🔄', n: 'Reverse!', d: 'Call “Reverse!” before you hit to flip the direction (use with Around the world).' },
+    { id: 'category', e: '🍎', n: 'Categories', d: 'The server picks a category (fruits, animals, colors). Say a new one every time you hit.' },
+    { id: 'silent', e: '🤫', n: 'Silent ball', d: 'No talking during the rally. Talk and you are out.' },
+    { id: 'kingrule', e: '👑', n: 'King’s rule', d: 'Square 4 may call one silly rule before each serve (hop on one foot, hit with your left hand...).' },
+    { id: 'spell', e: '🔤', n: 'Spell it', d: 'Each hit says the next letter of a word the server picks.' },
+    { id: 'hotpotato', e: '🥔', n: 'Hot potato', d: 'Send the ball on within 3 seconds.' },
+    { id: 'rainbow', e: '🌈', n: 'Rainbow ball', d: 'Every hit must arc up high like a rainbow.' },
+    { id: 'lowball', e: '🐢', n: 'Low ball', d: 'Keep every hit below your shoulders.' },
+    { id: 'waterfall', e: '💧', n: 'Waterfall', d: 'When someone gets out, everyone in line high-fives them.' },
+    { id: 'math', e: '➕', n: 'Math ball', d: 'Count by 2s, 5s or 10s out loud with each hit.' }
+  ];
+  var CONFLICT = { catch: ['nocatch', 'ownbounce'], nocatch: ['catch'], ownbounce: ['noown', 'catch'], noown: ['ownbounce'], onehand: ['twohands'], twohands: ['onehand'], linesout: ['redo'], redo: ['linesout'], practice: [] };
+  var SERVES = [
+    { v: 'bounce', n: 'Bounce & hit', d: 'Square 4 drops the ball, lets it bounce once, then hits it to square 2.' },
+    { v: 'slam', n: 'Overhead bounce (scaffold)', d: 'Square 4 holds the ball over their head and throws it down into their own square, so it bounces into square 2.' },
+    { v: 'drop', n: 'Drop & push (Kinder)', d: 'Square 4 drops the ball in their own square and pushes it with two hands to square 2.' },
+    { v: 'underhand', n: 'Underhand, no bounce', d: 'Square 4 tosses the ball up and hits it underhand straight to square 2.' }
+  ];
+  var PRESETS = {
+    kinder: { n: '🐣 Kinder', serve: 'slam', on: ['catch', 'twohands', 'outside', 'redo', 'outerin', 'callname', 'goodsport'] },
+    third: { n: '🚀 3rd grade', serve: 'bounce', on: ['onebounce', 'ownbounce', 'onehand', 'outside', 'linesout', 'outerin', 'nopoach', 'goodsport'] },
+    classic: { n: '⭐ Classic', serve: 'bounce', on: ['onebounce', 'outside', 'linesout', 'outerin', 'nocatch', 'noown', 'nopoach', 'underhand', 'goodsport'] },
+    fun: { n: '🎉 Fun Friday', serve: 'bounce', on: ['onebounce', 'outside', 'linesout', 'outerin', 'nocatch', 'noown', 'category', 'kingrule', 'goodsport'] }
+  };
+  var BALLS = [['playground', 'Playground ball'], ['basketball', 'Basketball'], ['volleyball', 'Volleyball'], ['kickball', 'Kickball'], ['soccer', 'Soccer ball'], ['tennis', 'Tennis ball'], ['beach', 'Beach ball'], ['foam', 'Foam ball']];
+  var BALL_DEF = { playground: '#e53935', basketball: '#e8782a', volleyball: '#f4f1e8', kickball: '#d62f2f', soccer: '#ffffff', tennis: '#d4e83a', beach: '#ffffff', foam: '#ff7ab8' };
+
+  function freshBook() { return { rules: BUILT_IN.map(function (r) { return Object.assign({ on: PRESETS.classic.on.indexOf(r.id) >= 0, builtin: true }, r); }), serve: 'bounce', ball: { type: 'playground', color: BALL_DEF.playground }, preset: 'classic' }; }
+  var book = readJSON(RB_KEY, null);
+  if (!book || !Array.isArray(book.rules)) book = freshBook();
+  function saveBook() { try { localStorage.setItem(RB_KEY, JSON.stringify(book)); } catch (e) {} }
+  function rule(id) { for (var i = 0; i < book.rules.length; i++) if (book.rules[i].id === id) return book.rules[i]; return null; }
+  function isOn(id) { var r = rule(id); return !!(r && r.on); }
+  function setOn(id, on) {
+    var r = rule(id); if (!r) return; r.on = on;
+    if (on) (CONFLICT[id] || []).forEach(function (x) { var o = rule(x); if (o) o.on = false; });
+    book.preset = '';
+  }
+
+  /* Ball art: one function draws every ball type, in the chosen color. */
+  function ballSvg(id, tf) {
+    var t = book.ball.type, c = hex(book.ball.color), g = id + 'g', lt = shade(c, 0.45), dk = shade(c, -0.35), ink = '#1c2a22';
+    var s = '<g id="' + id + '" transform="' + tf + '"><defs><radialGradient id="' + g + '" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="' + lt + '"/><stop offset=".6" stop-color="' + c + '"/><stop offset="1" stop-color="' + dk + '"/></radialGradient>' +
+      '<clipPath id="' + id + 'c"><circle r="36"/></clipPath></defs><g class="bob">';
+    var base = '<circle r="36" fill="url(#' + g + ')" stroke="' + dk + '" stroke-width="3"/>';
+    if (t === 'basketball') s += base + '<g clip-path="url(#' + id + 'c)" fill="none" stroke="#2a1608" stroke-width="3"><line x1="0" y1="-36" x2="0" y2="36"/><line x1="-36" y1="0" x2="36" y2="0"/><path d="M-26 -26 Q-8 0 -26 26"/><path d="M26 -26 Q8 0 26 26"/></g>';
+    else if (t === 'volleyball') s += base + '<g clip-path="url(#' + id + 'c)" fill="none" stroke="#2f80d4" stroke-width="3.5"><path d="M0 0 Q-6 -22 8 -36"/><path d="M0 0 Q22 4 34 -14"/><path d="M0 0 Q-16 16 -12 36"/><path d="M-36 -8 Q-16 -10 0 0"/></g>';
+    else if (t === 'kickball') {
+      s += base + '<g fill="' + dk + '" opacity=".45">';
+      for (var i = 0; i < 18; i++) { var a = i * 2.4, r = 6 + (i * 7) % 26; s += '<circle cx="' + (Math.cos(a) * r).toFixed(1) + '" cy="' + (Math.sin(a) * r).toFixed(1) + '" r="2.2"/>'; }
+      s += '</g><path d="M-30 -14 Q0 -24 30 -14" stroke="' + lt + '" stroke-width="4" fill="none" opacity=".8"/>';
+    } else if (t === 'soccer') s += '<circle r="36" fill="' + c + '" stroke="' + ink + '" stroke-width="3"/><polygon points="0,-11 10,-3 6,9 -6,9 -10,-3" fill="' + ink + '"/>' +
+      '<g fill="' + ink + '" clip-path="url(#' + id + 'c)"><polygon points="0,-36 9,-30 6,-22 -6,-22 -9,-30"/><polygon points="34,-8 36,4 28,10 22,2 26,-8"/><polygon points="-34,-8 -26,-8 -22,2 -28,10 -36,4"/><polygon points="20,30 14,22 20,14 30,18 28,28"/><polygon points="-20,30 -28,28 -30,18 -20,14 -14,22"/></g>' +
+      '<g stroke="' + ink + '" stroke-width="2"><line x1="0" y1="-11" x2="0" y2="-22"/><line x1="10" y1="-3" x2="22" y2="2"/><line x1="-10" y1="-3" x2="-22" y2="2"/><line x1="6" y1="9" x2="14" y2="22"/><line x1="-6" y1="9" x2="-14" y2="22"/></g>';
+    else if (t === 'tennis') s += base + '<g clip-path="url(#' + id + 'c)" fill="none" stroke="#fff" stroke-width="4"><path d="M-30 -22 Q-6 0 -30 22"/><path d="M30 -22 Q6 0 30 22"/></g>';
+    else if (t === 'beach') {
+      var cols = ['#e53935', c, '#2f80d4', '#ffd23f', '#34b35a', '#ffffff'];
+      for (var k = 0; k < 6; k++) { var a0 = k * Math.PI / 3, a1 = (k + 1) * Math.PI / 3; s += '<path d="M0 0 L' + (36 * Math.cos(a0)).toFixed(1) + ' ' + (36 * Math.sin(a0)).toFixed(1) + ' A36 36 0 0 1 ' + (36 * Math.cos(a1)).toFixed(1) + ' ' + (36 * Math.sin(a1)).toFixed(1) + ' Z" fill="' + cols[k] + '"/>'; }
+      s += '<circle r="36" fill="none" stroke="#1c2a22" stroke-opacity=".3" stroke-width="3"/><circle r="8" fill="#fff" stroke="#ccc" stroke-width="2"/>';
+    } else if (t === 'foam') s += '<circle r="36" fill="url(#' + g + ')" stroke="' + lt + '" stroke-width="5"/><g fill="#fff" opacity=".35"><circle cx="-12" cy="10" r="3"/><circle cx="10" cy="16" r="2.5"/><circle cx="14" cy="-6" r="3"/><circle cx="-4" cy="-14" r="2"/></g>';
+    else s += base + '<circle cx="-11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="11" cy="-3" r="4.6" fill="#3a1010"/><circle cx="-9.5" cy="-4.6" r="1.6" fill="#fff"/><circle cx="12.5" cy="-4.6" r="1.6" fill="#fff"/>' +
+      '<path d="M-12 9 Q0 22 12 9" stroke="#3a1010" stroke-width="4" fill="none" stroke-linecap="round"/>';
+    s += '<ellipse cx="-12" cy="-17" rx="11" ry="6.5" fill="#fff" opacity=".45" transform="rotate(-30 -12 -17)"/>';
+    return s + '</g></g>';
+  }
+
+  /* Demo buttons follow the rules that are on. */
+  var DEMO_LIST = [
+    { k: 'good', n: '🎉 Good rally', good: true },
+    { k: 'catchok', n: '🤲 Catch & bounce', good: true, rule: 'catch' },
+    { k: 'ownbounce', n: '⤵️ Bounce it down', good: true, rule: 'ownbounce' },
+    { k: 'double', n: 'Double bounce', rule: 'onebounce', alt: 'catch' },
+    { k: 'out', n: 'Out of bounds', rule: 'outside' },
+    { k: 'line', n: 'Hit the line', rule: 'linesout' },
+    { k: 'hold', n: 'Held the ball', rule: 'nocatch' },
+    { k: 'own', n: 'Own square', rule: 'noown' },
+    { k: 'onehand', n: 'Two hands', rule: 'onehand' }
+  ];
+  var ORDER = ['good'];
+  function drawDemoButtons() {
+    var list = DEMO_LIST.filter(function (d) { return !d.rule || isOn(d.rule) || (d.alt && isOn(d.alt)); });
+    ORDER = list.map(function (d) { return d.k; });
+    $('#demoBtns').innerHTML = list.map(function (d) { return '<button class="b ' + (d.good ? 'good' : 'bad') + '" type="button" data-demo="' + d.k + '">' + d.n + '</button>'; }).join(' ');
+    document.querySelectorAll('[data-demo]').forEach(function (b) { b.onclick = function () { run(b.dataset.demo); }; });
+    var sv = SERVES.filter(function (x) { return x.v === book.serve; })[0];
+    var bn = BALLS.filter(function (x) { return x[0] === book.ball.type; })[0];
+    $('#ruleSum').textContent = (book.preset && PRESETS[book.preset] ? PRESETS[book.preset].n + ' · ' : 'Custom · ') + book.rules.filter(function (r) { return r.on; }).length + ' rules on · Serve: ' + (sv ? sv.n : '') + ' · ' + (bn ? bn[1] : '');
+  }
+
+  /* The big rule list, for kids (and video). */
+  function drawBoard() {
+    var sv = SERVES.filter(function (x) { return x.v === book.serve; })[0];
+    var on = book.rules.filter(function (r) { return r.on; });
+    $('#rboard').innerHTML = '<div class="rbh"><span>📋 Today’s Four Square Rules</span><button type="button" id="rbClose">✕</button></div>' +
+      '<div class="rbs"><b>🎾 Serve:</b> ' + esc(sv ? sv.n + ': ' + sv.d : '') + '</div>' +
+      '<div class="rbl">' + on.map(function (r) { return '<div class="rbi"><span class="e">' + esc(r.e || '•') + '</span><div><b>' + esc(r.n) + '</b><div>' + esc(r.d) + '</div></div></div>'; }).join('') + '</div>';
+    $('#rbClose').onclick = function (e) { e.stopPropagation(); $('#rboard').classList.remove('on'); };
+  }
+
+  /* Rule book dialog */
+  var editing = null;
+  function drawBook() {
+    var h = '<div class="rk-presets"><b>Quick sets:</b> ' + Object.keys(PRESETS).map(function (k) { return '<button type="button" data-preset="' + k + '" class="' + (book.preset === k ? 'sel' : '') + '">' + PRESETS[k].n + '</button>'; }).join('') + '</div>';
+    h += '<div class="rk-sec"><b>🎾 How square 4 serves</b>' + SERVES.map(function (x) { return '<label class="rk-opt"><input type="radio" name="serve" value="' + x.v + '"' + (book.serve === x.v ? ' checked' : '') + '><span><b>' + esc(x.n) + '</b><br><small>' + esc(x.d) + '</small></span></label>'; }).join('') + '</div>';
+    h += '<div class="rk-sec"><b>⚽ Ball</b> <select id="ballType">' + BALLS.map(function (b) { return '<option value="' + b[0] + '"' + (book.ball.type === b[0] ? ' selected' : '') + '>' + b[1] + '</option>'; }).join('') + '</select> Color <input type="color" id="ballColor" value="' + hex(book.ball.color) + '"> <svg viewBox="-40 -40 80 80" width="54" height="54" style="vertical-align:middle">' + ballSvg('pvball', '') + '</svg></div>';
+    h += '<div class="rk-sec"><b>📋 Rules</b> <small>Tick to use it today. ✏️ edits, 🗑 deletes (even built-in ones).</small><div class="rk-list">';
+    book.rules.forEach(function (r, i) {
+      if (editing === i) {
+        h += '<div class="rk-row ed"><input class="rk-e" id="edE" value="' + esc(r.e || '') + '" maxlength="4"><div class="rk-f"><input id="edN" value="' + esc(r.n) + '" placeholder="Rule name"><textarea id="edD" placeholder="What does it mean?">' + esc(r.d) + '</textarea></div>' +
+          '<div class="rk-btns"><button type="button" data-save="' + i + '" class="b good">Save</button><button type="button" data-cancel="1">Cancel</button></div></div>';
+      } else {
+        h += '<div class="rk-row' + (r.on ? ' on' : '') + '"><label class="rk-chk"><input type="checkbox" data-tog="' + i + '"' + (r.on ? ' checked' : '') + '></label><span class="rk-e">' + esc(r.e || '•') + '</span>' +
+          '<div class="rk-f"><b>' + esc(r.n) + '</b>' + (r.demo ? ' <small class="tag">▶ demo</small>' : '') + (r.builtin ? '' : ' <small class="tag mine">mine</small>') + '<div>' + esc(r.d) + '</div></div>' +
+          '<div class="rk-btns"><button type="button" data-edit="' + i + '" title="Edit">✏️</button><button type="button" data-del="' + i + '" title="Delete">🗑</button></div></div>';
+      }
+    });
+    h += '</div></div><div class="rk-sec"><b>➕ Add your own rule</b><div class="rk-add"><input id="newE" placeholder="😀" maxlength="4" class="rk-e"><input id="newN" placeholder="Rule name"><input id="newD" placeholder="What does it mean?" class="grow"><button type="button" id="btnAddRule" class="b good">Add</button></div></div>' +
+      '<div class="rk-foot"><button type="button" id="btnRestore">Restore missing built-in rules</button><span class="sp"></span><button type="button" id="btnBookDone" class="b good">Done</button></div>';
+    $('#rkBody').innerHTML = h;
+    bindBook();
+  }
+  function changed() { saveBook(); drawDemoButtons(); drawBoard(); drawBook(); render(); }
+  function bindBook() {
+    var body = $('#rkBody');
+    body.querySelectorAll('[data-preset]').forEach(function (b) { b.onclick = function () { var p = PRESETS[b.dataset.preset]; book.rules.forEach(function (r) { r.on = p.on.indexOf(r.id) >= 0; }); book.serve = p.serve; book.preset = b.dataset.preset; editing = null; changed(); }; });
+    body.querySelectorAll('input[name=serve]').forEach(function (r) { r.onchange = function () { book.serve = r.value; book.preset = ''; changed(); }; });
+    $('#ballType').onchange = function () { book.ball.type = this.value; book.ball.color = BALL_DEF[this.value] || book.ball.color; changed(); };
+    $('#ballColor').onchange = function () { book.ball.color = this.value; changed(); };
+    body.querySelectorAll('[data-tog]').forEach(function (c) { c.onchange = function () { setOn(book.rules[+c.dataset.tog].id, c.checked); changed(); }; });
+    body.querySelectorAll('[data-edit]').forEach(function (b) { b.onclick = function () { editing = +b.dataset.edit; drawBook(); var n = $('#edN'); if (n) n.focus(); }; });
+    body.querySelectorAll('[data-cancel]').forEach(function (b) { b.onclick = function () { editing = null; drawBook(); }; });
+    body.querySelectorAll('[data-save]').forEach(function (b) { b.onclick = function () { var r = book.rules[+b.dataset.save], n = $('#edN').value.trim(); if (!n) return; r.n = n; r.d = $('#edD').value.trim(); r.e = $('#edE').value.trim(); editing = null; changed(); }; });
+    body.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { var r = book.rules[+b.dataset.del]; if (!confirm('Delete the rule “' + r.n + '”?' + (r.builtin ? ' (You can bring built-in rules back with Restore.)' : ''))) return; book.rules.splice(+b.dataset.del, 1); editing = null; changed(); }; });
+    $('#btnAddRule').onclick = function () {
+      var n = $('#newN').value.trim(); if (!n) { $('#newN').focus(); return; }
+      book.rules.push({ id: 'my' + Date.now().toString(36), e: $('#newE').value.trim() || '⭐', n: n, d: $('#newD').value.trim(), on: true, builtin: false });
+      book.preset = ''; changed();
+    };
+    $('#btnRestore').onclick = function () { BUILT_IN.forEach(function (b) { if (!rule(b.id)) book.rules.push(Object.assign({ on: false, builtin: true }, b)); }); changed(); };
+    $('#btnBookDone').onclick = function () { editing = null; $('#rkDlg').close(); };
   }
 
   /* ---------- Team Rally: everyone on a court works together for the most touches in a row ---------- */
@@ -819,7 +1062,8 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   }
 
   /* ---------- Events ---------- */
-  document.querySelectorAll('[data-demo]').forEach(function (b) { b.onclick = function () { run(b.dataset.demo); }; });
+  $('#btnRules').onclick = function () { editing = null; drawBook(); $('#rkDlg').showModal(); };
+  $('#btnBoard').onclick = function () { drawBoard(); $('#rboard').classList.toggle('on'); };
   document.querySelectorAll('.chip').forEach(function (b) { b.onclick = function () { sel = +b.dataset.court; moveRing(); if (rulesOn) { caption(''); drawRules(); } }; });
   $('#vRules').onclick = function () { setView('rules'); };
   $('#vRally').onclick = function () { setView('rally'); };
@@ -867,7 +1111,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   setInterval(checkSync, 1500);
   window.addEventListener('focus', checkSync);
 
-  initRally();
+  initRally(); drawDemoButtons();
   setup(); render(); setView('arena');
 })();
 </script>

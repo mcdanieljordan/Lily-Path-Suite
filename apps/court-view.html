@@ -144,12 +144,38 @@ body.rv #board,body.rl #board{display:none}
 #gStatus{font-size:15px}
 #gStatus b{font-size:22px;letter-spacing:3px;background:#fff;color:#1c2a22;border-radius:10px;padding:1px 8px}
 body.gm{padding:0}
-body.gm .top,body.gm .ctl,body.gm #cards{display:none}
+body.gm .top,body.gm .ctl,body.gm #tabs{display:none}
 body.gm #gbar{display:flex}
 body.gm #stage{max-width:none;border-radius:0;box-shadow:none}
 body.gm #board{height:calc(100vh - 60px)}
-body:not(.edit) #cards{display:none}
-body:not(.rv) .rvonly{display:none}
+#tabs{display:flex;gap:6px;flex-wrap:wrap;max-width:1500px;margin:0 auto 10px}
+#tabs button{font-size:18px;padding:10px 18px;border-radius:14px 14px 6px 6px;background:rgba(255,255,255,.75)}
+#tabs button.sel{background:#fff;outline:4px solid #1c2a22}
+body[data-tab=setup] #stage,body[data-tab=teams] #stage{display:none}
+.pane{display:none}
+body[data-tab=dash] .pane[data-pane=dash],body[data-tab=rules] .pane[data-pane=rules],body[data-tab=rally] .pane[data-pane=rally],body[data-tab=setup] .pane[data-pane=setup],body[data-tab=teams] .pane[data-pane=teams]{display:block}
+#wsteps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#wsteps button{font-size:15px}
+#wsteps button.sel{background:#1fa64a;color:#fff}
+.ws{display:none}.ws.on{display:block}
+.ws h2{margin:4px 0 10px;font-size:26px}
+.bigopt{display:flex;gap:12px;align-items:center;background:#f2f7f1;border-radius:16px;padding:12px 16px;margin:8px 0;font-weight:800;font-size:19px;cursor:pointer}
+.bigopt input{width:26px;height:26px}
+.bigopt small{display:block;font-weight:700;color:#5b6b60;font-size:14px}
+#manualBox textarea{width:100%;min-height:140px;font:15px/1.4 system-ui;padding:8px;border-radius:10px;border:2px solid #c8d6c8}
+.wnav{display:flex;justify-content:space-between;margin-top:14px}
+.wnav button{font-size:18px}
+#courtCfg{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}
+.ccfg{background:#f2f7f1;border-radius:16px;padding:10px;text-align:center;font-weight:900}
+.ccfg svg{width:250px;height:250px;display:block;margin:6px auto;touch-action:manipulation}
+.ccfg svg [data-q]{cursor:pointer}
+.ccfg button{font-size:14px;min-height:40px;padding:6px 10px;margin:2px}
+.lives button{min-width:60px;font-size:22px}
+.lives button.sel{background:#e85d4a;color:#fff;outline:4px solid #1c2a22}
+#faultList{margin-top:8px}
+#faultList .fr{display:flex;gap:10px;align-items:center;padding:4px 8px;border-radius:10px;background:#f6f8f6;margin:3px 0}
+#faultList .fr b{min-width:110px}
+#gExit{background:#e85d4a;color:#fff}
 #joinBox{display:none;gap:6px;align-items:center}
 #joinBox.on{display:inline-flex}
 #joinBox input,#gJoin input{font:inherit;font-weight:900;font-size:20px;width:7.5em;text-transform:uppercase;letter-spacing:2px;padding:6px 8px;border-radius:10px;border:2px solid #c8d6c8}
@@ -157,8 +183,16 @@ body:not(.rv) .rvonly{display:none}
 </head>
 <body>
 <div class="top"><h1>Four Square Arena</h1><div id="sub"></div></div>
+<nav id="tabs">
+  <button type="button" data-tab="dash">🏠 Dashboard</button>
+  <button type="button" data-tab="setup">🧙 Game setup</button>
+  <button type="button" data-tab="rules">🎾 Rules court</button>
+  <button type="button" data-tab="rally">🤝 Team Rally</button>
+  <button type="button" data-tab="teams">✏️ Teams &amp; order</button>
+</nav>
 <div id="stage">
   <div id="gbar">
+    <button id="gExit" type="button">✕ Exit</button>
     <span class="t">🎮 Game Mode</span>
     <span>Courts:</span>
     <button class="cuse" data-use="0" style="background:#e84545">1</button>
@@ -166,7 +200,7 @@ body:not(.rv) .rvonly{display:none}
     <button class="cuse" data-use="2" style="background:#d9a900">3</button>
     <button class="cuse" data-use="3" style="background:#34b35a">4</button>
     <button class="gRot" type="button">↻ Rotate teams</button>
-    <button class="gZero" type="button">0 Reset scores</button>
+    <button class="gNew" type="button">🔄 New game</button>
     <button id="gSave" type="button">💾 Save picture</button>
     <button id="gFull" type="button">⛶ Full screen</button>
     <span class="sp"></span>
@@ -207,54 +241,97 @@ body:not(.rv) .rvonly{display:none}
 </div>
 
 <div class="ctl">
-  <div class="row main">
-    <button id="btnGame" type="button">🎮 GAME MODE<small>opens in a new tab</small></button>
-    <span class="lbl">Courts in use</span>
-    <button class="cuse" data-use="0" style="background:#e84545">1</button>
-    <button class="cuse" data-use="1" style="background:#2f80d4">2</button>
-    <button class="cuse" data-use="2" style="background:#d9a900">3</button>
-    <button class="cuse" data-use="3" style="background:#34b35a">4</button>
-    <button class="gRot" id="btnRot" type="button">↻ Rotate teams</button>
-    <button class="gZero" type="button">0 Reset scores</button>
+  <div class="pane" data-pane="dash">
+    <div class="row main">
+      <button id="btnGame" type="button">🎮 GAME MODE<small>opens in a new tab</small></button>
+      <span class="lbl">Courts in use</span>
+      <button class="cuse" data-use="0" style="background:#e84545">1</button>
+      <button class="cuse" data-use="1" style="background:#2f80d4">2</button>
+      <button class="cuse" data-use="2" style="background:#d9a900">3</button>
+      <button class="cuse" data-use="3" style="background:#34b35a">4</button>
+      <button class="gRot" id="btnRot" type="button">↻ Rotate teams</button>
+      <button class="gNew" type="button">🔄 New game</button>
+    </div>
+    <div class="muted">Tap + or − to score. Tap a kid to pick what fault they made. <span id="livesNote"></span></div>
+    <div id="faultList"></div>
   </div>
-  <div class="row"><span class="lbl">View</span>
-    <button class="vbtn" id="vArena" type="button">🏟 Courts</button>
-    <button class="vbtn" id="vRules" type="button">🎾 Rules court</button>
-    <button class="vbtn" id="vRally" type="button">🤝 Team Rally</button>
-    <button id="btnRules" type="button">📋 Rules, serve &amp; ball</button>
-    <button id="btnBoard" type="button">🪧 Rules on screen</button>
+  <div class="pane" data-pane="rules">
+    <div class="row"><span class="lbl">Show me</span><span id="demoBtns"></span></div>
+    <div class="row"><span class="lbl">Team</span>
+      <button class="chip" data-court="0" style="background:#e84545">1</button>
+      <button class="chip" data-court="1" style="background:#2f80d4">2</button>
+      <button class="chip" data-court="2" style="background:#d9a900">3</button>
+      <button class="chip" data-court="3" style="background:#34b35a">4</button>
+      <button id="btnShow" type="button">⛶ Full screen demos</button>
+      <button id="btnBoard" type="button">🪧 Rules on screen</button>
+      <button id="btnRules" type="button">📋 Change rules</button>
+    </div>
+    <div id="ruleSum" class="muted"></div>
   </div>
-  <div class="row rvonly"><span class="lbl">Show me</span>
-    <span id="demoBtns"></span>
+  <div class="pane" data-pane="rally"><div class="muted">Team Rally: every team works together for the most touches in a row. Tap a court to count a touch.</div></div>
+  <div class="pane" data-pane="setup">
+    <div id="wsteps">
+      <button type="button" data-ws="1">1 · Teams</button>
+      <button type="button" data-ws="2">2 · Courts</button>
+      <button type="button" data-ws="3">3 · Rules</button>
+      <button type="button" data-ws="4">4 · Faults &amp; lives</button>
+      <button type="button" data-ws="5">5 · Ready!</button>
+    </div>
+    <section class="ws" data-ws="1">
+      <h2>1. Where do the teams come from?</h2>
+      <label class="bigopt"><input type="radio" name="tsrc" value="ll"><span>🐸 Pull from Leader Locator<small id="llInfo"></small></span></label>
+      <label class="bigopt"><input type="radio" name="tsrc" value="manual"><span>✍️ Make my own teams<small>Type or paste the names</small></span></label>
+      <div id="manualBox" style="display:none">
+        <p class="muted">One team per line, like <code>Red: Ava Lee; Ben Cruz; Cy Dunn</code>. Put a ; between names.</p>
+        <textarea id="paste" placeholder="Red: Ava Lee; Ben Cruz; Cy Dunn; Dee Park&#10;Blue: Eli Fox; Fay Hu; Gus Ng; Hal Ito"></textarea>
+        <button id="btnUsePaste" type="button" class="b good">Use these teams</button>
+      </div>
+      <label class="bigopt"><input type="checkbox" id="optMix"><span>🔀 One line per court<small>Groups sent to the same court join one line. Best for small groups.</small></span></label>
+    </section>
+    <section class="ws" data-ws="2">
+      <h2>2. Courts</h2>
+      <div class="row"><span class="lbl">In use</span>
+        <button class="cuse" data-use="0" style="background:#e84545">1</button>
+        <button class="cuse" data-use="1" style="background:#2f80d4">2</button>
+        <button class="cuse" data-use="2" style="background:#d9a900">3</button>
+        <button class="cuse" data-use="3" style="background:#34b35a">4</button>
+      </div>
+      <label class="bigopt"><input type="checkbox" id="optSame"><span>Same setup on every court</span></label>
+      <div class="muted">Tap a square to make it the server's square (4). <b>Server box</b> moves the corner triangle the server stands in. <b>Line</b> picks which side of square 1 the line stands on.</div>
+      <div id="courtCfg"></div>
+    </section>
+    <section class="ws" data-ws="3">
+      <h2>3. Rules, serve &amp; ball</h2>
+      <div id="rkBody"></div>
+    </section>
+    <section class="ws" data-ws="4">
+      <h2>4. Faults &amp; extra lives</h2>
+      <p>When you tap a kid during the game, you pick what fault they made (or just "Out"). Faults are counted on the Dashboard.</p>
+      <div class="row lives"><span class="lbl">Extra lives</span>
+        <button type="button" data-lives="0">0</button><button type="button" data-lives="1">1</button><button type="button" data-lives="2">2</button><button type="button" data-lives="3">3</button>
+      </div>
+      <p class="muted">With extra lives, a fault takes a ❤️ and the kid stays in. With no lives left, the next fault sends them to the end of the line, and they get full lives again.</p>
+    </section>
+    <section class="ws" data-ws="5">
+      <h2>5. Ready!</h2>
+      <div id="wSum"></div>
+      <div class="row">
+        <button class="gNew" type="button">🔄 New game (scores, lives, faults to 0)</button>
+        <button id="btnGame2" type="button" class="b good" style="font-size:22px">🎮 Start Game Mode</button>
+      </div>
+    </section>
+    <div class="wnav"><button id="wBack" type="button">◀ Back</button><button id="wNext" type="button" class="b good">Next ▶</button></div>
   </div>
-  <div class="row rvonly"><span class="lbl">Team</span>
-    <button class="chip" data-court="0" style="background:#e84545">1</button>
-    <button class="chip" data-court="1" style="background:#2f80d4">2</button>
-    <button class="chip" data-court="2" style="background:#d9a900">3</button>
-    <button class="chip" data-court="3" style="background:#34b35a">4</button>
-    <button id="btnShow" type="button">⛶ Full screen demos</button>
-    <span id="ruleSum" class="muted"></span>
-  </div>
-  <div class="row"><span class="lbl">Groups</span>
-    <button id="btnReload" type="button">Reload from Leader Locator</button>
-    <button id="btnEdit" type="button">✏️ Change order</button>
-    <button id="btnPaste" type="button">Paste groups</button>
-    <button id="btnClear" type="button">Clear pasted</button>
-    <button id="btnJoin" type="button">📱 Join a game on this device</button>
-    <span id="joinBox"><input id="joinCode" maxlength="6" placeholder="CODE" autocomplete="off"><button id="joinGo" type="button" class="b good">Join</button></span>
+  <div class="pane" data-pane="teams">
+    <div class="row">
+      <button id="btnReload" type="button">Reload from Leader Locator</button>
+      <button id="btnJoin" type="button">📱 Join a game on this device</button>
+      <span id="joinBox"><input id="joinCode" maxlength="6" placeholder="CODE" autocomplete="off"><button id="joinGo" type="button" class="b good">Join</button></span>
+    </div>
+    <div class="muted">Use ▲ ▼ to change who starts in which square and the order of the line.</div>
+    <div id="cards"></div>
   </div>
 </div>
-<div id="cards"></div>
-
-<dialog id="rkDlg"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:22px">📋 Rule book</b><form method="dialog" style="margin:0"><button value="x">✕</button></form></div><div id="rkBody"></div></dialog>
-<dialog id="dlg">
-  <form method="dialog">
-    <b>Paste groups</b>
-    <p class="muted">One group per line, like <code>Red: Ava Lee; Ben Cruz; Cy Dunn</code>. Put a ; between names. Names can also be "Last, First".</p>
-    <textarea id="paste" placeholder="Red: Ava Lee; Ben Cruz; Cy Dunn; Dee Park&#10;Blue: Eli Fox; Fay Hu; Gus Ng; Hal Ito"></textarea>
-    <menu><button value="cancel">Cancel</button><button value="ok" class="b good">Use these groups</button></menu>
-  </form>
-</dialog>
 
 <script>
 (function () {
@@ -369,8 +446,15 @@ body:not(.rv) .rvonly{display:none}
       for (var k = 0; k < rot; k++) { var nq = [[], [], [], []]; for (var c = 0; c < 4; c++) nq[NEXT[c]] = queues[c]; queues = nq; }
     }
     /* Courts in use: saved per class; at first, one court per team (up to 4). */
+    KC = {}; g.forEach(function (grp) { grp.members.forEach(function (m) { KC[m] = hex(grp.color); }); });
     ON = o.on && o.on.length === 4 ? o.on.slice() : [0, 1, 2, 3].map(function (c) { return c < Math.max(1, Math.min(4, g.length)); });
     normalize();
+    if (GS.mix && o.mix) queues.forEach(function (q, c) {
+      var grp = q[0], want = o.mix[c]; if (!grp || !grp.mixed || !want) return;
+      var next = want.filter(function (m) { return grp.members.indexOf(m) >= 0; });
+      grp.members.forEach(function (m) { if (next.indexOf(m) < 0) next.push(m); });
+      grp.members = next;
+    });
     buildDupes();
     var when = '';
     if (r.at && !demo && r.source !== 'Pasted groups') { try { when = ' · Leader Locator groups from ' + new Date(r.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) {} }
@@ -380,8 +464,9 @@ body:not(.rv) .rvonly{display:none}
   var ORDK = 'court-view-order', ordKey = '';
   function saveOrder() {
     var all = readJSON(ORDK, {}) || {}, t = {};
-    queues.forEach(function (q) { q.forEach(function (grp) { t[grp.name] = grp.members.slice(); }); });
-    all[ordKey] = { teams: t, courts: queues.map(function (q) { return q.map(function (grp) { return grp.name; }); }), on: ON.slice() };
+    queues.forEach(function (q) { q.forEach(function (grp) { if (!grp.mixed) t[grp.name] = grp.members.slice(); }); });
+    all[ordKey] = { teams: t, courts: queues.map(function (q) { var n = []; q.forEach(function (grp) { n = n.concat(grp.parts || [grp.name]); }); return n; }), on: ON.slice(),
+      mix: queues.map(function (q) { return q[0] && q[0].mixed ? q[0].members.slice() : null; }) };
     try { localStorage.setItem(ORDK, JSON.stringify(all)); } catch (e) {}
   }
 
@@ -625,7 +710,6 @@ body:not(.rv) .rvonly{display:none}
     if (v === true) v = 'rules'; else if (v === false) v = 'arena';
     view = v; rulesOn = v === 'rules';
     document.body.classList.toggle('rv', v === 'rules'); document.body.classList.toggle('rl', v === 'rally');
-    $('#vRules').classList.toggle('sel', v === 'rules'); $('#vArena').classList.toggle('sel', v === 'arena'); $('#vRally').classList.toggle('sel', v === 'rally');
     clearTimeout(backT);
     if (v === 'rules') { drawRules(); useRulesBall(); } else { caption(''); useArenaBall(); }
     if (v === 'rally') renderRally();
@@ -820,7 +904,7 @@ body:not(.rv) .rvonly{display:none}
     busy = false; setButtons(false);
     if (pendingSync) syncNow();
     clearTimeout(backT);
-    backT = setTimeout(function () { if (!busy && view === 'rules' && !document.body.classList.contains('show')) setView('arena'); }, 7000);
+
   }
   function setButtons(off) { document.querySelectorAll('[data-demo],#btnRot,.chip,.vbtn').forEach(function (b) { b.disabled = off; }); }
 
@@ -974,7 +1058,7 @@ body:not(.rv) .rvonly{display:none}
       }
     });
     h += '</div></div><div class="rk-sec"><b>➕ Add your own rule</b><div class="rk-add"><input id="newE" placeholder="😀" maxlength="4" class="rk-e"><input id="newN" placeholder="Rule name"><input id="newD" placeholder="What does it mean?" class="grow"><button type="button" id="btnAddRule" class="b good">Add</button></div></div>' +
-      '<div class="rk-foot"><button type="button" id="btnRestore">Restore missing built-in rules</button><span class="sp"></span><button type="button" id="btnBookDone" class="b good">Done</button></div>';
+      '<div class="rk-foot"><button type="button" id="btnRestore">Restore missing built-in rules</button><span class="sp"></span><button type="button" id="btnBookDone" class="b good">Next ▶</button></div>';
     $('#rkBody').innerHTML = h;
     bindBook();
   }
@@ -996,7 +1080,7 @@ body:not(.rv) .rvonly{display:none}
       book.preset = ''; changed();
     };
     $('#btnRestore').onclick = function () { BUILT_IN.forEach(function (b) { if (!rule(b.id)) book.rules.push(Object.assign({ on: false, builtin: true }, b)); }); changed(); };
-    $('#btnBookDone').onclick = function () { editing = null; $('#rkDlg').close(); };
+    $('#btnBookDone').onclick = function () { editing = null; wizStep(4); };
   }
 
   /* ---------- Team Rally: everyone on a court works together for the most touches in a row ---------- */
@@ -1178,11 +1262,14 @@ body:not(.rv) .rvonly{display:none}
 
 
   /* ---------- Game board: only the courts in use, every name on every court, one score per team ---------- */
-  var ON = [true, true, true, true], SC = {}, PV = 0, ASK = null, isDemo = true;
+  var ON = [true, true, true, true], SC = {}, PV = 0, ASK = null, isDemo = true, KC = {}, LV = {}, FL = {};
+  var SETUP = 'fsq-setup';
+  var GS = Object.assign({ mix: true, lives: 0, same: true, courts: [0, 1, 2, 3].map(function () { return { srv: 1, corner: 1, line: 'h' }; }) }, readJSON(SETUP, {}));
+  function saveGS() { try { localStorage.setItem(SETUP, JSON.stringify(GS)); } catch (e) {} }
   var RING = [0, 1, 3, 2];                       // clockwise when rotating: 1 → 2 → 4 → 3
   var QN = [1, 4, 2, 3];                         // square numbers: top-left 1, top-right 4 (server), bottom-left 2, bottom-right 3
   var STATE = 'fsq-state', ROOM = 'fsq-room';
-  try { var st0 = JSON.parse(localStorage.getItem(STATE) || 'null'); if (st0) { SC = st0.score || {}; PV = st0.v || 0; } } catch (e) {}
+  try { var st0 = JSON.parse(localStorage.getItem(STATE) || 'null'); if (st0) { SC = st0.score || {}; PV = st0.v || 0; LV = st0.lv || {}; FL = st0.fl || {}; } } catch (e) {}
   function onList() { return [0, 1, 2, 3].filter(function (c) { return ON[c]; }); }
   /* Teams on a court that is switched off move to a court in use; an empty court in use takes a waiting team. */
   function normalize() {
@@ -1197,7 +1284,20 @@ body:not(.rv) .rvonly{display:none}
       var src = -1; A.forEach(function (b) { if (queues[b].length > 1 && (src < 0 || queues[b].length > queues[src].length)) src = b; });
       if (src >= 0) queues[a].push(queues[src].pop());
     });
+    if (GS.mix) mergeCourts();
   }
+  /* One line per court: every group on a court joins one line (each kid keeps their group color). */
+  function mergeCourts() {
+    queues.forEach(function (q, c) {
+      if (q.length < 2) return;
+      var parts = [], mem = [];
+      q.forEach(function (grp) { parts = parts.concat(grp.parts || [grp.name]); mem = mem.concat(grp.members); });
+      queues[c] = [{ name: parts.join(' + '), color: q[0].color, members: mem, parts: parts, mixed: true }];
+    });
+  }
+  /* Square numbers per court: the server's square (4) can be any corner; numbers go 4 → 3 → 2 → 1 clockwise. */
+  function quadOf(c, pos) { var r = RING.indexOf(GS.courts[c].srv); return RING[(r + 4 - pos) % 4]; }
+  function posOf(c, k) { for (var p = 1; p <= 4; p++) if (quadOf(c, p) === k) return p; return 1; }
   function panels(n) {
     var W = 1600, H = 900, m = 14;
     if (n === 1) return [[m, m, W - 2 * m, H - 2 * m]];
@@ -1210,9 +1310,9 @@ body:not(.rv) .rvonly{display:none}
   function fitFs(txt, maxW, maxFs) { return Math.max(10, Math.min(maxFs, maxW / (Math.max(String(txt).length, 2) * 0.6))); }
   function lineSvg(names, x, y, w, h, start) {
     if (!names.length) return '';
-    var head = Math.min(30, Math.max(18, h * 0.07)), s = TX(x + 4, y + head, '⏳ Line (next in is first)', head * 0.8, '#1c2a22', 'text-anchor="start"');
+    var head = Math.min(30, Math.max(18, Math.min(h, w) * 0.07)), s = TX(x + 4, y + head, '⏳ Line · next in goes to square 1', fitFs('⏳ Line · next in goes to square 1', w - 8, head * 0.8), '#1c2a22', 'text-anchor="start"');
     y += head + 8; h -= head + 8;
-    var maxLen = 2; names.forEach(function (n) { maxLen = Math.max(maxLen, disp(n).length + 3); });
+    var maxLen = 2; names.forEach(function (n) { maxLen = Math.max(maxLen, disp(n).length + 5); });
     var f, ch, per, cols, colW;
     for (f = 30; f >= 11; f--) {
       ch = f * 1.6 + 6; per = Math.max(1, Math.floor(h / ch)); cols = Math.ceil(names.length / per); colW = w / cols;
@@ -1221,7 +1321,8 @@ body:not(.rv) .rvonly{display:none}
     names.forEach(function (n, i) {
       var col = Math.floor(i / per), row = i % per, cx = x + col * colW, cy = y + row * ch;
       s += '<rect x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" width="' + (colW - 8).toFixed(1) + '" height="' + (ch - 6).toFixed(1) + '" rx="' + ((ch - 6) / 2).toFixed(1) + '" fill="#eef4ec" stroke="#c9d8c6" stroke-width="2"/>' +
-        TX(cx + 14, cy + (ch - 6) / 2 + f * 0.36, (start + i) + '. ' + disp(n), f, '#1c2a22', 'text-anchor="start"');
+        '<circle cx="' + (cx + 8 + f * 0.4).toFixed(1) + '" cy="' + (cy + (ch - 6) / 2).toFixed(1) + '" r="' + (f * 0.36).toFixed(1) + '" fill="' + (KC[n] || '#9aa3ad') + '" stroke="#fff" stroke-width="2"/>' +
+        TX(cx + 14 + f * 0.8, cy + (ch - 6) / 2 + f * 0.36, (start + i) + '. ' + disp(n), f, '#1c2a22', 'text-anchor="start"');
     });
     return s;
   }
@@ -1237,7 +1338,7 @@ body:not(.rv) .rvonly{display:none}
       return s + TX(x + w / 2, y + h / 2, 'No team on this court', Math.min(44, w / 14), '#7a8a7f') + '</g>';
     }
     var score = SC[grp.name] || 0, two = w < 700, scoreW = two ? 0 : (exp ? hh * 1.6 : hh * 3.4);
-    var nm = grp.name, fsN = fitFs(nm, w - hh * 1.2 - scoreW - 40, hh * 0.5);
+    var nm = grp.mixed ? grp.parts.join(' · ') : grp.name, fsN = fitFs(nm, w - hh * 1.2 - scoreW - 40, hh * 0.5);
     s += '<circle cx="' + (x + hh + 14) + '" cy="' + cy + '" r="' + (hh * 0.17) + '" fill="' + hex(grp.color) + '" stroke="#fff" stroke-width="3"/>' +
       TX(x + hh + 14 + hh * 0.3, cy + fsN * 0.36, nm, fsN, ink, 'text-anchor="start"');
     /* Score: beside the team name on wide courts, on its own row on narrow ones */
@@ -1252,35 +1353,64 @@ body:not(.rv) .rvonly{display:none}
     }
     var bx = x + 14, by = y + hh + 12, bw = w - 28, bh = h - hh - 24, nextT = queues[c][1];
     if (nextT) { bh -= 34; s += TX(x + w / 2, y + h - 16, 'Next team on this court: ' + nextT.name + (queues[c].length > 2 ? ' (+' + (queues[c].length - 2) + ' more)' : ''), 20, '#5b6b60'); }
-    var side = bw / bh > 1.25, sq, cx0, cy0, lx, ly, lw, lh;
-    if (side) { sq = Math.min(bh, bw * 0.6); cx0 = bx; cy0 = by + (bh - sq) / 2; lx = bx + sq + 16; ly = by; lw = bw - sq - 16; lh = bh; }
-    else { sq = Math.min(bw, bh * 0.6); cx0 = bx + (bw - sq) / 2; cy0 = by; lx = bx; ly = by + sq + 14; lw = bw; lh = bh - sq - 14; }
+    /* The line stands beside square 1: on its left/right side ('h') or above/below it ('v'). */
+    var cf = GS.courts[c], k1 = quadOf(c, 1), side = cf.line === 'v' ? (k1 < 2 ? 'top' : 'bottom') : (k1 % 2 ? 'right' : 'left');
+    var hasLine = grp.members.length > 4, sq, cx0, cy0, lx, ly, lw, lh, gap = 14;
+    if (!hasLine) { sq = Math.min(bw, bh); cx0 = bx + (bw - sq) / 2; cy0 = by + (bh - sq) / 2; }
+    else if (side === 'left' || side === 'right') {
+      sq = Math.min(bh, bw * 0.62); cy0 = by + (bh - sq) / 2; ly = by; lh = bh; lw = bw - sq - gap;
+      if (side === 'left') { lx = bx; cx0 = bx + lw + gap; } else { cx0 = bx; lx = bx + sq + gap; }
+    } else {
+      sq = Math.min(bw, bh * 0.62); cx0 = bx + (bw - sq) / 2; lx = bx; lw = bw; lh = bh - sq - gap;
+      if (side === 'top') { ly = by; cy0 = by + lh + gap; } else { cy0 = by; ly = by + sq + gap; }
+    }
     var q = sq / 2;
     s += '<rect x="' + (cx0 - 4) + '" y="' + (cy0 - 4) + '" width="' + (sq + 8) + '" height="' + (sq + 8) + '" rx="10" fill="#fff"/>';
     for (var k = 0; k < 4; k++) {
-      var qx = cx0 + (k % 2) * q, qy = cy0 + (k >= 2 ? q : 0), pos = QN[k], m = grp.members[pos - 1];
+      var qx = cx0 + (k % 2) * q, qy = cy0 + (k >= 2 ? q : 0), pos = posOf(c, k), m = grp.members[pos - 1];
       s += '<rect x="' + qx + '" y="' + qy + '" width="' + q + '" height="' + q + '" fill="' + shade(fl, (k === 0 || k === 3) ? 0.12 : -0.05) + '" stroke="#fff" stroke-width="5"/>';
-      var br = Math.max(12, q * 0.11);
-      s += '<circle cx="' + (qx + br + 6) + '" cy="' + (qy + br + 6) + '" r="' + br + '" fill="#fff" stroke="#1c2a22" stroke-width="2.5"/>' + TX(qx + br + 6, qy + br + 6 + br * 0.42, String(pos), br * 1.2, '#1c2a22');
-      if (pos === 4) { var kx = qx + q - br - 10, ky = qy + br + 4, z = br / 15; s += '<path transform="translate(' + kx + ' ' + ky + ') scale(' + z + ')" d="M-17 9 L-17 -9 L-8 0 L0 -13 L8 0 L17 -9 L17 9 Z" fill="#ffd23f" stroke="#b8860b" stroke-width="2.5" stroke-linejoin="round"/>'; }
+      if (pos === 4) {                                   // the server's box: a dashed corner triangle
+        var co = cf.corner, tx0 = qx + (co % 2 ? q : 0), ty0 = qy + (co >= 2 ? q : 0), dx = co % 2 ? -1 : 1, dy = co >= 2 ? -1 : 1, tl = q * 0.34;
+        s += '<path d="M' + tx0 + ' ' + ty0 + ' L' + (tx0 + dx * tl) + ' ' + ty0 + ' L' + tx0 + ' ' + (ty0 + dy * tl) + ' Z" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="4" stroke-dasharray="10 7"/>';
+      }
+      var br = Math.max(12, q * 0.1), bcx = qx + q / 2 - q * 0.36, bcy = qy + q * 0.13;
+      s += '<circle cx="' + bcx + '" cy="' + bcy + '" r="' + br + '" fill="#fff" stroke="#1c2a22" stroke-width="2.5"/>' + TX(bcx, bcy + br * 0.42, String(pos), br * 1.2, '#1c2a22');
+      if (pos === 4) { var kx = qx + q / 2 + q * 0.36, ky = qy + q * 0.13, z = br / 15; s += '<path transform="translate(' + kx + ' ' + ky + ') scale(' + z + ')" d="M-17 9 L-17 -9 L-8 0 L0 -13 L8 0 L17 -9 L17 9 Z" fill="#ffd23f" stroke="#b8860b" stroke-width="2.5" stroke-linejoin="round"/>'; }
       if (m) {
-        var nmK = disp(m), fz = fitFs(nmK, q * 0.86, q * 0.2), fcx = qx + q / 2, fcy = qy + q * 0.4, sc = q / 240;
+        var nmK = disp(m), fz = fitFs(nmK, q * 0.86, q * 0.2), fcx = qx + q / 2, fcy = qy + q * 0.42, sc = q / 240, kc = KC[m] || hex(grp.color);
         s += '<g data-act="kid" data-c="' + c + '" data-i="' + (pos - 1) + '"><rect x="' + qx + '" y="' + qy + '" width="' + q + '" height="' + q + '" fill="transparent"/>' +
-          '<g transform="translate(' + fcx.toFixed(1) + ' ' + fcy.toFixed(1) + ') scale(' + sc.toFixed(3) + ') translate(' + (-fcx).toFixed(1) + ' ' + (-fcy).toFixed(1) + ')">' + token(fcx, fcy, hex(grp.color), pos + c) + '</g>' +
-          '<rect x="' + (qx + q * 0.05) + '" y="' + (qy + q * 0.66) + '" width="' + (q * 0.9) + '" height="' + (fz * 1.45) + '" rx="' + (fz * 0.72) + '" fill="#fff" stroke="rgba(0,0,0,.2)" stroke-width="2"/>' +
-          TX(qx + q / 2, qy + q * 0.66 + fz * 1.07, nmK, fz, '#1c2a22') + '</g>';
+          '<g transform="translate(' + fcx.toFixed(1) + ' ' + fcy.toFixed(1) + ') scale(' + sc.toFixed(3) + ') translate(' + (-fcx).toFixed(1) + ' ' + (-fcy).toFixed(1) + ')">' + token(fcx, fcy, kc, pos + c) + '</g>' +
+          '<rect x="' + (qx + q * 0.05) + '" y="' + (qy + q * 0.68) + '" width="' + (q * 0.9) + '" height="' + (fz * 1.45) + '" rx="' + (fz * 0.72) + '" fill="#fff" stroke="rgba(0,0,0,.2)" stroke-width="2"/>' +
+          TX(qx + q / 2, qy + q * 0.68 + fz * 1.07, nmK, fz, '#1c2a22');
+        if (GS.lives > 0) { var left = Math.max(0, GS.lives - (LV[m] || 0)), hs = ''; for (var hI = 0; hI < GS.lives; hI++) hs += hI < left ? '♥' : '♡'; s += TX(qx + q / 2, qy + q * 0.17, hs, q * 0.12, '#e0245e'); }
+        s += '</g>';
       } else s += TX(qx + q / 2, qy + q / 2 + 8, 'open', q * 0.14, 'rgba(255,255,255,.7)');
     }
-    if (ASK && ASK.c === c && !exp && grp.members[ASK.i]) {
-      var who = disp(grp.members[ASK.i]), fa = fitFs(who + ' is out?', sq * 0.9, sq * 0.09);
-      s += '<rect x="' + cx0 + '" y="' + cy0 + '" width="' + sq + '" height="' + sq + '" rx="10" fill="rgba(20,34,26,.88)"/>' +
-        TX(cx0 + sq / 2, cy0 + sq * 0.36, who + ' is out?', fa, '#fff') +
-        '<g data-act="yes" data-c="' + c + '"><rect x="' + (cx0 + sq * 0.08) + '" y="' + (cy0 + sq * 0.5) + '" width="' + (sq * 0.4) + '" height="' + (sq * 0.2) + '" rx="' + (sq * 0.06) + '" fill="#1fa64a"/>' + TX(cx0 + sq * 0.28, cy0 + sq * 0.635, 'Yes, out', sq * 0.065, '#fff') + '</g>' +
-        '<g data-act="no" data-c="' + c + '"><rect x="' + (cx0 + sq * 0.52) + '" y="' + (cy0 + sq * 0.5) + '" width="' + (sq * 0.4) + '" height="' + (sq * 0.2) + '" rx="' + (sq * 0.06) + '" fill="#eef3ec"/>' + TX(cx0 + sq * 0.72, cy0 + sq * 0.635, 'No', sq * 0.065, '#1c2a22') + '</g>' +
-        TX(cx0 + sq / 2, cy0 + sq * 0.86, 'Out goes to the end of the line. Everyone below moves up.', fitFs('Out goes to the end of the line. Everyone below moves up.', sq * 0.92, sq * 0.04), '#fff6b8');
-    }
-    s += lineSvg(grp.members.slice(4), lx, ly, lw, lh, 1);
+    if (ASK && ASK.c === c && !exp && grp.members[ASK.i]) s += faultSvg(c, grp, cx0, cy0, sq);
+    if (hasLine) s += lineSvg(grp.members.slice(4), lx, ly, lw, lh, 1);
     return s + '</g>';
+  }
+  /* Fault names for the rules that are on (plus any rule you wrote yourself). */
+  var FLABEL = { onebounce: 'Double bounce', outside: 'Out of bounds', linesout: 'Hit a line', nocatch: 'Caught or held it', noown: 'Own square', nopoach: 'Poached', underhand: 'Overhand hit', nospike: 'Spiked it', onehand: 'Used two hands', catch: 'Two bounces', ownbounce: 'Caught it', hotpotato: 'Too slow', silent: 'Talked', world: 'Wrong order', rainbow: 'Not high enough', lowball: 'Too high', callname: 'No name called', category: 'Missed the category', spell: 'Wrong letter' };
+  function faultTypes() {
+    var out = [];
+    book.rules.forEach(function (r) { if (!r.on) return; if (FLABEL[r.id]) out.push({ id: r.id, n: FLABEL[r.id] }); else if (!r.builtin) out.push({ id: r.id, n: r.n }); });
+    return out.slice(0, 10);
+  }
+  function faultSvg(c, grp, cx0, cy0, sq) {
+    var who = disp(grp.members[ASK.i]), list = faultTypes(), s = '';
+    s += '<rect x="' + (cx0 - 4) + '" y="' + (cy0 - 4) + '" width="' + (sq + 8) + '" height="' + (sq + 8) + '" rx="12" fill="rgba(20,34,26,.94)"/>';
+    var tf = fitFs(who + ': what happened?', sq * 0.92, sq * 0.075);
+    s += TX(cx0 + sq / 2, cy0 + sq * 0.1, who + ': what happened?', tf, '#fff');
+    var all = list.concat([{ id: 'out', n: 'Out (general)' }]), rows = Math.ceil(all.length / 2), top = cy0 + sq * 0.15, avail = sq * 0.70, bh = Math.min(sq * 0.12, avail / rows - 6), bw = sq * 0.45;
+    var ff = 99; all.forEach(function (f) { ff = Math.min(ff, fitFs(f.n, bw * 0.9, bh * 0.45)); });
+    all.forEach(function (f, i) {
+      var col = i % 2, row = Math.floor(i / 2), x = cx0 + sq * 0.035 + col * (bw + sq * 0.03), y = top + row * (bh + 6);
+      s += '<g data-act="fault" data-f="' + esc(f.id) + '" data-c="' + c + '"><rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + bh + '" rx="' + (bh * 0.3) + '" fill="' + (f.id === 'out' ? '#f29a2e' : '#eef3ec') + '"/>' + TX(x + bw / 2, y + bh / 2 + ff * 0.36, f.n, ff, '#1c2a22') + '</g>';
+    });
+    var cy = cy0 + sq * 0.88, cw = sq * 0.4;
+    s += '<g data-act="no" data-c="' + c + '"><rect x="' + (cx0 + sq / 2 - cw / 2) + '" y="' + cy + '" width="' + cw + '" height="' + (sq * 0.09) + '" rx="' + (sq * 0.03) + '" fill="#9aa3ad"/>' + TX(cx0 + sq / 2, cy + sq * 0.062, 'Cancel', sq * 0.05, '#fff') + '</g>';
+    return s;
   }
   function boardSvg(exp) {
     var s = '<rect width="1600" height="900" fill="#5db95f"/>';
@@ -1292,7 +1422,7 @@ body:not(.rv) .rvonly{display:none}
   function drawCourts() {
     $('#board').innerHTML = boardSvg(false);
     document.querySelectorAll('.cuse').forEach(function (b) { b.classList.toggle('on', !!ON[+b.dataset.use]); });
-    gStatus();
+    gStatus(); drawFaults();
   }
   function outOrder(mem, i) {
     var sq = mem.slice(0, 4), line = mem.slice(4), out = sq.splice(i, 1)[0];
@@ -1307,7 +1437,13 @@ body:not(.rv) .rvonly{display:none}
     if (a === 'plus' || a === 'minus') { SC[grp.name] = Math.max(0, (SC[grp.name] || 0) + (a === 'plus' ? 1 : -1)); commit(); }
     else if (a === 'kid') { ASK = { c: c, i: +t.dataset.i }; drawCourts(); }
     else if (a === 'no') { ASK = null; drawCourts(); }
-    else if (a === 'yes' && ASK) { grp.members = outOrder(grp.members, ASK.i); ASK = null; R.team = null; commit(); }
+    else if (a === 'fault' && ASK) {
+      var kid = grp.members[ASK.i], f = t.dataset.f, rec = FL[kid] || (FL[kid] = { n: 0, t: {} });
+      rec.n++; rec.t[f] = (rec.t[f] || 0) + 1;
+      if (GS.lives > 0 && (LV[kid] || 0) < GS.lives) LV[kid] = (LV[kid] || 0) + 1;      // loses a life, stays in
+      else { LV[kid] = 0; grp.members = outOrder(grp.members, ASK.i); }                  // out: end of the line, full lives again
+      ASK = null; R.team = null; commit();
+    }
   });
   function toggleCourt(c) {
     ON[c] = !ON[c];
@@ -1316,7 +1452,7 @@ body:not(.rv) .rvonly{display:none}
   }
   document.querySelectorAll('.cuse').forEach(function (b) { b.onclick = function () { toggleCourt(+b.dataset.use); }; });
   document.querySelectorAll('.gRot').forEach(function (b) { b.onclick = rotate; });
-  document.querySelectorAll('.gZero').forEach(function (b) { b.onclick = function () { SC = {}; commit(); }; });
+  document.querySelectorAll('.gNew').forEach(function (b) { b.onclick = function () { SC = {}; LV = {}; FL = {}; ASK = null; commit(); }; });
 
   /* Save the board as a picture (2x sharp). iPad/Android: share sheet (Save Image). Computer: download. */
   function savePic() {
@@ -1356,16 +1492,16 @@ body:not(.rv) .rvonly{display:none}
     return c;
   }
   function buildP() {
-    return { v: PV, on: ON.slice(), score: SC, q: queues.map(function (q) { return q.map(function (g) { return { name: g.name, color: hex(g.color), members: g.members.slice() }; }); }) };
+    return { v: PV, on: ON.slice(), score: SC, lv: LV, fl: FL, kc: KC, gs: GS, q: queues.map(function (q) { return q.map(function (g) { return { name: g.name, color: hex(g.color), members: g.members.slice(), parts: g.parts, mixed: !!g.mixed }; }); }) };
   }
-  function saveState() { try { localStorage.setItem(STATE, JSON.stringify({ v: PV, score: SC, p: buildP() })); } catch (e) {} }
+  function saveState() { try { localStorage.setItem(STATE, JSON.stringify({ v: PV, score: SC, lv: LV, fl: FL, p: buildP() })); } catch (e) {} }
   function send() { if (room.ch && room.ok) try { room.ch.send({ type: 'broadcast', event: 'state', payload: buildP() }); } catch (e) {} }
   function commit() { PV = Date.now(); saveOrder(); saveState(); send(); render(); }
   function applyP(p, force) {
     if (!p || !p.q || !p.on) return;
     if (!force && !(p.v > PV)) return;
-    PV = p.v || Date.now(); ON = p.on.slice(); SC = p.score || {};
-    queues = p.q.map(function (q) { return q.map(function (g) { return { name: g.name, color: g.color, members: (g.members || []).slice() }; }); });
+    PV = p.v || Date.now(); ON = p.on.slice(); SC = p.score || {}; LV = p.lv || {}; FL = p.fl || {}; if (p.kc) KC = p.kc; if (p.gs) { GS = p.gs; saveGS(); }
+    queues = p.q.map(function (q) { return q.map(function (g) { var o = { name: g.name, color: g.color, members: (g.members || []).slice() }; if (g.mixed) { o.mixed = true; o.parts = g.parts || [g.name]; } return o; }); });
     while (queues.length < 4) queues.push([]);
     allGroups = [].concat.apply([], queues); isDemo = false; ASK = null; R.team = null;
     buildDupes(); saveOrder(); saveState(); render();
@@ -1401,40 +1537,125 @@ body:not(.rv) .rvonly{display:none}
   }
   /* Same computer, other tab (Game Mode tab and this page) */
   window.addEventListener('storage', function (e) { if (e.key === STATE && e.newValue) { try { var o = JSON.parse(e.newValue); if (o && o.p) applyP(o.p); } catch (x) {} } });
+  $('#gExit').onclick = function () {
+    try { if (window.opener) { window.close(); } } catch (e) {}
+    setTimeout(function () { location.href = location.pathname; }, 250);
+  };
+  $('#btnGame2').onclick = function () { $('#btnGame').onclick(); };
   $('#btnGame').onclick = function () {
     var code = roomCode(true); joinRoom(code);
     var w = window.open(location.pathname + '?game=' + code, '_blank');
     if (!w) location.href = location.pathname + '?game=' + code;
   };
-  $('#btnEdit').onclick = function () { document.body.classList.toggle('edit'); if (document.body.classList.contains('edit')) $('#cards').scrollIntoView({ behavior: 'smooth' }); };
   $('#btnJoin').onclick = function () { $('#joinBox').classList.toggle('on'); $('#joinCode').focus(); };
   function doJoin() { var c = $('#joinCode').value; if (joinRoom(c)) { room.joining = true; location.href = location.pathname + '?game=' + String(c).trim().toUpperCase(); } else $('#joinCode').select(); }
   $('#joinGo').onclick = doJoin;
   $('#joinCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') doJoin(); });
 
   /* ---------- Events ---------- */
-  $('#btnRules').onclick = function () { editing = null; drawBook(); $('#rkDlg').showModal(); };
+  $('#btnRules').onclick = function () { setTab('setup'); wizStep(3); };
   $('#btnBoard').onclick = function () { drawBoard(); $('#rboard').classList.toggle('on'); };
   document.querySelectorAll('.chip').forEach(function (b) { b.onclick = function () { sel = +b.dataset.court; moveRing(); if (rulesOn) { caption(''); drawRules(); } }; });
-  $('#vRules').onclick = function () { setView('rules'); };
-  $('#vRally').onclick = function () { setView('rally'); };
-  $('#vArena').onclick = function () { setView('arena'); };
   $('#btnRot').onclick = rotate;
   $('#btnReload').onclick = function () { setup(); R.team = null; commit(); };
-  $('#btnClear').onclick = function () { try { localStorage.removeItem(MANUAL); } catch (e) {} setup(); commit(); };
-  var dlg = $('#dlg');
-  $('#btnPaste').onclick = function () { dlg.showModal(); };
-  dlg.addEventListener('close', function () {
-    if (dlg.returnValue !== 'ok') return;
+  function usePaste() {
     var lines = $('#paste').value.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
     var groups = lines.map(function (ln, i) {
-      var k = ln.indexOf(':'), name = k > 0 ? ln.slice(0, k).trim() : 'Group ' + (i + 1), rest = k > 0 ? ln.slice(k + 1) : ln;
+      var k = ln.indexOf(':'), name = k > 0 ? ln.slice(0, k).trim() : 'Team ' + (i + 1), rest = k > 0 ? ln.slice(k + 1) : ln;
       var names = (rest.indexOf(';') >= 0 ? rest.split(';') : rest.split(',')).map(function (x) { return x.trim(); }).filter(Boolean);
       return { name: name, color: PALETTE[i % PALETTE.length], members: names };
     }).filter(function (g) { return g.members.length; });
+    if (!groups.length) { $('#paste').focus(); return; }
     try { localStorage.setItem(MANUAL, JSON.stringify(groups)); } catch (e) {}
-    setup(); commit();
+    setup(); commit(); wizDraw();
+  }
+  $('#btnUsePaste').onclick = usePaste;
+
+  /* ---------- Tabs and the game setup wizard ---------- */
+  var TABK = 'fsq-tab', wstep = 1;
+  function setTab(t) {
+    document.body.dataset.tab = t;
+    document.querySelectorAll('#tabs [data-tab]').forEach(function (b) { b.classList.toggle('sel', b.dataset.tab === t); });
+    if (t === 'rules') setView('rules'); else if (t === 'rally') setView('rally'); else setView('arena');
+    if (t === 'setup') wizDraw();
+    try { localStorage.setItem(TABK, t); } catch (e) {}
+  }
+  document.querySelectorAll('#tabs [data-tab]').forEach(function (b) { b.onclick = function () { setTab(b.dataset.tab); }; });
+  function wizStep(n) { wstep = Math.max(1, Math.min(5, n)); wizDraw(); }
+  function wizDraw() {
+    document.querySelectorAll('.ws').forEach(function (x) { x.classList.toggle('on', +x.dataset.ws === wstep); });
+    document.querySelectorAll('#wsteps [data-ws]').forEach(function (b) { b.classList.toggle('sel', +b.dataset.ws === wstep); });
+    $('#wBack').style.visibility = wstep > 1 ? '' : 'hidden'; $('#wNext').style.visibility = wstep < 5 ? '' : 'hidden';
+    var manual = !!(readJSON(MANUAL, null) || []).length;
+    document.querySelectorAll('input[name=tsrc]').forEach(function (r) { r.checked = (r.value === 'manual') === manual; });
+    $('#manualBox').style.display = manual || $('#manualBox').dataset.open ? '' : 'none';
+    var ll = loadGroups(); $('#llInfo').textContent = manual ? 'Using your own teams now' : (allGroups.length && !isDemo ? allGroups.length + ' groups · ' + source.replace(/^Class: /, 'class ') : 'No groups from Leader Locator yet. Make groups there first.');
+    $('#optMix').checked = !!GS.mix; $('#optSame').checked = !!GS.same;
+    document.querySelectorAll('.lives [data-lives]').forEach(function (b) { b.classList.toggle('sel', +b.dataset.lives === GS.lives); });
+    if (wstep === 2) drawCourtCfg();
+    if (wstep === 3) { editing = null; drawBook(); }
+    if (wstep === 5) {
+      var A = onList(), sv = SERVES.filter(function (x) { return x.v === book.serve; })[0];
+      $('#wSum').innerHTML = '<p><b>Teams:</b> ' + (manual ? 'your own' : 'Leader Locator') + ' · ' + allGroups.length + ' groups' + (GS.mix ? ' · one line per court' : '') + '</p>' +
+        '<p><b>Courts:</b> ' + A.map(function (c) { return c + 1; }).join(', ') + '</p>' +
+        '<p><b>Rules:</b> ' + book.rules.filter(function (r) { return r.on; }).map(function (r) { return esc(r.n); }).join(', ') + '</p>' +
+        '<p><b>Serve:</b> ' + (sv ? esc(sv.n) : '') + ' · <b>Extra lives:</b> ' + GS.lives + '</p>';
+    }
+  }
+  document.querySelectorAll('#wsteps [data-ws]').forEach(function (b) { b.onclick = function () { wizStep(+b.dataset.ws); }; });
+  $('#wBack').onclick = function () { wizStep(wstep - 1); };
+  $('#wNext').onclick = function () { wizStep(wstep + 1); };
+  document.querySelectorAll('input[name=tsrc]').forEach(function (r) {
+    r.onchange = function () {
+      if (r.value === 'll') { $('#manualBox').dataset.open = ''; try { localStorage.removeItem(MANUAL); } catch (e) {} setup(); commit(); }
+      else $('#manualBox').dataset.open = '1';
+      wizDraw();
+    };
   });
+  $('#optMix').onchange = function () { GS.mix = this.checked; saveGS(); setup(); commit(); };
+  $('#optSame').onchange = function () { GS.same = this.checked; if (GS.same) for (var c = 1; c < 4; c++) GS.courts[c] = Object.assign({}, GS.courts[0]); saveGS(); commit(); wizDraw(); };
+  document.querySelectorAll('.lives [data-lives]').forEach(function (b) { b.onclick = function () { GS.lives = +b.dataset.lives; LV = {}; saveGS(); commit(); wizDraw(); }; });
+  function setCourt(c, fn) {
+    var list = GS.same ? [0, 1, 2, 3] : [c];
+    list.forEach(function (x) { fn(GS.courts[x]); });
+    saveGS(); commit(); drawCourtCfg();
+  }
+  function drawCourtCfg() {
+    var A = GS.same ? [onList()[0]] : onList();
+    $('#courtCfg').innerHTML = A.map(function (c) {
+      var cf = GS.courts[c], fl = FLOOR[c], S = 250, q = 100, ox = 25, oy = 25, k1 = quadOf(c, 1), sv = '';
+      for (var k = 0; k < 4; k++) {
+        var qx = ox + (k % 2) * q, qy = oy + (k >= 2 ? q : 0), pos = posOf(c, k);
+        sv += '<g data-q="' + k + '" data-c="' + c + '"><rect x="' + qx + '" y="' + qy + '" width="' + q + '" height="' + q + '" fill="' + shade(fl, (k === 0 || k === 3) ? 0.12 : -0.05) + '" stroke="#fff" stroke-width="4"/>' +
+          '<text x="' + (qx + q / 2) + '" y="' + (qy + q / 2 + 14) + '" text-anchor="middle" font-size="40" font-weight="900" fill="#fff" stroke="rgba(0,0,0,.25)" stroke-width="2" paint-order="stroke">' + pos + '</text>';
+        if (pos === 4) {
+          var co = cf.corner, tx0 = qx + (co % 2 ? q : 0), ty0 = qy + (co >= 2 ? q : 0), dx = co % 2 ? -1 : 1, dy = co >= 2 ? -1 : 1;
+          sv += '<path d="M' + tx0 + ' ' + ty0 + ' L' + (tx0 + dx * 36) + ' ' + ty0 + ' L' + tx0 + ' ' + (ty0 + dy * 36) + ' Z" fill="rgba(255,255,255,.45)" stroke="#fff" stroke-width="3" stroke-dasharray="6 4"/>';
+        }
+        sv += '</g>';
+      }
+      var lq = { x: ox + (k1 % 2) * q, y: oy + (k1 >= 2 ? q : 0) }, lr;
+      if (cf.line === 'v') lr = { x: lq.x + 10, y: k1 < 2 ? 4 : oy + 2 * q + 6, w: q - 20, h: 15 };
+      else lr = { x: k1 % 2 ? ox + 2 * q + 6 : 4, y: lq.y + 10, w: 15, h: q - 20 };
+      sv += '<rect x="' + lr.x + '" y="' + lr.y + '" width="' + lr.w + '" height="' + lr.h + '" rx="7" fill="#1c2a22"/>';
+      return '<div class="ccfg">' + (GS.same ? 'Every court' : 'Court ' + (c + 1)) + '<svg viewBox="0 0 ' + S + ' ' + S + '">' + sv + '</svg>' +
+        '<button type="button" data-corner="' + c + '">◤ Server box</button><button type="button" data-line="' + c + '">▮ Line: ' + (cf.line === 'v' ? 'behind 1' : 'beside 1') + '</button></div>';
+    }).join('');
+    $('#courtCfg').querySelectorAll('[data-q]').forEach(function (g) { g.onclick = function () { var k = +g.dataset.q; setCourt(+g.dataset.c, function (cf) { if (cf.srv !== k) { cf.srv = k; cf.corner = k; } }); }; });
+    $('#courtCfg').querySelectorAll('[data-corner]').forEach(function (b) { b.onclick = function () { setCourt(+b.dataset.corner, function (cf) { cf.corner = (cf.corner + 1) % 4; }); }; });
+    $('#courtCfg').querySelectorAll('[data-line]').forEach(function (b) { b.onclick = function () { setCourt(+b.dataset.line, function (cf) { cf.line = cf.line === 'v' ? 'h' : 'v'; }); }; });
+  }
+  function drawFaults() {
+    var el2 = $('#faultList'); if (!el2) return;
+    $('#livesNote').textContent = GS.lives ? 'Extra lives: ' + GS.lives + ' each.' : '';
+    var names = Object.keys(FL).filter(function (k) { return FL[k].n; }).sort(function (a, b) { return FL[b].n - FL[a].n; });
+    if (!names.length) { el2.innerHTML = '<div class="muted">No faults yet this game.</div>'; return; }
+    var lab = {}; faultTypes().forEach(function (f) { lab[f.id] = f.n; }); lab.out = 'Out'; Object.keys(FLABEL).forEach(function (k) { lab[k] = lab[k] || FLABEL[k]; });
+    el2.innerHTML = '<b>Faults this game</b>' + names.map(function (k) {
+      var t = FL[k].t; return '<div class="fr"><span class="dot" style="background:' + (KC[k] || '#9aa3ad') + '"></span><b>' + esc(disp(k)) + '</b><span>' + FL[k].n + '</span><span class="muted">' +
+        Object.keys(t).map(function (f) { return esc(lab[f] || f) + ' ×' + t[f]; }).join(' · ') + '</span></div>';
+    }).join('');
+  }
   $('#rules').addEventListener('click', function () { if (document.body.classList.contains('show')) run(ORDER[nextDemo++ % ORDER.length]); });
   arena.addEventListener('click', function (e) {
     var t = e.target.closest('.tok'), blk = e.target.closest('[data-c]');
@@ -1471,7 +1692,8 @@ body:not(.rv) .rvonly{display:none}
     var gc = (/[?&]game=([A-Za-z0-9]{6})/.exec(location.search) || [])[1];
     if (gc) joinRoom(gc);
   } else if (roomCode(false)) joinRoom(roomCode(false));
-  render(); setView('arena');
+  render();
+  if (!gm) { var t0 = ''; try { t0 = localStorage.getItem(TABK) || ''; } catch (e) {} setTab(t0 || 'setup'); } else setView('arena');
 })();
 </script>
 </body>

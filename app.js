@@ -46,6 +46,7 @@ function seedLib() {
     app('a13', 'Workout Wednesday 3rd', G + 'Lily-Path-Suite/apps/workout-wednesday-3rd.html', 'apps/workout-wednesday-3rd.html'),
     app('a14', 'Team Math', G + 'Lily-Path-Suite/apps/team-math.html', 'apps/team-math.html'),
     app('a15', '4-Square Court', G + 'Lily-Path-Suite/apps/court-view.html', 'apps/court-view.html'),
+    app('a16', 'ChromaDraft', G + 'Lily-Path-Suite/apps/chromadraft.html', 'apps/chromadraft.html'),
     ai('a9', 'Gemini', 'https://gemini.google.com/app'),
     ai('a10', 'Claude', 'https://claude.ai/new'),
     ai('a11', 'ChatGPT', 'https://chatgpt.com/'),
@@ -73,7 +74,7 @@ function seed() {
   return {
     day: defaultDay(),
     periods, plan,
-    seedV: 16,
+    seedV: 17,
     lib: seedLib(),
   };
 }
@@ -130,6 +131,18 @@ function addCourtTile(st) {
   if (n && !st.lib.some(i => i.id === 'a15' || (i.local || '') === n.local)) { const k = st.lib.findIndex(i => i.id === 'a14'); st.lib.splice(k < 0 ? st.lib.length : k + 1, 0, n); }
   st.seedV = 16;
 }
+/* v17: ChromaDraft (drawing, diagram and image editor) joins the app list (right after the 4-Square court). */
+function addDrawTile(st) {
+  if ((st.seedV || 0) >= 17) return;
+  st.lib = st.lib || [];
+  const n = seedLib().find(i => i.id === 'a16');
+  if (n && !st.lib.some(i => i.id === 'a16' || (i.local || '') === n.local)) {
+    let k = st.lib.findIndex(i => i.id === 'a15');
+    if (k < 0) k = st.lib.findIndex(i => i.id === 'a14');
+    st.lib.splice(k < 0 ? st.lib.length : k + 1, 0, n);
+  }
+  st.seedV = 17;
+}
 function dropCombo(st) {
   if ((st.seedV || 0) >= 15) return;
   const gone = new Set((st.lib || []).filter(isCombo).map(i => i.id));
@@ -137,7 +150,7 @@ function dropCombo(st) {
   if (gone.size && st.weeks) for (const w in st.weeks) for (const d in st.weeks[w]) for (const p in st.weeks[w][d]) { const c = st.weeks[w][d][p]; if (c && c.items) c.items = c.items.filter(x => !gone.has(x.id)); }
   st.seedV = 15;
 }
-addWorkoutDecks(S); dropCombo(S); addCourtTile(S);
+addWorkoutDecks(S); dropCombo(S); addCourtTile(S); addDrawTile(S);
 if (!S.at) S.at = FRESH ? 0 : Date.now();
 let syncSoon = () => {};
 const save = () => { S.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ ...S, wk: undefined, lib: S.lib.filter(i => !i.blob && !i.temp) })); } catch (e) {} syncSoon(); };
@@ -1533,7 +1546,7 @@ function applyRemote(r) {
   const keep = S.lib.filter(i => i.path || i.blob || i.temp);
   const ids = new Set((r.lib || []).map(i => i.id));
   r.lib = (r.lib || []).concat(keep.filter(i => !ids.has(i.id)));
-  r.day = S.day; migrateWeeks(r); r.wk = S.wk; addWorkoutDecks(r); dropCombo(r); addCourtTile(r);
+  r.day = S.day; migrateWeeks(r); r.wk = S.wk; addWorkoutDecks(r); dropCombo(r); addCourtTile(r); addDrawTile(r);
   S = r;
   try { localStorage.setItem(KEY, JSON.stringify({ ...S, lib: S.lib.filter(i => !i.blob && !i.temp) })); } catch (e) {}
   for (const o of [...open]) if (!item(o.id)) closeTab(o.id);

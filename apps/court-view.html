@@ -95,6 +95,15 @@ body.show.rl #rally{min-height:100vh}
 #ball .bob{animation:bob 1.3s ease-in-out infinite}
 .flying #ball .bob{animation:none}
 #exit{display:none;position:absolute;right:12px;top:12px;z-index:3}
+#gbar{display:none;position:absolute;left:1.6%;bottom:7%;width:11.4%;z-index:3;gap:6px;flex-direction:column}
+body.gm #gbar{display:flex}
+#gbar button{min-height:40px;padding:6px 8px;font-size:clamp(12px,1.2vw,18px);background:rgba(255,255,255,.92)}
+body.gm #rules .rtok{cursor:pointer}
+#ask{display:none;position:absolute;inset:0;z-index:6;background:rgba(10,20,14,.55);align-items:center;justify-content:center}
+#ask.on{display:flex}
+#ask .box{background:#fff;border-radius:24px;padding:22px 30px;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.25);max-width:90%}
+#ask .q{font-weight:900;font-size:clamp(24px,4vw,54px);color:#1c2a22;margin-bottom:16px}
+#ask button{font-size:clamp(18px,2.6vw,34px);min-height:64px;padding:10px 34px;margin:0 8px}
 .ctl{max-width:1500px;margin:14px auto 0;background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:0 5px 0 rgba(0,0,0,.14)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
 .lbl{font-weight:900;min-width:78px}
@@ -161,10 +170,13 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   <div id="banner"></div>
   <div id="caption"></div>
   <button id="exit" type="button">✕ Exit show mode</button>
+  <div id="gbar"><button id="gPrev" type="button">◀ Team</button><button id="gNext" type="button">Team ▶</button><button id="gReset" type="button">↺ Start</button></div>
+  <div id="ask"><div class="box"><div class="q" id="askQ"></div><button id="askYes" class="b bad" type="button">Yes, out</button><button id="askNo" type="button">No</button></div></div>
 </div>
 
 <div class="ctl">
   <div class="row"><span class="lbl">View</span>
+    <button class="vbtn" id="vGame" type="button">🎯 One team game</button>
     <button class="vbtn" id="vRules" type="button">🎾 Rules court</button>
     <button class="vbtn" id="vArena" type="button">🏟 All 4 courts</button>
     <button class="vbtn" id="vRally" type="button">🤝 Team Rally</button>
@@ -496,18 +508,30 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   function lineXY(i, n) { var sp = n > 1 ? Math.min(150, 600 / (n - 1)) : 150; return { x: LINE_X, y: LINE_TOP + i * sp }; }
   function T(pos) { return R.court[pos] ? R.court[pos].inner : null; }
 
-  function buildRules() {
-    var grp = queues[sel][0];
+  function buildRules(fresh) {
+    var grp = queues[sel][0], old = R;
+    var keep = !fresh && view === 'game' && old.team && grp && old.sel === sel && old.team.name === grp.name;
+    var order = grp ? grp.members.slice() : [];
+    if (keep) {
+      /* Ladder from the back of the line up to square 4. Kids who left drop out and everyone below moves up,
+         like a fault; new kids join the back of the line. */
+      var ladder = old.line.map(function (pl) { return pl.raw; }).reverse().concat([1, 2, 3, 4].map(function (p) { return old.court[p] && old.court[p].raw; }).filter(Boolean));
+      var known = ladder.slice();
+      ladder = ladder.filter(function (m) { return grp.members.indexOf(m) >= 0; });
+      ladder = grp.members.filter(function (m) { return known.indexOf(m) < 0; }).reverse().concat(ladder);
+      var top = ladder.slice(-4), rest = ladder.slice(0, Math.max(0, ladder.length - 4)).reverse();
+      order = top.concat(rest);
+    }
     R = { team: grp, sel: sel, court: { 1: null, 2: null, 3: null, 4: null }, line: [] };
     if (!grp) return;
-    grp.members.forEach(function (m, i) {
-      var pl = { name: disp(m), col: hex(grp.color), k: i, x: 0, y: 0, s: 1 };
+    order.forEach(function (m, i) {
+      var pl = { raw: m, name: disp(m), col: hex(grp.color), k: grp.members.indexOf(m), x: 0, y: 0, s: 1 };
       if (i < 4) R.court[i + 1] = pl; else R.line.push(pl);
     });
   }
   function setTok(pl) { pl.node.setAttribute('transform', 'translate(' + pl.x.toFixed(1) + ' ' + pl.y.toFixed(1) + ') scale(' + pl.s.toFixed(3) + ')'); }
   function makeTok(pl, layer) {
-    pl.node = el('g'); pl.inner = el('g');
+    pl.node = el('g', { 'class': 'rtok' }); pl.node._pl = pl; pl.inner = el('g');
     pl.inner.innerHTML = token(0, 0, pl.col, pl.k) + plate(0, 56, pl.name);
     pl.node.appendChild(pl.inner); layer.appendChild(pl.node); setTok(pl);
   }
@@ -554,6 +578,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     } else s += '<text x="' + CX + '" y="' + CY + '" text-anchor="middle" font-size="44" font-weight="900" fill="#1c2a22">No team on this court</text>';
     s += '<g id="rtoks"></g><g id="rfx"></g><ellipse id="rshadow" cx="' + CX + '" cy="' + (CY + 46) + '" rx="34" ry="10" fill="rgba(0,0,0,.25)"/>' +
       ballSvg('rball', 'translate(' + CX + ' ' + CY + ')');
+    if (view === 'game') s += '<text x="' + CX + '" y="892" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" stroke="rgba(0,0,0,.25)" stroke-width="4" paint-order="stroke">👆 Tap the player who faulted</text>';
     $('#rules').innerHTML = s;
     var layer = $('#rtoks');
     [1, 2, 3, 4].forEach(function (p) { var pl = R.court[p]; if (!pl) return; var at = P(p); pl.x = at.x; pl.y = at.y; pl.s = RS_COURT; makeTok(pl, layer); });
@@ -564,11 +589,17 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   function useArenaBall() { ball = $('#ball'); shadow = $('#shadow'); fx = $('#fx'); HOME = { x: 800, y: 475 }; }
   function setView(v) {
     if (v === true) v = 'rules'; else if (v === false) v = 'arena';
-    view = v; rulesOn = v === 'rules';
-    document.body.classList.toggle('rv', v === 'rules'); document.body.classList.toggle('rl', v === 'rally');
-    $('#vRules').classList.toggle('sel', v === 'rules'); $('#vArena').classList.toggle('sel', v === 'arena'); $('#vRally').classList.toggle('sel', v === 'rally');
+    var from = view;
+    view = v; rulesOn = v === 'rules' || v === 'game';
+    document.body.classList.toggle('rv', rulesOn); document.body.classList.toggle('rl', v === 'rally'); document.body.classList.toggle('gm', v === 'game');
+    $('#vGame').classList.toggle('sel', v === 'game'); $('#vRules').classList.toggle('sel', v === 'rules'); $('#vArena').classList.toggle('sel', v === 'arena'); $('#vRally').classList.toggle('sel', v === 'rally');
     clearTimeout(backT);
-    if (v === 'rules') { drawRules(); useRulesBall(); } else { caption(''); useArenaBall(); }
+    if (rulesOn) {
+      if (v === 'game' && from !== 'game') buildRules(true);          // a new game starts from the start positions
+      else if (v === 'rules' && from === 'game') buildRules(true);
+      caption(''); drawRules(); useRulesBall();
+      if (v === 'game') { caption('Start positions: square 4 serves to 2'); capT = setTimeout(function () { caption(''); }, 3000); }
+    } else { caption(''); useArenaBall(); }
     if (v === 'rally') renderRally();
   }
   var backT;
@@ -755,7 +786,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   var nextDemo = 0;
   async function run(name) {
     if (busy || !DEMOS[name]) return;
-    if (!rulesOn) setView(true);
+    if (view !== 'rules') setView('rules');
     busy = true; setButtons(true);
     try { await DEMOS[name](); } catch (e) { console.error(e); document.body.classList.remove('flying'); }
     busy = false; setButtons(false);
@@ -1119,7 +1150,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   /* ---------- Events ---------- */
   $('#btnRules').onclick = function () { editing = null; drawBook(); $('#rkDlg').showModal(); };
   $('#btnBoard').onclick = function () { drawBoard(); $('#rboard').classList.toggle('on'); };
-  document.querySelectorAll('.chip').forEach(function (b) { b.onclick = function () { sel = +b.dataset.court; moveRing(); if (rulesOn) { caption(''); drawRules(); } }; });
+  document.querySelectorAll('.chip').forEach(function (b) { b.onclick = function () { sel = +b.dataset.court; moveRing(); if (rulesOn) { caption(''); if (view === 'game') buildRules(true); drawRules(); } }; });
   $('#vRules').onclick = function () { setView('rules'); };
   $('#vRally').onclick = function () { setView('rally'); };
   $('#vArena').onclick = function () { setView('arena'); };
@@ -1139,7 +1170,42 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     try { localStorage.setItem(MANUAL, JSON.stringify(groups)); } catch (e) {}
     setup(); render();
   });
-  $('#rules').addEventListener('click', function () { if (document.body.classList.contains('show')) run(ORDER[nextDemo++ % ORDER.length]); });
+  $('#rules').addEventListener('click', function (e) {
+    if (view === 'game') {
+      var g = e.target.closest('.rtok'); if (!g || busy) return;
+      var pl = g._pl, pos = 0;
+      [1, 2, 3, 4].forEach(function (p) { if (R.court[p] === pl) pos = p; });
+      if (!pos) { jump(pl.inner, 20); return; }
+      askFault(pl, pos); return;
+    }
+    if (document.body.classList.contains('show')) run(ORDER[nextDemo++ % ORDER.length]);
+  });
+  var askAt = 0;
+  function askFault(pl, pos) {
+    askAt = pos; jump(pl.inner, 26);
+    $('#askQ').textContent = 'Did ' + pl.name + ' fault?';
+    $('#ask').classList.add('on');
+  }
+  $('#askNo').onclick = function () { $('#ask').classList.remove('on'); };
+  $('#ask').addEventListener('click', function (e) { if (e.target === this) this.classList.remove('on'); });
+  $('#askYes').onclick = async function () {
+    $('#ask').classList.remove('on');
+    if (busy || !askAt) return;
+    var pl = R.court[askAt]; if (!pl) return;
+    busy = true; setButtons(true);
+    try { clearFx(); markX(P(askAt)); shake(pl.inner); await sleep(600); clearFx(); await rotateOut(askAt); } catch (er) { console.error(er); }
+    busy = false; setButtons(false);
+    if (pendingSync) syncNow();
+  };
+  function gameTeam(d) {
+    if (busy) return;
+    for (var k = 1; k <= 4; k++) { var c = (sel + d * k + 4) % 4; if (queues[c][0]) { sel = c; break; } }
+    moveRing(); buildRules(true); drawRules(); useRulesBall();
+  }
+  $('#gPrev').onclick = function (e) { e.stopPropagation(); gameTeam(-1); };
+  $('#gNext').onclick = function (e) { e.stopPropagation(); gameTeam(1); };
+  $('#gReset').onclick = function (e) { e.stopPropagation(); if (busy) return; buildRules(true); drawRules(); useRulesBall(); caption('Back to start positions'); capT = setTimeout(function () { caption(''); }, 2000); };
+  $('#vGame').onclick = function () { setView('game'); };
   arena.addEventListener('click', function (e) {
     var t = e.target.closest('.tok'), blk = e.target.closest('[data-c]');
     if (document.body.classList.contains('show')) { run(ORDER[nextDemo++ % ORDER.length]); return; }
@@ -1152,13 +1218,13 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   }
   $('#btnShow').onclick = function () { showMode(true); };
   $('#exit').onclick = function (e) { e.stopPropagation(); showMode(false); };
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') showMode(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if ($('#ask').classList.contains('on')) { $('#ask').classList.remove('on'); return; } showMode(false); } });
   /* Live groups: Leader Locator rewrites the handoff on every change (moves, absences, new shuffle). */
   function rawGroups() { var o = ''; try { o = (localStorage.getItem(KEY) || '') + '|' + (localStorage.getItem(CUR) || '') + '|' + (localStorage.getItem(MANUAL) || ''); } catch (e) {} return o; }
   var lastRaw = rawGroups();
   function syncNow() {
     pendingSync = false; lastRaw = rawGroups();
-    setup(); R.team = null; render();
+    setup(); if (view !== 'game') R.team = null; render();
     var sb = $('#sub'); sb.style.transition = 'none'; sb.style.color = '#fff6b8'; setTimeout(function () { sb.style.transition = 'color 1.5s'; sb.style.color = ''; }, 900);
   }
   function checkSync() { if (rawGroups() === lastRaw) return; if (busy) { pendingSync = true; return; } syncNow(); }

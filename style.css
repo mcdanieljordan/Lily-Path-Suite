@@ -509,3 +509,11 @@ html[data-lily-mode="light"] .empty,html[data-lily-mode="light"] .period .empty{
 #pclock .pc-app-d{width:40px;height:40px;flex:none}
 #pclock.mini .pc-dial{width:44px;height:44px}
 #pclock.mini .pc-app-d{width:28px;height:28px}
+/* clock class mode: period + big countdown only */
+#pclock.cls{padding:10px 18px}
+#pclock.cls .pc-gear,#pclock.cls .pc-x,#pclock.cls .pc-sz,#pclock.cls .pc-bell,#pclock.cls .pc-snd,#pclock.cls .pc-next,#pclock.cls .pc-dial{display:none}
+#pclock.cls:hover .pc-gear{display:inline-block;opacity:.6}
+#pclock.cls .pc-lbl{font-size:16px;opacity:.9}
+#pclock.cls .pc-time{font-size:64px}
+/* "Lily Path was updated" button */
+#upd-bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10001;padding:10px 20px;border-radius:999px;border:0;background:#2fbf71;color:#0b2416;font:800 14px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}

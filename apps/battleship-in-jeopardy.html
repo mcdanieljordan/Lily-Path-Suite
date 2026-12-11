@@ -2689,6 +2689,7 @@ function mountQuestion(q,{seconds,contLabel,onDone}){
       ring.style.strokeDashoffset=String(326.7*(1-Math.max(0,rem/total)));
       num.textContent=sec;
       if(sec!==lastSec){lastSec=sec;if(sec<=5&&sec>0&&!paused)Snd.play('tick');}
+      if(sec!==lastSec||!paint._p||now-paint._p>900){paint._p=now;try{window.parent.postMessage({lily:'timer',app:'Battleship Jeopardy',running:!paused,remaining:sec,total:Math.round(total/1000)},'*');}catch(e){}}
       if(rem<=0)finish(-1);
     };
     paint();timerH=setInterval(paint,100);

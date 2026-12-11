@@ -1,9 +1,11 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell, session, safeStorage } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, session, safeStorage, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
 
 let win;
+// For testing a build next to the real one: LILY_USERDATA=/some/folder keeps its data separate.
+if (process.env.LILY_USERDATA) app.setPath('userData', process.env.LILY_USERDATA);
 
 function chromeUA(ua) {
   return ua.replace(/\s?Electron\/\S+/, '').replace(/\s?lily-path\/\S+/i, '').replace(/\s?Lily Path\/\S+/i, '');
@@ -22,13 +24,78 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
-  win.loadFile('index.html');
+  loadShell();
+  // Coming back to Lily Path: look for a newer version (at most every 10 minutes).
+  win.on('focus', () => { if (Date.now() - lastCheck > 10 * 60 * 1000) checkShell(true); });
+}
+
+/* Auto-update. The shell (index.html, app.js, style.css) is downloaded from GitHub Pages, the same place the
+   apps load from, so a merge shows up without rebuilding the Mac app. It keeps a copy in this app's data
+   folder for days with no internet, and falls back to the copy built into the app. Pictures, sounds and the
+   offline apps still come from the built-in copy. A page made for a newer main.js (lily-main above MAIN_API)
+   is never used: that change needs a rebuild. */
+const PAGES = process.env.LILY_PAGES || 'https://mcdanieljordan.github.io/Lily-Path-Suite/';   // LILY_PAGES: for testing only
+const MAIN_API = 1;
+const SHELL_FILES = ['index.html', 'app.js', 'style.css'];
+let lastCheck = 0, shellSig = '';
+const shellDir = () => path.join(app.getPath('userData'), 'shell');
+async function getText(url) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+  try {
+    const r = await (net && net.fetch ? net.fetch : fetch)(url + '?t=' + Date.now(), { signal: ctl.signal, cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.text();
+  } finally { clearTimeout(t); }
+}
+async function fetchShell() {
+  const got = await Promise.all(SHELL_FILES.map(f => getText(PAGES + f)));
+  const m = /<meta name="lily-main" content="(\d+)"/.exec(got[0]);
+  if (!m || +m[1] > MAIN_API || !/<header class="bar"/.test(got[0]) || got[1].length < 20000 || got[2].length < 2000) throw new Error('shell check failed');
+  return got;
+}
+function writeShell(got) {
+  const dir = shellDir(); fs.mkdirSync(dir, { recursive: true });
+  const base = 'file://' + __dirname.split(path.sep).map(encodeURIComponent).join('/') + '/';
+  const own = f => 'file://' + path.join(dir, f).split(path.sep).map(encodeURIComponent).join('/');
+  const html = got[0]
+    .replace(/href="style\.css[^"]*"/, 'href="' + own('style.css') + '"')
+    .replace(/src="app\.js[^"]*"/, 'src="' + own('app.js') + '"')
+    .replace('<head>', '<head>\n<base href="' + base + '">');
+  fs.writeFileSync(path.join(dir, 'app.js'), got[1]);
+  fs.writeFileSync(path.join(dir, 'style.css'), got[2]);
+  fs.writeFileSync(path.join(dir, 'index.html'), html);
+  fs.writeFileSync(path.join(dir, 'sig.txt'), sigOf(got));
+}
+const sigOf = got => require('crypto').createHash('sha1').update(got.join('\u0000')).digest('hex');
+async function loadShell() {
+  const dir = shellDir();
+  try { const got = await fetchShell(); writeShell(got); shellSig = sigOf(got); } catch (e) {}
+  lastCheck = Date.now();
+  try { if (!shellSig) shellSig = fs.readFileSync(path.join(dir, 'sig.txt'), 'utf8'); } catch (e) {}
+  if (shellSig && fs.existsSync(path.join(dir, 'index.html'))) {
+    try { await win.loadFile(path.join(dir, 'index.html')); return; } catch (e) {}
+  }
+  shellSig = ''; win.loadFile('index.html');
+}
+async function checkShell(tell) {
+  lastCheck = Date.now();
+  try {
+    const got = await fetchShell(), sig = sigOf(got);
+    if (sig === shellSig) return;
+    writeShell(got); shellSig = sig;
+    if (tell && win) win.webContents.send('shell-update');
+  } catch (e) {}
 }
 
 app.whenReady().then(() => {
   const ses = session.fromPartition('persist:lily');
   ses.setUserAgent(chromeUA(ses.getUserAgent()));
   ses.setPermissionRequestHandler((_wc, _perm, cb) => cb(true));
+  // Apps from GitHub Pages: always ask for the newest copy (a quick 'not changed' when nothing is new), so a merge shows up
+  // on the next load with no cache clearing.
+  const fresh = (d, cb) => { const h = d.requestHeaders; if (/^https:\/\/mcdanieljordan\.github\.io\//.test(d.url)) { h['Cache-Control'] = 'no-cache'; h['Pragma'] = 'no-cache'; } cb({ requestHeaders: h }); };
+  ses.webRequest.onBeforeSendHeaders(fresh);
+  session.defaultSession.webRequest.onBeforeSendHeaders(fresh);
   app.userAgentFallback = chromeUA(app.userAgentFallback);
 
   // "Send to Battleship": catch the groups CSV that Leader Locator exports and hand it to the app instead of saving it.

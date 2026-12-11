@@ -125,6 +125,11 @@ body.show #stage{max-width:none;border-radius:0}
 dialog{border:0;border-radius:16px;padding:16px;max-width:560px;width:92%}
 dialog textarea{width:100%;min-height:150px;font:15px/1.4 system-ui;padding:8px;border-radius:10px;border:2px solid #c8d6c8}
 dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 0 0}
+#ask{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,34,26,.55);z-index:4}
+#ask.on{display:flex}
+#ask .box{background:#fff;border-radius:24px;padding:26px 30px;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.25);max-width:90%}
+#ask .q{font-size:clamp(22px,3.6vw,48px);font-weight:900;margin-bottom:18px}
+#ask button{font-size:clamp(18px,2.6vw,34px);padding:12px 34px;margin:0 8px}
 </style>
 </head>
 <body>
@@ -160,12 +165,13 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   <div id="rboard"></div>
   <div id="banner"></div>
   <div id="caption"></div>
+  <div id="ask"><div class="box"><div class="q" id="askQ"></div><button class="b bad" id="askYes">Yes, out</button><button id="askNo">No</button></div></div>
   <button id="exit" type="button">✕ Exit show mode</button>
 </div>
 
 <div class="ctl">
   <div class="row"><span class="lbl">View</span>
-    <button class="vbtn" id="vRules" type="button">🎾 Rules court</button>
+    <button class="vbtn" id="vRules" type="button">🎾 One team (big court)</button>
     <button class="vbtn" id="vArena" type="button">🏟 All 4 courts</button>
     <button class="vbtn" id="vRally" type="button">🤝 Team Rally</button>
   </div>
@@ -184,6 +190,8 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     <button class="chip" data-court="3" style="background:#34b35a">4</button>
     <button id="btnRot">↻ Rotate teams</button>
     <button id="btnShow">📺 Show mode</button>
+    <button id="btnShowOne">📺 One team, full screen</button>
+    <span class="muted small">Tap a kid on the court to mark who faulted.</span>
   </div>
   <div class="row"><span class="lbl">Groups</span>
     <button id="btnReload">Reload from Leader Locator</button>
@@ -501,7 +509,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     R = { team: grp, sel: sel, court: { 1: null, 2: null, 3: null, 4: null }, line: [] };
     if (!grp) return;
     grp.members.forEach(function (m, i) {
-      var pl = { name: disp(m), col: hex(grp.color), k: i, x: 0, y: 0, s: 1 };
+      var pl = { name: disp(m), raw: m, col: hex(grp.color), k: i, x: 0, y: 0, s: 1 };
       if (i < 4) R.court[i + 1] = pl; else R.line.push(pl);
     });
   }
@@ -1139,10 +1147,56 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     try { localStorage.setItem(MANUAL, JSON.stringify(groups)); } catch (e) {}
     setup(); render();
   });
-  $('#rules').addEventListener('click', function () { if (document.body.classList.contains('show')) run(ORDER[nextDemo++ % ORDER.length]); });
+  /* ---------- Tap a kid to mark a fault: "Did Ion fault?" → Yes = out to the back of the line, everyone below moves up ---------- */
+  var askCb = null;
+  function ask(q, cb) { $('#askQ').textContent = q; askCb = cb; $('#ask').className = 'on'; }
+  $('#askYes').onclick = function (e) { e.stopPropagation(); $('#ask').className = ''; var f = askCb; askCb = null; if (f) f(); };
+  $('#askNo').onclick = function (e) { e.stopPropagation(); $('#ask').className = ''; askCb = null; };
+  $('#ask').addEventListener('click', function (e) { e.stopPropagation(); if (e.target.id === 'ask') { $('#ask').className = ''; askCb = null; } });
+  function rotData(members, p) {
+    var on = members.slice(0, 4), wait = members.slice(4), out = on[p - 1];
+    if (out == null) return members;
+    var rest = on.filter(function (_, i) { return i !== p - 1; }), q = wait.concat([out]), enter = q.shift();
+    return [enter].concat(rest, q);
+  }
+  async function faultOnBig(p) {
+    var pl = R.court[p]; if (!pl || busy) return;
+    busy = true; setButtons(true);
+    try {
+      clearFx(); markX(P(p)); shake(pl.inner); await sleep(500); clearFx();
+      await rotateOut(p);
+      var grp = R.team;
+      if (grp) {
+        var order = [1, 2, 3, 4].map(function (k) { return R.court[k] && R.court[k].raw; }).filter(function (x) { return x != null; }).concat(R.line.map(function (x) { return x.raw; }));
+        grp.members = order; saveOrder(); drawCards();
+      }
+    } catch (e) { console.error(e); }
+    busy = false; setButtons(false);
+  }
+  $('#rules').addEventListener('click', function (e) {
+    if (busy) return;
+    for (var p = 1; p <= 4; p++) {
+      var pl = R.court[p];
+      if (pl && pl.node && pl.node.contains(e.target)) { (function (pp, nm) { ask('Did ' + nm + ' fault?', function () { faultOnBig(pp); }); })(p, pl.name); return; }
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'n' || e.key === 'N') && document.body.classList.contains('show') && rulesOn && !busy && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) run(ORDER[nextDemo++ % ORDER.length]);
+  });
   arena.addEventListener('click', function (e) {
     var t = e.target.closest('.tok'), blk = e.target.closest('[data-c]');
-    if (document.body.classList.contains('show')) { run(ORDER[nextDemo++ % ORDER.length]); return; }
+    if (t && !busy) {
+      var c = +t.dataset.c, pos = COURTS[c].nums[+t.dataset.q], grp = queues[c][0], m = grp && grp.members[pos - 1];
+      if (m) {
+        jump(t, 30);
+        ask('Did ' + disp(m) + ' fault?', function () {
+          grp.members = rotData(grp.members, pos); saveOrder(); R.team = null; render();
+          banner(disp(m) + ' ➜ back of the line. ' + disp(grp.members[0]) + ' steps into square 1', 'bad');
+        });
+        return;
+      }
+    }
+    if (document.body.classList.contains('show')) return;
     if (t) { jump(t, 30); sel = +t.dataset.c; moveRing(); }
     else if (blk) { sel = +blk.dataset.c; moveRing(); }
   });
@@ -1150,7 +1204,12 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     document.body.classList.toggle('show', on);
     try { if (on && $('#stage').requestFullscreen) $('#stage').requestFullscreen(); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
   }
-  $('#btnShow').onclick = function () { showMode(true); };
+  $('#btnShow').onclick = function () {
+    var teams = queues.filter(function (q) { return q[0]; }).length;
+    if (teams === 1) { for (var c = 0; c < 4; c++) if (queues[c][0]) sel = c; setView(true); }   // only one team playing: use the big court
+    showMode(true);
+  };
+  $('#btnShowOne').onclick = function () { caption(''); setView(true); showMode(true); };
   $('#exit').onclick = function (e) { e.stopPropagation(); showMode(false); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') showMode(false); });
   /* Live groups: Leader Locator rewrites the handoff on every change (moves, absences, new shuffle). */

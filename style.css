@@ -492,3 +492,20 @@ html[data-lily-mode="light"] .empty,html[data-lily-mode="light"] .period .empty{
 #clock-menu .cm-seg button.on{background:rgba(255,255,255,.42)}
 #clock-menu .cm-line{display:block;width:100%;margin-top:10px;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.12);font-weight:700;text-align:left}
 #clock-menu .cm-line.on{background:rgba(255,255,255,.42)}
+/* editable address bar */
+.wbar input.addr{border:0;outline:none;font:inherit;font-size:12.5px;min-width:0;cursor:text}
+.wbar input.addr:focus{color:var(--ink,#1c1c28);box-shadow:0 0 0 2px var(--accent,#6c5ce7);background:#fff}
+.setup.blank{display:grid;place-items:center;height:calc(100% - 40px);text-align:center;color:var(--muted)}
+/* period clock: dial and one row per tab timer */
+#pclock .pc-main{display:flex;align-items:center;gap:10px}
+#pclock .pc-dial{display:none}
+#pclock.dial .pc-dial{display:block;width:84px;height:84px;flex:none}
+#pclock.dial .pc-dial:empty{display:none}
+#pclock .pc-dial svg,#pclock .pc-app-d svg{display:block;width:100%;height:100%}
+#pclock .pc-apps:empty{display:none}
+#pclock .pc-app{display:flex;align-items:center;gap:8px;margin-top:4px;padding:4px 0 2px 8px;border-top:1px solid rgba(255,255,255,.18);border-left:5px solid var(--tc,#ffe300);border-radius:3px}
+#pclock .pc-app-l{flex:1;font-size:11px;opacity:.85;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pclock .pc-app-t{color:var(--tc,#ffe300)}
+#pclock .pc-app-d{width:40px;height:40px;flex:none}
+#pclock.mini .pc-dial{width:44px;height:44px}
+#pclock.mini .pc-app-d{width:28px;height:28px}

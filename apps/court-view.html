@@ -1047,6 +1047,14 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     RY.phase = 'idle'; RY.round = 0; RY.endAt = 0; RY.paused = false; RY.cur = [0, 0, 0, 0]; RY.best = [0, 0, 0, 0]; RY.hist = [[], [], [], []];
     renderRally();
   }
+  /* Tell Lily Path about this countdown, so its corner clock can show it next to other tabs' timers. */
+  setInterval(function () {
+    if (!RY.tick && !RY.paused) return;
+    if (RY.phase === 'idle' || RY.phase === 'done') return;
+    var rem = RY.paused ? RY.left : (RY.endAt - Date.now()) / 1000;
+    var nm = { ready: 'Get ready', work: 'Rally', rest: 'Rest' }[RY.phase] || 'Timer';
+    try { window.parent.postMessage({ lily: 'timer', app: 'Four Square · ' + nm + ' ' + Math.max(1, RY.round) + '/' + cfg.rounds, running: !RY.paused, remaining: Math.max(0, Math.round(rem)), total: phaseLen(RY.phase) }, '*'); } catch (e) {}
+  }, 1000);
   function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
   function fillCfg() {
     $('#cfRounds').value = cfg.rounds; $('#cfWork').value = cfg.work; $('#cfRest').value = cfg.rest; $('#cfRestOn').checked = !!cfg.restOn; $('#cfReady').value = cfg.ready; $('#cfCount').checked = !!cfg.count;

@@ -437,7 +437,7 @@ let fiveMin = () => {};
 const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 (function periodClock() {
   const el = document.createElement('div'); el.id = 'pclock';
-  el.innerHTML = '<div class="pc-top"><span class="pc-lbl"></span><button class="pc-gear" title="Clock settings">⚙</button><button class="pc-x" title="Hide">–</button></div><div class="pc-time"></div><div class="pc-next"></div><div class="pc-app" hidden><span class="pc-app-l"></span><span class="pc-app-t"></span></div>';
+  el.innerHTML = '<div class="pc-top"><span class="pc-lbl"></span><button class="pc-gear" title="Clock settings">⚙</button><button class="pc-x" title="Hide">–</button></div><div class="pc-main"><div class="pc-dial"></div><div class="pc-time"></div></div><div class="pc-next"></div><div class="pc-apps"></div>';
   document.body.appendChild(el);
   let pos = null; try { pos = JSON.parse(localStorage.getItem('lily-pclock-pos') || 'null'); } catch (e) {}
   // Keep the whole clock on screen, whatever its size or the window size.
@@ -464,17 +464,50 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
   };
   applyZoom(); requestAnimationFrame(place);
   // An app's own timer (Leader Locator) shows underneath while it is running or paused mid-way.
-  let appT = null;
-  appTimer = d => { if (d && typeof d.remaining === 'number') { appT = Object.assign({ at: Date.now() }, d); drawApp(); } };
-  window.addEventListener('message', e => { if (e.data && e.data.lily === 'timer') appTimer(e.data); });
+  /* Every tab's countdown (Leader Locator, Four Square, ...) gets its own row and color. */
+  const appTs = {}, TCOLORS = ['#3ddc84', '#4fa3ff', '#ffb020', '#ff5fa2', '#a77bff', '#2dd4bf', '#ff7849'];
+  let tcolorN = 0;
+  appTimer = (d, key) => {
+    if (!d || typeof d.remaining !== 'number') return;
+    key = key || ('app:' + (d.app || 'Timer'));
+    const old = appTs[key];
+    appTs[key] = Object.assign({ at: Date.now(), key, color: old ? old.color : TCOLORS[tcolorN++ % TCOLORS.length] }, d);
+    drawApp();
+  };
+  window.addEventListener('message', e => {
+    if (!e.data || e.data.lily !== 'timer') return;
+    let key = null;
+    try { for (const o of open) if (o.el && o.el._wv && o.el._wv.contentWindow === e.source) key = o.id; } catch (x) {}
+    appTimer(e.data, key);
+  });
+  const timerName = t => { const it = t.key && !String(t.key).startsWith('app:') ? item(t.key) : null; const tab = it ? it.name : ''; const app = t.app || 'Timer'; return tab && tab.indexOf(app) < 0 && app.indexOf(tab) < 0 ? tab + ' · ' + app : app; };
   const drawApp = () => {
-    const row = el.querySelector('.pc-app'), live = appT && Date.now() - appT.at < 4000 && (appT.running || (appT.remaining > 0 && appT.remaining < appT.total));
-    row.hidden = !live; if (!live) return;
-    el.querySelector('.pc-app-l').textContent = (appT.app || 'Timer') + (appT.running ? '' : ' (paused)');
-    el.querySelector('.pc-app-t').textContent = fmtLeft(appT.remaining);
-    row.classList.toggle('low', appT.remaining <= 10);
+    const box = el.querySelector('.pc-apps'), now = Date.now();
+    const live = Object.values(appTs).filter(t => now - t.at < 4000 && (t.running || (t.remaining > 0 && t.remaining < t.total)));
+    Object.keys(appTs).forEach(k => { if (now - appTs[k].at > 60000) delete appTs[k]; });
+    box.innerHTML = live.map(t => '<div class="pc-app' + (t.remaining <= 10 ? ' low' : '') + '" style="--tc:' + t.color + '">' +
+      (style === 'dial' ? '<span class="pc-app-d">' + dialSvg(t.remaining, t.total, t.color) + '</span>' : '') +
+      '<span class="pc-app-l">' + esc(timerName(t)) + (t.running ? '' : ' (paused)') + '</span><span class="pc-app-t">' + fmtLeft(t.remaining) + '</span></div>').join('');
+    place();
   };
   setInterval(drawApp, 1000);
+
+  /* Countdown dial: remaining time is the shaded wedge, clockwise from 12. Long timers (30 min or more) use a
+     60-minute face; short ones fill the whole face. Green, yellow once half is gone, red in the final 10 minutes. */
+  let style = 'num'; try { style = localStorage.getItem('lily-pclock-style') || 'num'; } catch (e) {}
+  const dialColor = (left, total) => left <= (total >= 1200 ? 600 : total * 0.2) ? '#ff4d4d' : left <= total / 2 ? '#ffd23f' : '#2fbf71';
+  function dialSvg(left, total, ring) {
+    total = Math.max(1, total || left || 1); left = Math.max(0, left);
+    const face = total >= 1800 ? 3600 : total, f = Math.min(1, left / face), a = f * 2 * Math.PI, c = dialColor(left, total);
+    let wedge = '';
+    if (f >= 0.999) wedge = '<circle cx="50" cy="50" r="44" fill="' + c + '"/>';
+    else if (f > 0) wedge = '<path d="M50 50 L50 6 A44 44 0 ' + (f > 0.5 ? 1 : 0) + ' 1 ' + (50 + 44 * Math.sin(a)).toFixed(2) + ' ' + (50 - 44 * Math.cos(a)).toFixed(2) + ' Z" fill="' + c + '"/>';
+    let ticks = '';
+    for (let i = 0; i < 60; i++) { const b = i * Math.PI / 30, r1 = i % 5 ? 40 : 36; ticks += '<line x1="' + (50 + r1 * Math.sin(b)).toFixed(1) + '" y1="' + (50 - r1 * Math.cos(b)).toFixed(1) + '" x2="' + (50 + 44 * Math.sin(b)).toFixed(1) + '" y2="' + (50 - 44 * Math.cos(b)).toFixed(1) + '" stroke="#1c1c28" stroke-opacity=".55" stroke-width="' + (i % 5 ? 1 : 2.4) + '"/>'; }
+    return '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff" stroke="' + (ring || 'rgba(255,255,255,.6)') + '" stroke-width="4"/>' + wedge + ticks + '<circle cx="50" cy="50" r="4" fill="#1c1c28"/></svg>';
+  }
+  const applyStyle = () => el.classList.toggle('dial', style === 'dial');
+  applyStyle();
   applyMini();
   el.querySelector('.pc-x').onclick = e => { e.stopPropagation(); mini = !mini; applyMini(); place(); try { localStorage.setItem('lily-pclock-mini', mini ? '1' : '0'); } catch (e2) {} };
   let dr = null;
@@ -485,9 +518,11 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
   const tick = () => {
     const n = schedNow(), lbl = el.querySelector('.pc-lbl'), tm = el.querySelector('.pc-time'), nx = el.querySelector('.pc-next');
     el.classList.remove('low');
+    const dl = el.querySelector('.pc-dial'); dl.innerHTML = '';
     if (!n || (!n.cur && !n.nxt)) { lbl.textContent = n ? 'School day done' : 'No school today'; tm.textContent = '–'; nx.textContent = ''; return; }
     if (n.cur) {
       const left = (n.cur.r[1] - n.mins) * 60; lbl.textContent = n.cur.p.label + ' ends in'; tm.textContent = fmtLeft(left);
+      if (style === 'dial') dl.innerHTML = dialSvg(left, (n.cur.r[1] - n.cur.r[0]) * 60);
       el.classList.toggle('low', left <= 300);
       fiveMin(n.cur.p.id, left);
       nx.textContent = n.nxt ? 'Next: ' + n.nxt.p.label + (n.nxt.p.cls ? ' · ' + n.nxt.p.cls.split('·')[0].trim() : '') : 'Last period';
@@ -559,6 +594,7 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
     tg.textContent = alertOn ? 'On' : 'Off'; tg.classList.toggle('on', alertOn);
     cmenu.querySelectorAll('[data-cm=s],[data-cm=m],[data-cm=l]').forEach(x => x.classList.toggle('on', x.dataset.cm === size));
     cmenu.querySelector('[data-cm=mini]').classList.toggle('on', mini);
+    cmenu.querySelectorAll('[data-cm=num],[data-cm=dial]').forEach(x => x.classList.toggle('on', x.dataset.cm === style));
     cmenu.querySelector('[data-cm=rm]').hidden = !S.alertSound;
     cmenu.querySelector('[data-cm=sname]').textContent = '5-minute sound: ' + (S.alertSound && S.alertSound.name ? S.alertSound.name : 'Halo (built in)');
   }
@@ -571,7 +607,9 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
       '<div class="cm-acts"><button data-cm="test">Test</button><button data-cm="up">Upload…</button><button data-cm="rm">Use Halo</button></div>' +
       '<div class="cm-h">Clock size</div>' +
       '<div class="cm-seg"><button data-cm="s">S</button><button data-cm="m">M</button><button data-cm="l">L</button></div>' +
-      '<button class="cm-line" data-cm="mini">Compact view</button>';
+      '<button class="cm-line" data-cm="mini">Compact view</button>' +
+      '<div class="cm-h">Countdown style</div>' +
+      '<div class="cm-seg"><button data-cm="num">Numbers</button><button data-cm="dial">Dial</button></div>';
     document.body.appendChild(cmenu);
     drawMenu();
     const r = gear.getBoundingClientRect();
@@ -586,6 +624,7 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
       else if (k === 'rm') { delete S.alertSound; save(); toast('Back to the built-in Halo sound'); }
       else if (k === 's' || k === 'm' || k === 'l') { size = k; applyZoom(); place(); try { localStorage.setItem('lily-pclock-size', size); } catch (e) {} }
       else if (k === 'mini') { mini = !mini; applyMini(); place(); try { localStorage.setItem('lily-pclock-mini', mini ? '1' : '0'); } catch (e) {} }
+      else if (k === 'num' || k === 'dial') { style = k; applyStyle(); try { localStorage.setItem('lily-pclock-style', style); } catch (e) {} tick(); drawApp(); place(); }
       drawMenu();
     };
     setTimeout(() => document.addEventListener('pointerdown', outside), 0);
@@ -793,12 +832,19 @@ function inlineRename(tabEl) {
   s.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); end(true); } else if (e.key === 'Escape') { e.preventDefault(); end(false); } });
   s.addEventListener('blur', () => end(true));
 }
-$('#newtab').addEventListener('click', async () => {
-  const r = await ask({ title: 'Open a link', showUrl: true, namePh: 'Name (optional)' });
-  if (!r || !r.url) return;
-  const it = { id: uid(), type: 'link', name: r.name || hostOf(r.url), url: r.url, temp: true };
+$('#newtab').addEventListener('click', () => {
+  const it = { id: uid(), type: 'link', name: 'New tab', url: '', temp: true };
   S.lib.push(it); openItem(it.id);
+  const o = ent(it.id); if (o && o.el._focusAddr) setTimeout(o.el._focusAddr, 30);
 });
+/* What you type in an address bar: a link (with or without https://), or words to search for. */
+function toUrl(v) {
+  v = String(v || '').trim(); if (!v) return '';
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(v) || /^(about|file|data):/i.test(v)) return v;
+  if (/^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?([/?#].*)?$/i.test(v)) return 'http://' + v;
+  if (!/\s/.test(v) && /^[^\s]+\.[a-z]{2,}([:/?#].*)?$/i.test(v)) return 'https://' + v;
+  return 'https://www.google.com/search?q=' + encodeURIComponent(v);
+}
 
 /* drag tabs: reorder in the bar, or drop on the page to pair (split view) */
 let tdrag = null;
@@ -886,25 +932,40 @@ function mkView(it) {
   const el = document.createElement('section');
   el.className = 'view'; el.dataset.id = it.id;
   const u = itemUrl(it);
+  if (isWeb(it) && !u && it.temp && it.type === 'link') {
+    el.innerHTML = `<div class="wbar"><input class="addr" value="" spellcheck="false" autocomplete="off" placeholder="Type or paste a link, then press Enter"></div><div class="setup blank"><div><div style="font-size:18px;font-weight:600;color:var(--ink)">New tab</div><div>Type or paste a link in the bar above and press Enter.</div></div></div>`;
+    const addr = $('.addr', el);
+    addr.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key !== 'Enter') return;
+      const to = toUrl(addr.value); if (!to) return;
+      it.url = to; it.name = hostOf(to);
+      const o = ent(it.id), nel = mkView(it);
+      el.replaceWith(nel); if (o) o.el = nel;
+      activate(it.id); renderTabs(); saveTabs();
+    });
+    el._focusAddr = () => addr.focus();
+    return el;
+  }
   if (isWeb(it) && !u) {
     el.innerHTML = `<div class="setup"><div><div style="font-size:18px;font-weight:600;color:var(--ink)">${esc(it.name)}</div><div>Paste its link once and it opens right here.</div><button class="primary" data-w="seturl">Add link</button></div></div>`;
     el.addEventListener('click', e => { if (e.target.closest('[data-w="seturl"]')) editItem(it.id); });
     return el;
   }
   if (isWeb(it)) {
-    el.innerHTML = `<div class="wbar"><button data-w="back" title="Back">${ICON.back}</button><button data-w="fwd" title="Forward">${ICON.fwd}</button><button data-w="reload" title="Reload">${ICON.reload}</button><div class="addr">${esc(u)}</div>${isLL(it) ? '<button class="bijbtn" data-w="bij" title="Send these groups to Battleship Jeopardy">⚓ Send to Battleship</button><button class="bijbtn" data-w="sq4" title="Send these groups to the 4-Square court view">🟡 Send to 4-Square</button>' : ''}<i class="spin"></i><button data-w="star" title="Add to bookmarks bar">☆</button><button data-w="ext" title="Open in Chrome">${ICON.ext}</button></div>`;
+    el.innerHTML = `<div class="wbar"><button data-w="back" title="Back">${ICON.back}</button><button data-w="fwd" title="Forward">${ICON.fwd}</button><button data-w="reload" title="Reload">${ICON.reload}</button><input class="addr" value="${esc(u)}" spellcheck="false" autocomplete="off" placeholder="Type or paste a link, then press Enter">${isLL(it) ? '<button class="bijbtn" data-w="bij" title="Send these groups to Battleship Jeopardy">⚓ Send to Battleship</button><button class="bijbtn" data-w="sq4" title="Send these groups to the 4-Square court view">🟡 Send to 4-Square</button>' : ''}<i class="spin"></i><button data-w="star" title="Add to bookmarks bar">☆</button><button data-w="ext" title="Open in Chrome">${ICON.ext}</button></div>`;
     let wv;
     if (IS_APP) {
       wv = document.createElement('webview');
       wv.setAttribute('partition', 'persist:lily'); wv.setAttribute('allowpopups', '');
       if (window.lily.credPreload) wv.setAttribute('preload', window.lily.credPreload);
       wv.setAttribute('src', u);
-      wv.addEventListener('ipc-message', e => { if (e.channel === 'lily-timer') appTimer(e.args[0]); });
+      wv.addEventListener('ipc-message', e => { if (e.channel === 'lily-timer') appTimer(e.args[0], it.id); });
     } else { wv = document.createElement('iframe'); wv.src = u; wv.allow = 'fullscreen; camera; microphone; autoplay'; }
     el.appendChild(wv);
     const bar = $('.wbar', el), addr = $('.addr', el);
     if (IS_APP) {
-      const upd = e => { if (e.url && e.isMainFrame !== false) addr.textContent = e.url; };
+      const upd = e => { if (e.url && e.isMainFrame !== false && document.activeElement !== addr) addr.value = e.url; };
       wv.addEventListener('dom-ready', () => {
         el._ready = 1;
         try { const o = ent(it.id); if (o && o.muted) wv.setAudioMuted(true); } catch (e) {}
@@ -933,6 +994,16 @@ function mkView(it) {
         if (w === 'sq4') sendTo4Square();
         if (w === 'ext') IS_APP ? window.lily.openExternal(IS_APP && wv.getURL ? wv.getURL() : u) : window.open(u, '_blank');
       } catch (err) {}
+    });
+    addr.addEventListener('focus', () => setTimeout(() => addr.select(), 0));
+    addr.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key === 'Escape') { addr.value = IS_APP && wv.getURL ? (wv.getURL() || u) : u; addr.blur(); return; }
+      if (e.key !== 'Enter') return;
+      const to = toUrl(addr.value); if (!to) return;
+      addr.blur();
+      try { if (IS_APP) wv.loadURL(to); else wv.src = to; } catch (err) { wv.src = to; }
+      if (it.temp && it.type === 'link') { it.url = to; it.name = hostOf(to); renderTabs(); saveTabs(); }
     });
     el._wv = wv;
     return el;

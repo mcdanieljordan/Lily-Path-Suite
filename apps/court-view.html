@@ -1105,7 +1105,7 @@ body:not(.rv) .rvonly{display:none}
     if (RY.phase === 'idle' || RY.phase === 'done') return;
     var rem = RY.paused ? RY.left : (RY.endAt - Date.now()) / 1000;
     var nm = { ready: 'Get ready', work: 'Rally', rest: 'Rest' }[RY.phase] || 'Timer';
-    try { window.parent.postMessage({ lily: 'timer', app: 'Four Square · ' + nm + ' ' + Math.max(1, RY.round) + '/' + cfg.rounds, running: !RY.paused, remaining: Math.max(0, Math.round(rem)), total: phaseLen(RY.phase) }, '*'); } catch (e) {}
+    try { window.parent.postMessage({ lily: 'timer', app: 'Four Square · ' + nm + ' ' + Math.max(1, RY.round) + '/' + cfg.rounds, running: !RY.paused, remaining: Math.max(0, Math.ceil(rem)), total: phaseLen(RY.phase) }, '*'); } catch (e) {}
   }, 1000);
   function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
   function fillCfg() {

@@ -480,7 +480,7 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
     try { for (const o of open) if (o.el && o.el._wv && o.el._wv.contentWindow === e.source) key = o.id; } catch (x) {}
     appTimer(e.data, key);
   });
-  const timerName = t => { const it = t.key && !String(t.key).startsWith('app:') ? item(t.key) : null; const tab = it ? it.name : ''; const app = t.app || 'Timer'; return tab && tab.indexOf(app) < 0 && app.indexOf(tab) < 0 ? tab + ' · ' + app : app; };
+  const timerName = t => { const it = t.key && !String(t.key).startsWith('app:') ? item(t.key) : null; const tab = it ? it.name : ''; const app = t.app || ''; return app || tab || 'Timer'; };
   const drawApp = () => {
     const box = el.querySelector('.pc-apps'), now = Date.now();
     const live = Object.values(appTs).filter(t => now - t.at < 4000 && (t.running || (t.remaining > 0 && t.remaining < t.total)));

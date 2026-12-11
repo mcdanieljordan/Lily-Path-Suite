@@ -453,6 +453,10 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
   place(); addEventListener('resize', place);
   let mini = false; try { mini = localStorage.getItem('lily-pclock-mini') === '1'; } catch (e) {}
   const applyMini = () => el.classList.toggle('mini', mini);
+  /* Class mode: only the period and a big countdown. The gear still shows when you point at the clock. */
+  let classMode = false; try { classMode = localStorage.getItem('lily-pclock-class') === '1'; } catch (e) {}
+  const applyClass = () => el.classList.toggle('cls', classMode);
+  applyClass();
   // Clock size: Small / Medium / Large buttons, remembered on this device.
   const SIZES = { s: 0.8, m: 1, l: 1.4 };
   let size = 'm'; try { size = localStorage.getItem('lily-pclock-size') || 'm'; } catch (e) {}
@@ -594,6 +598,7 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
     tg.textContent = alertOn ? 'On' : 'Off'; tg.classList.toggle('on', alertOn);
     cmenu.querySelectorAll('[data-cm=s],[data-cm=m],[data-cm=l]').forEach(x => x.classList.toggle('on', x.dataset.cm === size));
     cmenu.querySelector('[data-cm=mini]').classList.toggle('on', mini);
+    cmenu.querySelector('[data-cm=cls]').classList.toggle('on', classMode);
     cmenu.querySelectorAll('[data-cm=num],[data-cm=dial]').forEach(x => x.classList.toggle('on', x.dataset.cm === style));
     cmenu.querySelector('[data-cm=rm]').hidden = !S.alertSound;
     cmenu.querySelector('[data-cm=sname]').textContent = '5-minute sound: ' + (S.alertSound && S.alertSound.name ? S.alertSound.name : 'Halo (built in)');
@@ -608,6 +613,7 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
       '<div class="cm-h">Clock size</div>' +
       '<div class="cm-seg"><button data-cm="s">S</button><button data-cm="m">M</button><button data-cm="l">L</button></div>' +
       '<button class="cm-line" data-cm="mini">Compact view</button>' +
+      '<button class="cm-line" data-cm="cls">Class mode: period + big countdown only</button>' +
       '<div class="cm-h">Countdown style</div>' +
       '<div class="cm-seg"><button data-cm="num">Numbers</button><button data-cm="dial">Dial</button></div>';
     document.body.appendChild(cmenu);
@@ -624,6 +630,7 @@ const fmtLeft = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3
       else if (k === 'rm') { delete S.alertSound; save(); toast('Back to the built-in Halo sound'); }
       else if (k === 's' || k === 'm' || k === 'l') { size = k; applyZoom(); place(); try { localStorage.setItem('lily-pclock-size', size); } catch (e) {} }
       else if (k === 'mini') { mini = !mini; applyMini(); place(); try { localStorage.setItem('lily-pclock-mini', mini ? '1' : '0'); } catch (e) {} }
+      else if (k === 'cls') { classMode = !classMode; applyClass(); place(); try { localStorage.setItem('lily-pclock-class', classMode ? '1' : '0'); } catch (e) {} }
       else if (k === 'num' || k === 'dial') { style = k; applyStyle(); try { localStorage.setItem('lily-pclock-style', style); } catch (e) {} tick(); drawApp(); place(); }
       drawMenu();
     };
@@ -1217,6 +1224,13 @@ if (IS_APP) {
   window.lily.on('groups-csv', d => importGroups(d.text, d.name));
   window.lily.on('close-tab', () => { if (active !== TODAY_TAB) closeTab(active); });
   window.lily.on('zoom', dir => { const o = open.find(x => x.id === active), w = o && o.el && o.el._wv; if (!w || !w.setZoomLevel) return; try { w.setZoomLevel(dir === 0 ? 0 : Math.max(-3, Math.min(5, w.getZoomLevel() + dir * 0.5))); } catch (e) {} });
+  // A newer Lily Path was published: offer a one-click reload (open tabs come back).
+  window.lily.on('shell-update', () => {
+    if (document.getElementById('upd-bar')) return;
+    const b = document.createElement('button'); b.id = 'upd-bar'; b.textContent = '✨ Lily Path was updated. Click to reload';
+    b.onclick = () => { try { saveTabs(); } catch (e) {} location.reload(); };
+    document.body.appendChild(b);
+  });
   window.lily.on('reload-tab', () => { const o = open.find(x => x.id === active); try { o?.el._wv?.reload(); } catch (e) {} });
 }
 

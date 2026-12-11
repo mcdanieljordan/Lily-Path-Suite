@@ -3662,6 +3662,7 @@ function startDelay(){
   const rp=parseInt(document.getElementById('delayRepeat').value)||1;
   if(!sid){toast('Select a sound');return}
   delayTotalSec=sec;delayRemaining=sec;renderDelayClock();
+  if(!window._lilyDelayPost)window._lilyDelayPost=setInterval(()=>{if(delayRemaining>0&&delayTotalSec)try{window.parent.postMessage({lily:'timer',app:'Ribbit Rabbit',running:true,remaining:delayRemaining,total:delayTotalSec},'*');}catch(e){}},1000);
   document.getElementById('delayStatus').textContent=`Playing in ${delayRemaining}s...`;
   delayCountInterval=setInterval(()=>{
     delayRemaining--;renderDelayClock();

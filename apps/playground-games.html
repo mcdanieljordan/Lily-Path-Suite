@@ -845,7 +845,10 @@ function renderTeach(play){
   if (play && s.demo) showDemo('tc', 'teachCap', s.demo); else if (play){ ANIM.run('tc', [{t:'clear'}]); $('#teachCap').textContent = ''; }
 }
 function tick(){ $('#timer').textContent = String(Math.floor(timerS / 60)).padStart(2, '0') + ':' + String(timerS % 60).padStart(2, '0'); }
-function startTimer(s){ clearInterval(timerId); timerS = s; tick(); if (!s) return; timerId = setInterval(() => { timerS--; tick(); if (timerS <= 0){ clearInterval(timerId); sound('good'); toast('Time!'); } }, 1000); }
+/* Show this countdown in Lily Path's corner clock. */
+let timerTot = 0;
+setInterval(() => { if (timerS > 0 && timerTot) try { window.parent.postMessage({ lily: 'timer', app: 'Playground Games', running: true, remaining: timerS, total: timerTot }, '*'); } catch (e) {} }, 1000);
+function startTimer(s){ clearInterval(timerId); timerS = s; timerTot = s; tick(); if (!s) return; timerId = setInterval(() => { timerS--; tick(); if (timerS <= 0){ clearInterval(timerId); sound('good'); toast('Time!'); } }, 1000); }
 function renderGuide(){
   $('#faultList').innerHTML = FAULTS.filter(f => f.demo).map(f => { const on = f.when(S.cfg, S.addons), txt = typeof f.text === 'function' ? f.text(S.cfg) : f.text;
     return `<div class="row" style="border-top:1px solid var(--line);padding-top:6px"><button class="sm ${on ? 'red' : ''}" data-act="gdemo" data-demo="${f.demo}">▶</button><span style="flex:1">${on ? '<b>' + esc(f.title) + '</b>' : esc(f.title)} <span class="muted">— ${esc(txt)}</span></span></div>`; }).join('');

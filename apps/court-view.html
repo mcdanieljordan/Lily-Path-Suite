@@ -176,6 +176,10 @@ body[data-tab=dash] .pane[data-pane=dash],body[data-tab=rules] .pane[data-pane=r
 #faultList .fr{display:flex;gap:10px;align-items:center;padding:4px 8px;border-radius:10px;background:#f6f8f6;margin:3px 0}
 #faultList .fr b{min-width:110px}
 #gExit{background:#e85d4a;color:#fff}
+#xpBox{background:#efe9ff;border-radius:14px;padding:10px 12px;margin-top:10px}
+#xpBox input{width:3.2em;font:inherit;font-weight:900;font-size:18px;padding:4px;border-radius:8px;border:2px solid #c8bdf0;text-align:center}
+#xpBox label{font-weight:800;margin-right:12px;white-space:nowrap}
+#xpBox .b{background:#7c4dff;color:#fff}
 body[data-tab=setup][data-ws="4"] #stage{display:block}
 .gTime{font-weight:900;font-size:26px;font-variant-numeric:tabular-nums;padding:2px 12px;border-radius:12px;background:#1fa64a;color:#fff;min-width:3.6em;text-align:center;display:inline-block}
 .gTime.mid{background:#d9a900;color:#1c2a22}.gTime.end{background:#e03a3a}.gTime.off{background:#59675e}
@@ -283,6 +287,16 @@ body.clean #gbar>*:not(.keep){display:none}
     </div>
     <div class="muted">Tap + or − to score. Tap a kid to pick what fault they made. <span id="livesNote"></span></div>
     <div id="endSum"></div>
+    <div id="xpBox">
+      <b>⭐ Send XP to Leader Locator</b>
+      <div class="row">
+        <label>🏆 Top team +<input id="xpTop" type="number" min="0" max="20" value="3"></label>
+        <label>🛡 No faults +<input id="xpClean" type="number" min="0" max="20" value="2"></label>
+        <label>🙌 Everyone who played +<input id="xpAll" type="number" min="0" max="20" value="1"></label>
+        <button id="xpSend" type="button" class="b">Send XP</button>
+      </div>
+      <div id="xpInfo" class="muted"></div>
+    </div>
     <div id="faultList"></div>
     <div id="hist"></div>
   </div>
@@ -1467,7 +1481,7 @@ body.clean #gbar>*:not(.keep){display:none}
   function drawCourts() {
     $('#board').innerHTML = boardSvg(false);
     document.querySelectorAll('.cuse').forEach(function (b) { b.classList.toggle('on', !!ON[+b.dataset.use]); });
-    gStatus(); drawFaults(); drawHist(); drawTimer(); updUndo();
+    gStatus(); drawFaults(); drawHist(); drawTimer(); updUndo(); xpInfo();
   }
   function outOrder(mem, i) {
     var sq = mem.slice(0, 4), line = mem.slice(4), out = sq.splice(i, 1)[0];
@@ -1511,7 +1525,7 @@ body.clean #gbar>*:not(.keep){display:none}
     h.unshift({ at: Date.now(), cls: source.replace(/^Class: /, ''), mode: GS.scoring, courts: onList().map(function (c) { var g = queues[c][0]; return g ? { c: c + 1, name: g.mixed ? g.parts.join(' + ') : g.name, score: SC[g.name] || 0, best: BEST[g.name] || 0 } : null; }).filter(Boolean), fl: FL });
     try { localStorage.setItem(HISTK, JSON.stringify(h.slice(0, 30))); } catch (e) {}
   }
-  function newGame() { archive(); SC = {}; LV = {}; FL = {}; BEST = {}; KING = {}; ASK = null; markKings(); commit(); drawHist(); }
+  function newGame() { PVgame = Date.now(); archive(); SC = {}; LV = {}; FL = {}; BEST = {}; KING = {}; ASK = null; markKings(); commit(); drawHist(); }
   document.querySelectorAll('.gNew').forEach(function (b) { b.onclick = newGame; });
   function markKings() { queues.forEach(function (q, c) { var g = q[0]; if (ON[c] && g && g.members[3]) KING[g.members[3]] = 1; }); }
   function faultLabels() { var lab = { out: 'Out' }; Object.keys(FLABEL).forEach(function (k) { lab[k] = FLABEL[k]; }); book.rules.forEach(function (r) { if (!lab[r.id]) lab[r.id] = r.n; }); return lab; }
@@ -1637,6 +1651,43 @@ body.clean #gbar>*:not(.keep){display:none}
     if (!TM.run && (TM.left >= TM.len || TM.left <= 0)) return;
     try { window.parent.postMessage({ lily: 'timer', app: 'Four Square · Game', running: TM.run, remaining: Math.round(tmLeft()), total: TM.len }, '*'); } catch (e) {}
   }, 1000);
+
+  /* ---------- XP to Leader Locator (same device): 'lily-xp-inbox', picked up by Leader Locator ---------- */
+  var XPK = 'fsq-xp';
+  try { var xp0 = JSON.parse(localStorage.getItem(XPK) || 'null'); if (xp0) { $('#xpTop').value = xp0.top; $('#xpClean').value = xp0.clean; $('#xpAll').value = xp0.all; } } catch (e) {}
+  function xpPlan() {
+    var top = +$('#xpTop').value || 0, clean = +$('#xpClean').value || 0, all = +$('#xpAll').value || 0, aw = {}, why = {};
+    var A = onList().filter(function (c) { return queues[c][0]; }), val = function (c) { var g = queues[c][0]; return GS.scoring === 'rally' ? (BEST[g.name] || 0) : (SC[g.name] || 0); };
+    var hi = Math.max.apply(null, A.map(val).concat([0]));
+    A.forEach(function (c) {
+      var g = queues[c][0], win = hi > 0 && val(c) === hi;
+      g.members.forEach(function (m) {
+        var pts = all, w = all ? ['played'] : [];
+        if (win && top) { pts += top; w.push('top team'); }
+        if (clean && !(FL[m] && FL[m].n)) { pts += clean; w.push('no faults'); }
+        if (pts) { aw[m] = pts; why[m] = w.join(', '); }
+      });
+    });
+    return Object.keys(aw).map(function (m) { return { name: m, pts: aw[m], why: why[m] }; });
+  }
+  function xpInfo() {
+    var el2 = $('#xpInfo'); if (!el2) return;
+    var ll = !isDemo && source && !/Pasted groups/.test(source) && !localStorage.getItem(GENK) && !readJSON(MANUAL, null);
+    $('#xpSend').disabled = !ll;
+    if (!ll) { el2.textContent = 'Works with groups from Leader Locator (not pasted, generic or demo teams).'; return; }
+    var plan = xpPlan(), tot = plan.reduce(function (n, a) { return n + a.pts; }, 0), last = readJSON(XPK, {}) || {};
+    el2.textContent = plan.length + ' kids, ' + tot + ' XP in all.' + (last.sentAt && last.game === PVgame ? ' ✓ Sent at ' + new Date(last.sentAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. Sending again adds more.' : '');
+  }
+  var PVgame = 0;
+  ['#xpTop', '#xpClean', '#xpAll'].forEach(function (id) { $(id).oninput = function () { var o = readJSON(XPK, {}) || {}; o.top = $('#xpTop').value; o.clean = $('#xpClean').value; o.all = $('#xpAll').value; try { localStorage.setItem(XPK, JSON.stringify(o)); } catch (e) {} xpInfo(); }; });
+  $('#xpSend').onclick = function () {
+    var plan = xpPlan(); if (!plan.length) return;
+    var box = readJSON('lily-xp-inbox', {}) || {}, items = (box.items || []).filter(function (it) { return Date.now() - (it.at || 0) < 12 * 3600 * 1000; });
+    items.push({ id: 'fsq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now(), cls: ordKey, app: 'Four Square', awards: plan });
+    try { localStorage.setItem('lily-xp-inbox', JSON.stringify({ items: items.slice(-20) })); } catch (e) {}
+    var o = readJSON(XPK, {}) || {}; o.sentAt = Date.now(); o.game = PVgame; try { localStorage.setItem(XPK, JSON.stringify(o)); } catch (e) {}
+    banner('⭐ XP sent to Leader Locator', 'good'); xpInfo();
+  };
 
   /* ---------- Saved setups ---------- */
   var SETK = 'fsq-setups';

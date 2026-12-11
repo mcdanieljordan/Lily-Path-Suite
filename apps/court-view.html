@@ -125,6 +125,20 @@ body.show #stage{max-width:none;border-radius:0}
 dialog{border:0;border-radius:16px;padding:16px;max-width:560px;width:92%}
 dialog textarea{width:100%;min-height:150px;font:15px/1.4 system-ui;padding:8px;border-radius:10px;border:2px solid #c8d6c8}
 dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 0 0}
+html,body,button,svg{touch-action:manipulation}
+#scorer{display:none;position:fixed;inset:0;background:#1c2a22;color:#fff;z-index:50;padding:14px;overflow:auto;font-size:18px}
+body.scoring #scorer{display:block}
+body.scoring>*:not(#scorer){display:none!important}
+#scorer h2{margin:4px 0 10px;font-size:26px}
+#scorer .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#scorer .pick button{min-height:110px;font-size:30px;color:#fff}
+#scorer .sc-big{font-size:min(34vw,220px);font-weight:900;text-align:center;line-height:1;margin:6px 0}
+#scorer .sc-row{display:flex;gap:12px;margin-top:12px}
+#scorer .sc-row button{flex:1;min-height:90px;font-size:26px}
+#scorer .sc-plus{width:100%;min-height:min(38vh,320px);font-size:min(12vw,72px);background:#1fa64a;color:#fff;border-radius:28px}
+#scorer input{font:inherit;font-size:34px;font-weight:900;width:7em;text-align:center;text-transform:uppercase;padding:8px;border-radius:14px;border:0}
+#scorer .st{opacity:.85;text-align:center}
+#hostCode{font-size:28px;font-weight:900;letter-spacing:4px;background:#fff6b8;color:#1c2a22;padding:2px 12px;border-radius:10px}
 </style>
 </head>
 <body>
@@ -139,6 +153,8 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
       <button id="rStart" class="b good" type="button">▶ Start</button>
       <button id="rReset" type="button">↺ Reset</button>
       <button id="rSetBtn" type="button">⚙ Timer &amp; sounds</button>
+      <button id="rRemote" type="button">📱 Score from other devices</button>
+      <span id="hostInfo"></span>
     </div>
     <div class="rc" data-rc="0"></div><div class="rc" data-rc="1"></div><div class="rc" data-rc="2"></div><div class="rc" data-rc="3"></div>
     <div id="rset">
@@ -184,6 +200,7 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     <button class="chip" data-court="3" style="background:#34b35a">4</button>
     <button id="btnRot">↻ Rotate teams</button>
     <button id="btnShow">📺 Show mode</button>
+    <button id="btnScorer">📱 I'm a scorer</button>
   </div>
   <div class="row"><span class="lbl">Groups</span>
     <button id="btnReload">Reload from Leader Locator</button>
@@ -203,6 +220,24 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   </form>
 </dialog>
 
+<div id="scorer">
+  <div id="scJoin">
+    <h2>📱 Four Square scorer</h2>
+    <p>Type the code from the big screen.</p>
+    <input id="scCode" maxlength="4" autocomplete="off" placeholder="CODE"> <button class="b good" id="scGo">Join</button>
+    <p class="st" id="scMsg"></p>
+  </div>
+  <div id="scPick" style="display:none"><h2>Which court are you scoring?</h2><div class="pick" id="scCourts"></div></div>
+  <div id="scPlay" style="display:none">
+    <div class="sc-row" style="margin-top:0"><button id="scBack">◀ Courts</button></div>
+    <h2 id="scTeam" style="text-align:center"></h2>
+    <div class="st" id="scPhase"></div>
+    <div class="sc-big" id="scNum">0</div>
+    <div class="st" id="scBest"></div>
+    <button class="sc-plus" id="scPlus">+1 touch</button>
+    <div class="sc-row"><button class="b bad" id="scDrop">✋ Drop</button><button id="scMinus">−1 oops</button></div>
+  </div>
+</div>
 <script>
 (function () {
   'use strict';
@@ -1007,6 +1042,74 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
   }
   function drop(c) { if (!RY.cur[c]) return; RY.cur[c] = 0; renderRally(); }
   function minus(c) { if (RY.cur[c] > 0) RY.cur[c]--; renderRally(); }
+  /* ---------- Score from other devices (phones, tablets, Chromebooks). Supabase Realtime broadcast: nothing is stored, no names are sent. ---------- */
+  var SB_URL = 'https://aiczpuoskwzqtzvoomll.supabase.co', SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpY3pwdW9za3d6cXR6dm9vbWxsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg4MzczNjgsImV4cCI6MjEwNDQxMzM2OH0.ttZE_4PrGb7qCJjcOKdahv4lH02JrWR4BpePsXC4gpA';
+  function loadSb(cb) {
+    if (window.supabase) return cb();
+    var sc = document.createElement('script'); sc.src = 'a/supabase.js';
+    sc.onload = function () { cb(); }; sc.onerror = function () { cb(new Error('offline')); }; document.head.appendChild(sc);
+  }
+  var host = { ch: null, code: '' }, sbc = null;
+  function sb() { return sbc || (sbc = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } })); }
+  function hostState() {
+    return { teams: [0, 1, 2, 3].map(function (c) { var g = queues[c][0]; return g ? { name: g.name, color: hex(g.color) } : null; }),
+      cur: RY.cur, best: RY.best, phase: RY.phase, paused: RY.paused, left: RY.phase === 'idle' || RY.phase === 'done' ? 0 : Math.max(0, Math.round((RY.paused ? RY.left : (RY.endAt - Date.now()) / 1000) || 0)) };
+  }
+  function hostSend() { if (host.ch) try { host.ch.send({ type: 'broadcast', event: 'state', payload: hostState() }); } catch (e) {} }
+  function startHost() {
+    if (host.ch) { $('#hostInfo').innerHTML = 'Code <span id="hostCode">' + host.code + '</span>'; return; }
+    $('#hostInfo').textContent = 'Connecting…';
+    loadSb(function (err) {
+      if (err) { $('#hostInfo').textContent = 'Needs internet for other devices.'; return; }
+      var A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', code = ''; for (var i = 0; i < 4; i++) code += A[Math.floor(Math.random() * A.length)];
+      host.code = code;
+      host.ch = sb().channel('fsq-' + code, { config: { broadcast: { self: false } } })
+        .on('broadcast', { event: 'tap' }, function (m) {
+          var d = m.payload || {}, c = +d.c; if (!(c >= 0 && c < 4)) return;
+          if (d.t === 'touch') touch(c); else if (d.t === 'drop') drop(c); else if (d.t === 'minus') minus(c);
+          hostSend();
+        })
+        .on('broadcast', { event: 'hello' }, hostSend)
+        .subscribe(function (st) { if (st === 'SUBSCRIBED') { $('#hostInfo').innerHTML = 'On each device open Four Square, tap <b>📱 I\'m a scorer</b>, type <span id="hostCode">' + code + '</span>'; hostSend(); } });
+      setInterval(hostSend, 1500);
+    });
+  }
+  /* Scorer screen */
+  var scr = { ch: null, c: -1, st: null };
+  function scShow(which) { ['scJoin', 'scPick', 'scPlay'].forEach(function (id) { $('#' + id).style.display = id === which ? '' : 'none'; }); }
+  function scDraw() {
+    var st = scr.st; if (!st) return;
+    if (scr.c < 0) {
+      scShow('scPick');
+      $('#scCourts').innerHTML = st.teams.map(function (t, c) { return t ? '<button data-scc="' + c + '" style="background:' + FLOOR[c] + '">Court ' + (c + 1) + '<br><small>' + esc(t.name) + '</small></button>' : ''; }).join('');
+      return;
+    }
+    scShow('scPlay');
+    var t = st.teams[scr.c]; $('#scTeam').textContent = 'Court ' + (scr.c + 1) + (t ? ' · ' + t.name : '');
+    $('#scTeam').style.color = FLOOR[scr.c] === '#f7cf2d' ? '#ffe36b' : '#fff';
+    $('#scNum').textContent = st.cur[scr.c]; $('#scBest').textContent = 'Best: ' + st.best[scr.c];
+    var ph = st.phase, live = !(ph === 'rest' || ph === 'ready' || ph === 'done');
+    $('#scPhase').textContent = ph === 'work' ? 'PLAY · ' + Math.floor(st.left / 60) + ':' + ('0' + st.left % 60).slice(-2) : ph === 'rest' ? 'REST · wait' : ph === 'ready' ? 'Get ready…' : ph === 'done' ? 'Game over!' : 'Counting';
+    $('#scPlus').disabled = !live;
+  }
+  function scSend(t) { if (scr.ch && scr.c >= 0) { scr.ch.send({ type: 'broadcast', event: 'tap', payload: { c: scr.c, t: t } }); if (t === 'touch' && scr.st) { scr.st.cur[scr.c]++; scDraw(); } if (navigator.vibrate) navigator.vibrate(25); } }
+  function scJoin() {
+    var code = ($('#scCode').value || '').trim().toUpperCase(); if (code.length !== 4) { $('#scMsg').textContent = 'The code has 4 letters.'; return; }
+    $('#scMsg').textContent = 'Joining…';
+    loadSb(function (err) {
+      if (err) { $('#scMsg').textContent = 'No internet.'; return; }
+      if (scr.ch) try { sb().removeChannel(scr.ch); } catch (e) {}
+      scr.ch = sb().channel('fsq-' + code, { config: { broadcast: { self: false } } })
+        .on('broadcast', { event: 'state' }, function (m) { scr.st = m.payload; scDraw(); })
+        .subscribe(function (st) { if (st === 'SUBSCRIBED') { $('#scMsg').textContent = 'Waiting for the big screen…'; scr.ch.send({ type: 'broadcast', event: 'hello', payload: {} }); } });
+      try { localStorage.setItem('fsq-scorer-code', code); } catch (e) {}
+    });
+  }
+  function scorerMode() {
+    document.body.classList.add('scoring');
+    try { $('#scCode').value = localStorage.getItem('fsq-scorer-code') || ''; } catch (e) {}
+    var m = /[?&]score=([A-Za-z0-9]{4})/.exec(location.search); if (m) { $('#scCode').value = m[1].toUpperCase(); scJoin(); }
+  }
   function endWork() { for (var c = 0; c < 4; c++) { if (queues[c][0]) RY.hist[c].push(RY.best[c]); RY.cur[c] = 0; RY.best[c] = 0; } }
   function startPhase(ph) {
     RY.phase = ph; RY.lastBeep = -1;
@@ -1123,6 +1226,17 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:10px 
     queues[+s.value].push(queues[c].splice(t, 1)[0]);
     saveOrder(); R.team = null; render();
   });
+
+  $('#rRemote').onclick = startHost;
+  $('#btnScorer').onclick = scorerMode;
+  $('#scGo').onclick = scJoin;
+  $('#scCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') scJoin(); });
+  $('#scCourts').addEventListener('click', function (e) { var b = e.target.closest('[data-scc]'); if (!b) return; scr.c = +b.dataset.scc; scDraw(); });
+  $('#scBack').onclick = function () { scr.c = -1; scDraw(); };
+  $('#scPlus').onclick = function () { scSend('touch'); };
+  $('#scDrop').onclick = function () { scSend('drop'); if (scr.st) { scr.st.cur[scr.c] = 0; scDraw(); } };
+  $('#scMinus').onclick = function () { scSend('minus'); if (scr.st && scr.st.cur[scr.c] > 0) { scr.st.cur[scr.c]--; scDraw(); } };
+  if (/[?&]score=/.test(location.search)) scorerMode();
 
   /* ---------- Events ---------- */
   $('#btnRules').onclick = function () { editing = null; drawBook(); $('#rkDlg').showModal(); };

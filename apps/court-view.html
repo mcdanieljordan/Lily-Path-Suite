@@ -970,12 +970,11 @@ body.clean #gbar>*:not(.keep){display:none}
   /* ---------- Rotation: teams hop clockwise 1 → 2 → 4 → 3 → 1 ---------- */
   async function rotate() {
     if (busy) return;
-    var A = RING.filter(function (c) { return ON[c]; });
+    var A = RING.filter(function (c) { return ON[c]; }), prevRot = grabRects();
     if (A.length === 1) { var q1 = queues[A[0]]; if (q1.length < 2) return; q1.push(q1.shift()); }
     else { var old = queues.slice(); for (var i = 0; i < A.length; i++) queues[A[(i + 1) % A.length]] = old[A[i]]; }
     ASK = null; R.team = null; rot = (rot + 1) % 4;
-    commit();
-    var bd = $('#board'); anim(bd, [{ opacity: .35 }, { opacity: 1 }], { duration: 450 });
+    commit(); flip(prevRot);
     if (pendingSync) syncNow();
   }
 
@@ -1368,6 +1367,12 @@ body.clean #gbar>*:not(.keep){display:none}
   }
   function TX(x, y, txt, fs, fill, extra) { return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="' + fs.toFixed(1) + '" font-weight="900" fill="' + fill + '" ' + (extra || 'text-anchor="middle"') + '>' + esc(txt) + '</text>'; }
   function fitFs(txt, maxW, maxFs) { return Math.max(10, Math.min(maxFs, maxW / (Math.max(String(txt).length, 2) * 0.6))); }
+  function lineFont(names, w, h) {
+    var head = Math.min(30, Math.max(18, Math.min(h, w) * 0.07)); h -= head + 8;
+    var maxLen = 2; names.forEach(function (n) { maxLen = Math.max(maxLen, disp(n).length + 6); });
+    for (var f = 30; f >= 11; f--) { var ch = f * 1.6 + 6, per = Math.max(1, Math.floor(h / ch)), cols = Math.ceil(names.length / per); if (maxLen * f * 0.6 + 22 <= w / cols - 6) return f; }
+    return 11;
+  }
   function lineSvg(names, x, y, w, h, start, c) {
     if (!names.length) return '';
     var area = '<rect data-drop="end" data-c="' + c + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="transparent"/>';
@@ -1381,7 +1386,7 @@ body.clean #gbar>*:not(.keep){display:none}
     }
     names.forEach(function (n, i) {
       var col = Math.floor(i / per), row = i % per, cx = x + col * colW, cy = y + row * ch;
-      s += '<g data-drag="1" data-drop="ln" data-c="' + c + '" data-i="' + (3 + start + i) + '"><rect x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" width="' + (colW - 8).toFixed(1) + '" height="' + (ch - 6).toFixed(1) + '" rx="' + ((ch - 6) / 2).toFixed(1) + '" fill="#eef4ec" stroke="#c9d8c6" stroke-width="2"/>' +
+      s += '<g data-name="' + esc(n) + '" data-drag="1" data-drop="ln" data-c="' + c + '" data-i="' + (3 + start + i) + '"><rect x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" width="' + (colW - 8).toFixed(1) + '" height="' + (ch - 6).toFixed(1) + '" rx="' + ((ch - 6) / 2).toFixed(1) + '" fill="#eef4ec" stroke="#c9d8c6" stroke-width="2"/>' +
         '<circle cx="' + (cx + 8 + f * 0.4).toFixed(1) + '" cy="' + (cy + (ch - 6) / 2).toFixed(1) + '" r="' + (f * 0.36).toFixed(1) + '" fill="' + (KC[n] || '#9aa3ad') + '" stroke="#fff" stroke-width="2"/>' +
         TX(cx + 14 + f * 0.8, cy + (ch - 6) / 2 + f * 0.36, (start + i) + '. ' + disp(n), f, '#1c2a22', 'text-anchor="start"') +
         (KING[n] ? '' : TX(cx + colW - 18, cy + (ch - 6) / 2 + f * 0.34, '♔', f * 0.9, '#b8860b', 'text-anchor="end"')) + '</g>';
@@ -1423,10 +1428,12 @@ body.clean #gbar>*:not(.keep){display:none}
     var hasLine = grp.members.length > 4, sq, cx0, cy0, lx, ly, lw, lh, gap = 14;
     if (!hasLine) { sq = Math.min(bw, bh); cx0 = bx + (bw - sq) / 2; cy0 = by + (bh - sq) / 2; }
     else if (side === 'left' || side === 'right') {
-      sq = Math.min(bh, bw * 0.62); cy0 = by + (bh - sq) / 2; ly = by; lh = bh; lw = bw - sq - gap;
+      var fr = 0.62, ln = grp.members.slice(4); while (fr > 0.4 && lineFont(ln, bw - Math.min(bh, bw * fr) - gap, bh) < 20) fr -= 0.03;
+      sq = Math.min(bh, bw * fr); cy0 = by + (bh - sq) / 2; ly = by; lh = bh; lw = bw - sq - gap;
       if (side === 'left') { lx = bx; cx0 = bx + lw + gap; } else { cx0 = bx; lx = bx + sq + gap; }
     } else {
-      sq = Math.min(bw, bh * 0.62); cx0 = bx + (bw - sq) / 2; lx = bx; lw = bw; lh = bh - sq - gap;
+      var fr2 = 0.62, ln2 = grp.members.slice(4); while (fr2 > 0.4 && lineFont(ln2, bw, bh - Math.min(bw, bh * fr2) - gap) < 20) fr2 -= 0.03;
+      sq = Math.min(bw, bh * fr2); cx0 = bx + (bw - sq) / 2; lx = bx; lw = bw; lh = bh - sq - gap;
       if (side === 'top') { ly = by; cy0 = by + lh + gap; } else { cy0 = by; ly = by + sq + gap; }
     }
     var q = sq / 2;
@@ -1443,7 +1450,7 @@ body.clean #gbar>*:not(.keep){display:none}
       if (pos === 4) { var kx = qx + q / 2 + q * 0.36, ky = qy + q * 0.13, z = br / 15; s += '<path transform="translate(' + kx + ' ' + ky + ') scale(' + z + ')" d="M-17 9 L-17 -9 L-8 0 L0 -13 L8 0 L17 -9 L17 9 Z" fill="#ffd23f" stroke="#b8860b" stroke-width="2.5" stroke-linejoin="round"/>'; }
       if (m) {
         var kd = !!GS.kinder, nmK = disp(m), fz = fitFs(nmK, q * 0.9, q * (kd ? 0.27 : 0.2)), fcx = qx + q / 2, fcy = qy + q * (kd ? 0.36 : 0.42), sc = q / (kd ? 330 : 240), kc = KC[m] || hex(grp.color), py = qy + q * (kd ? 0.56 : 0.68);
-        s += '<g data-act="kid" data-drag="1" data-drop="sq" data-c="' + c + '" data-i="' + (pos - 1) + '"><rect x="' + qx + '" y="' + qy + '" width="' + q + '" height="' + q + '" fill="transparent"/>' +
+        s += '<g data-name="' + esc(m) + '" data-act="kid" data-drag="1" data-drop="sq" data-c="' + c + '" data-i="' + (pos - 1) + '"><rect x="' + qx + '" y="' + qy + '" width="' + q + '" height="' + q + '" fill="transparent"/>' +
           '<g transform="translate(' + fcx.toFixed(1) + ' ' + fcy.toFixed(1) + ') scale(' + sc.toFixed(3) + ') translate(' + (-fcx).toFixed(1) + ' ' + (-fcy).toFixed(1) + ')">' + token(fcx, fcy, kc, pos + c) + '</g>' +
           '<rect x="' + (qx + q * 0.04) + '" y="' + py + '" width="' + (q * 0.92) + '" height="' + (fz * 1.45) + '" rx="' + (fz * 0.72) + '" fill="#fff" stroke="rgba(0,0,0,.2)" stroke-width="2"/>' +
           TX(qx + q / 2, py + fz * 1.07, nmK, fz, '#1c2a22');
@@ -1495,6 +1502,32 @@ body.clean #gbar>*:not(.keep){display:none}
     if (nx !== out) res.push(out);
     return res;
   }
+  /* ---------- Moves are animated: the kid who is out walks to the end of the line first, then everyone shifts up (like the rules demos) ---------- */
+  function grabRects() { var m = {}; document.querySelectorAll('#board [data-name]').forEach(function (el) { m[el.dataset.name] = el.getBoundingClientRect(); }); return m; }
+  function flip(prev, out) {
+    if (!prev) return;
+    var sv = $('#board'), bw = sv.getBoundingClientRect().width; if (!bw) return;
+    var k = 1600 / bw, anyOut = !!(out && prev[out]);
+    document.querySelectorAll('#board [data-name]').forEach(function (el) {
+      var a = prev[el.dataset.name]; if (!a) return;
+      var b = el.getBoundingClientRect();
+      var dx = (a.left + a.width / 2 - (b.left + b.width / 2)) * k, dy = (a.top + a.height / 2 - (b.top + b.height / 2)) * k, sc = b.width ? a.width / b.width : 1;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.style.transformBox = 'fill-box'; el.style.transformOrigin = 'center';
+      var from = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')';
+      if (el.dataset.name === out) {
+        anim(el, [{ transform: from }, { transform: 'translate(' + (dx * 0.5).toFixed(1) + 'px,' + (dy * 0.5 - 90).toFixed(1) + 'px) scale(' + ((sc + 1) / 2).toFixed(3) + ')', offset: 0.5 }, { transform: 'none' }], { duration: 1300, easing: 'ease-in-out', fill: 'backwards' });
+      } else {
+        anim(el, [{ transform: from }, { transform: 'none' }], { duration: 800, delay: anyOut ? 1150 : 0, easing: 'ease-in-out', fill: 'backwards' });
+      }
+    });
+    if (anyOut) {                          // red flash where the out kid stood
+      var r = prev[out], hi = document.createElement('div');
+      hi.style.cssText = 'position:fixed;z-index:48;pointer-events:none;border-radius:14px;background:rgba(224,58,58,.45);border:5px solid #e03a3a;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+      document.body.appendChild(hi); anim(hi, [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }, { opacity: 0 }], { duration: 1200 }); setTimeout(function () { hi.remove(); }, 1250);
+    }
+  }
+
   /* ---------- Drag kids: onto a square = swap, onto a line spot = go there, anywhere else on a court = end of its line ---------- */
   var DR = null, dragEnded = 0;
   function dropAt(x, y) {
@@ -1533,6 +1566,7 @@ body.clean #gbar>*:not(.keep){display:none}
     var tg = dropAt(e.clientX, e.clientY); if (!tg) return;
     var src = queues[d.c][0], dst = queues[tg.c] && queues[tg.c][0]; if (!src || !dst) return;
     if (tg.c === d.c && tg.i === d.i) return;
+    var prev = grabRects();
     if (tg.kind === 'sq' && dst.members[tg.i] !== undefined) { var a = src.members[d.i]; src.members[d.i] = dst.members[tg.i]; dst.members[tg.i] = a; }
     else {
       var kid = src.members.splice(d.i, 1)[0], ti = tg.kind === 'end' ? dst.members.length : tg.i;
@@ -1540,7 +1574,7 @@ body.clean #gbar>*:not(.keep){display:none}
       ti = Math.max(0, Math.min(ti, dst.members.length));
       dst.members.splice(ti, 0, kid);
     }
-    ASK = null; R.team = null; commit();
+    ASK = null; R.team = null; commit(); flip(prev);
   }
   window.addEventListener('pointerup', function (e) { endDrag(e, false); });
   window.addEventListener('pointercancel', function (e) { endDrag(e, true); });
@@ -1562,9 +1596,12 @@ body.clean #gbar>*:not(.keep){display:none}
     else if (a === 'fault' && ASK) {
       var kid = grp.members[ASK.i], f = t.dataset.f, rec = FL[kid] || (FL[kid] = { n: 0, t: {} });
       rec.n++; rec.t[f] = (rec.t[f] || 0) + 1;
+      var prevR = grabRects(), wasOut = false;
       if (GS.lives > 0 && (LV[kid] || 0) < GS.lives) LV[kid] = (LV[kid] || 0) + 1;      // loses a life, stays in
-      else { LV[kid] = 0; grp.members = outOrder(grp.members, ASK.i); }                  // out: end of the line, full lives again
-      ASK = null; R.team = null; commit();
+      else { LV[kid] = 0; grp.members = outOrder(grp.members, ASK.i); wasOut = true; }   // out: end of the line, full lives again
+      ASK = null; R.team = null; PREV_OUT = wasOut ? kid : null; commit(); PREV_OUT = null;
+      if (wasOut) { flip(prevR, kid); banner(disp(kid) + ' is out ➜ end of the line. Everyone moves up!', 'bad'); }
+      else banner('💔 ' + disp(kid) + ' loses a life and stays in', 'bad');
     }
   });
   function toggleCourt(c) {
@@ -1648,7 +1685,7 @@ body.clean #gbar>*:not(.keep){display:none}
     return c;
   }
   function buildP() {
-    return { v: PV, on: ON.slice(), score: SC, lv: LV, fl: FL, best: BEST, king: KING, tm: TM, kc: KC, gs: GS, q: queues.map(function (q) { return q.map(function (g) { return { name: g.name, color: hex(g.color), members: g.members.slice(), parts: g.parts, mixed: !!g.mixed }; }); }) };
+    return { out: PREV_OUT, v: PV, on: ON.slice(), score: SC, lv: LV, fl: FL, best: BEST, king: KING, tm: TM, kc: KC, gs: GS, q: queues.map(function (q) { return q.map(function (g) { return { name: g.name, color: hex(g.color), members: g.members.slice(), parts: g.parts, mixed: !!g.mixed }; }); }) };
   }
   function saveState() { try { localStorage.setItem(STATE, JSON.stringify({ v: PV, score: SC, lv: LV, fl: FL, best: BEST, king: KING, tm: TM, p: buildP() })); } catch (e) {} }
   function send() { if (room.ch && room.ok) try { room.ch.send({ type: 'broadcast', event: 'state', payload: buildP() }); } catch (e) {} }
@@ -1785,6 +1822,7 @@ body.clean #gbar>*:not(.keep){display:none}
   $('#qrClose').onclick = function () { $('#qrBox').classList.remove('on'); };
   $('#gView').onchange = function () { VIEWC = +this.value; ASK = null; drawCourts(); };
   $('#gClean').onclick = function () { CLEAN = !CLEAN; document.body.classList.toggle('clean', CLEAN); this.textContent = CLEAN ? '⚙ Show controls' : '👀 Student screen'; ASK = null; drawCourts(); };
+  var PREV_OUT = null;
   function applyP(p, force) {
     if (!p || !p.q || !p.on) return;
     if (!force && !(p.v > PV)) return;
@@ -1792,7 +1830,9 @@ body.clean #gbar>*:not(.keep){display:none}
     queues = p.q.map(function (q) { return q.map(function (g) { var o = { name: g.name, color: g.color, members: (g.members || []).slice() }; if (g.mixed) { o.mixed = true; o.parts = g.parts || [g.name]; } return o; }); });
     while (queues.length < 4) queues.push([]);
     allGroups = [].concat.apply([], queues); isDemo = false; ASK = null; R.team = null;
+    var prevA = grabRects();
     buildDupes(); saveOrder(); saveState(); render(); LAST = snap();
+    flip(prevA, p.out || null);
   }
   function gStatus() {
     var el2 = $('#gStatus'); if (!el2) return;
